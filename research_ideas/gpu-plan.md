@@ -7,6 +7,11 @@ first. Written on 24 November 2026, when every laptop item of the
 The items are the proposal's: A1 and A2 (universality), B2 (mechanism), C1 and C2 (use).
 A1 comes first because it is the test that can end the main claim.
 
+Update, 27 November: the code for step 1 is written and checked on the laptop (see step 1).
+The planned machine is two RTX 4090 (24 GB each) rented by the hour, one process per GPU.
+That covers steps 1, 3 and 5. FLUX.1-dev in step 2 does not fit in 24 GB and needs a larger
+card for a few hours.
+
 ## Before the first run
 
 1. **Code.** Clone the repository and install with `pip install -e '.[dev,study]'`. Run
@@ -32,12 +37,13 @@ A1 comes first because it is the test that can end the main claim.
    to identical.
 
    ```bash
-   python scripts/study/s7_quality.py 100 50
-   python scripts/study/s7_score.py --no-fid
+   python scripts/study/s7_quality.py 100 50 --seed 0
+   python scripts/study/s7_score.py --no-fid --seed 0
    ```
 
-   `s7_score.py` writes `results/study/s7_quality.json`, the 500-caption table in the
-   repository. Keep a copy, or change the output name first (see the code list below).
+   With `--seed` the scores go to `results/study/s7_scale_seed0.json`, so the 500-caption
+   table in `results/study/s7_quality.json` stays as it is. Compare per image with the
+   laptop's cached scores (`runs/study/quality_features/pick__<arm>.npy`, first 100 rows).
 6. **Disk.** One 512 px PNG is about 0.42 MB. The run in step 1 below writes about 130,000
    images per seed, about 55 GB. Score each seed, keep the cached per-image features under
    `runs/study/quality_features/`, then delete its images.
@@ -56,19 +62,36 @@ proposal before the run, not after.
 The arms of `s7_quality.py`, at ten times the captions, with FID that can be read against
 published 5,000-image numbers.
 
-Code to write first:
+Code, written on 27 November:
 
-- **A seed option.** The seed is the COCO image id everywhere (`s7_quality.py`,
-  `s12_ablation.py: sample`). Add an offset, and give each seed its own image folder,
-  feature prefix and results file, so that nothing overwrites the 500-caption results.
-- **The two-constant arm.** Section 15's `<host>_const2` lives in `s17_layer_types.py`.
-  Add it to the arms of `s7_quality.py`. This also repeats that test on captions that
-  played no part in designing it (all but the first 100), which section 15 lists as open.
-- **Optional: batches.** The sampler makes one image per call. Batching is only worth it
-  if the first 100 captions show the run is too slow.
+- **Seeds.** `s7_quality.py --seed K` adds 1,000,000 × K to the COCO image id that seeds
+  each image. Seed 0 is the seed of every other study and keeps `runs/study/quality/`;
+  seed K > 0 writes to `runs/study/quality_seed<K>/`. `s7_score.py --seed K` scores that
+  folder into `results/study/s7_scale_seed<K>.json` with its own feature cache, so nothing
+  overwrites the 500-caption results.
+- **Arms per process.** `--arms` and `--skip` take patterns, so one process per GPU takes
+  a share of the arms. The device lock is now one per value of `CUDA_VISIBLE_DEVICES`.
+- **The two-constant arm.** Section 15's `<host>_const2` is now an arm of `s7_quality.py`.
+  On the laptop its images are identical, pixel for pixel, to those of
+  `s17_layer_types.py`. At 5,000 captions this repeats that test on captions that played
+  no part in designing it (all but the first 100), which section 15 lists as open.
+- **FID.** `s7_score.py` now passes each image through the Inception network once, caches
+  the features and computes FID and KID from them, on the GPU when there is a CUDA one.
+- **Still to write:** the table of mean and spread over the 3 seeds. Batching stays
+  optional: the sampler makes one image per call, and batching is only worth it if the
+  first 100 captions show the run is too slow.
 
-Then: generate, score with FID (`s7_score.py` without `--no-fid`), and report mean and
-spread over the 3 seeds. `<host>_const_step` can be left at one seed.
+The run, per seed, with the arms split so that both GPUs get about the same work:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/study/s7_quality.py 5000 50 --seed 0 --arms 'ref_*,base4_*,none_*,lcm_*' &
+CUDA_VISIBLE_DEVICES=1 python scripts/study/s7_quality.py 5000 50 --seed 0 --arms 'tcd_*,pcm_*,hyper4_*,flash_*' &
+wait
+python scripts/study/s7_score.py --seed 0
+```
+
+For seeds 1 and 2 add `--skip '*_const_step'`: that arm can be left at one seed. Score
+each seed, keep the cached features, then delete its images.
 
 Output: section 7 of the results at scale; the state of H1 and H3 against the thresholds.
 

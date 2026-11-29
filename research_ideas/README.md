@@ -9,7 +9,7 @@ The term project follows one idea. This folder holds the plan; the results are i
 | [proposal.md](proposal.md) | The long proposal (fourth version): questions, hypotheses with their current state, plan, timeline, risks |
 | [plan-explained.md](plan-explained.md) | The same plan and findings in plain language, for a newcomer to generative AI |
 | [study-guide.md](study-guide.md) | What to read, in what order, and what to look for |
-| [gpu-plan.md](gpu-plan.md) | What to run once a GPU is available: setup, order, and the code to write first |
+| [gpu-plan.md](gpu-plan.md) | What to run on a GPU: setup, order, and the code each step needs |
 | [../docs/LITERATURE_REVIEW.md](../docs/LITERATURE_REVIEW.md) | Background and related work |
 | [pilots.md](pilots.md) | The LCM-LoRA pilot that started the project, and its controls |
 | [01-anatomy-of-acceleration-adapters.md](01-anatomy-of-acceleration-adapters.md) | The idea as first written on 11 November, kept as a record |

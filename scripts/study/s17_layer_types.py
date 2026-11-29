@@ -61,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from adapters import ADAPTERS, BASE, BASE_REV, bench, kind, load_factors, rank1  # noqa: E402
 from s3_mechanism import coefficient, shaped  # noqa: E402
 from s7_quality import ROOT as QUALITY  # noqa: E402
-from s7_quality import STEPS, coco_items  # noqa: E402
+from s7_quality import STEPS, coco_items, token_constants  # noqa: E402
 from s12_ablation import sample  # noqa: E402
 
 from wspd import config  # noqa: E402
@@ -164,9 +164,7 @@ def images(n: int) -> None:
         # The first is the start token, whose embedding is the same for every prompt. Two constants
         # for such a layer: the start token's coefficient, and the mean over the other 76 tokens of
         # the development prompts.
-        text = [n for n in f if n.endswith(("attn2.to_k", "attn2.to_v"))]
-        tokens = {n: torch.stack([cond[0] @ f[n][2][0].to(device) for cond in conds]) for n in text}  # prompts x 77
-        by_token = {n: torch.cat([c[:, :1].mean().view(1), c[:, 1:].mean().expand(c.shape[1] - 1)]) for n, c in tokens.items()}
+        by_token = token_constants(conds, f, device)
 
         def constant_hooks(names, split=False, f=f, const=const, by_token=by_token) -> list:
             handles = []

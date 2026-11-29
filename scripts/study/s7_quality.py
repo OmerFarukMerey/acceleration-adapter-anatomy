@@ -9,17 +9,27 @@ Arms, all on Stable Diffusion 1.5:
   <host>_rank1                   only its top direction per layer
   <host>_const_step              one fixed vector per layer and step added to the layer's output
   <host>_const                   one fixed vector per layer, the same at every step
+  <host>_const2                  the same, with two constants in the layers that read the prompt
+                                 (study 17): one for the start token, one for the other 76 tokens
 The fixed vectors are estimated on the 16 development prompts, never on COCO captions.
 Work is done in blocks of captions across all arms, so a stopped run leaves balanced arms.
 
-    python scripts/study/s7_quality.py [n_captions] [block]
+    python scripts/study/s7_quality.py [n_captions] [block] [--seed K] [--arms PATTERNS] [--skip PATTERNS]
+
+--seed K draws the noise of every image from seed number K. Seed 0 is the seed of every other
+study and writes to runs/study/quality/; seed K > 0 writes to runs/study/quality_seed<K>/.
+--arms takes comma-separated patterns such as 'ref_*,none_*,lcm_*', so that several processes,
+one per GPU, can share the arms between them; --skip leaves out the arms that match.
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import sys
 import time
 from collections import defaultdict
+from fnmatch import fnmatch
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +46,11 @@ HOSTS = ["lcm", "tcd", "pcm", "hyper4", "flash"]
 STEPS = 4
 ROOT = config.RUNS / "study" / "quality"
 CAPTIONS = config.RUNS / "study" / "coco" / "annotations" / "captions_val2014.json"
+
+
+def seed_root(seed: int | None) -> Path:
+    """The image folder of a seed. Seed 0 keeps the folder that the other studies link to."""
+    return ROOT.parent / f"quality_seed{seed}" if seed else ROOT
 
 
 def coco_items(n: int) -> list[dict]:
@@ -80,23 +95,48 @@ def fit_constants(b, host: str) -> dict:
     return out
 
 
+def token_constants(conds: list, f: dict, device) -> dict:
+    """Two constants for each layer that reads the prompt (the keys and values of cross-attention),
+    as a vector over the 77 tokens: the start token's coefficient, which is the same for every
+    prompt, and the mean over the other 76 tokens of the development prompts."""
+    out = {}
+    for n in f:
+        if n.endswith(("attn2.to_k", "attn2.to_v")):
+            c = torch.stack([cond[0] @ f[n][2][0].to(device) for cond in conds])  # prompts x 77
+            out[n] = torch.cat([c[:, :1].mean().view(1), c[:, 1:].mean().expand(c.shape[1] - 1)])
+    return out
+
+
 def main() -> None:
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 500
-    block = int(sys.argv[2]) if len(sys.argv) > 2 else 50
+    parser = argparse.ArgumentParser()
+    parser.add_argument("n", nargs="?", type=int, default=500)
+    parser.add_argument("block", nargs="?", type=int, default=50)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--arms", default="*")
+    parser.add_argument("--skip", default="")
+    args = parser.parse_args()
+    n, block = args.n, args.block
+    root, offset = seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000
     items = coco_items(n)
-    (config.RESULTS / "study" / "s7_captions.json").write_text(json.dumps(items, indent=1))
+    captions = "s7_captions.json" if args.seed is None else "s7_scale_captions.json"
+    (config.RESULTS / "study" / captions).write_text(json.dumps(items, indent=1))
     b = bench()
     device = b.device
     factors = {h: load_factors(h) for h in HOSTS}
     consts = {h: fit_constants(b, h) for h in HOSTS}
+    by_token = {h: token_constants(b.conds, factors[h], device) for h in HOSTS}
     state = {"step": 0}
 
-    def shift_hooks(host: str, per_step: bool):
+    def shift_hooks(host: str, per_step: bool, split: bool = False):
         f, c = factors[host], consts[host]
         handles = []
         for name in f:
             module = b.unet.get_submodule(name)
             u, s = shaped(module, f[name][0][:, 0].to(device)), float(f[name][1][0])
+            if split and name in by_token[host]:
+                shift = u * (s * by_token[host][name][None, :, None])
+                handles.append(module.register_forward_hook(lambda m, a, out, shift=shift: out + shift))
+                continue
             values = c[name] if per_step else [float(np.mean(c[name]))] * STEPS
             handles.append(module.register_forward_hook(lambda m, a, out, u=u, s=s, values=values: out + u * (s * values[state["step"]])))
         return handles
@@ -111,12 +151,14 @@ def main() -> None:
         arms[f"{h}_rank1"] = (sampler, STEPS, 1.0, rank1(factors[h]), None)
         arms[f"{h}_const_step"] = (sampler, STEPS, 1.0, None, lambda h=h: shift_hooks(h, True))
         arms[f"{h}_const"] = (sampler, STEPS, 1.0, None, lambda h=h: shift_hooks(h, False))
+        arms[f"{h}_const2"] = (sampler, STEPS, 1.0, None, lambda h=h: shift_hooks(h, False, split=True))
+    arms = {k: v for k, v in arms.items() if any(fnmatch(k, p) for p in args.arms.split(",")) and not any(fnmatch(k, p) for p in args.skip.split(","))}
 
     def sample(item: dict, sampler: str, steps: int, guidance: float) -> np.ndarray:
         cond = b.encode(item["caption"])
         sched = SAMPLERS[sampler](b.sched_cfg)
         sched.set_timesteps(steps, device=device)
-        seed = item["image_id"]
+        seed = item["image_id"] + offset
         z = torch.randn((1, 4, 64, 64), generator=torch.Generator("cpu").manual_seed(seed)).to(device) * sched.init_noise_sigma
         noise = torch.Generator("cpu").manual_seed(seed + 1)
         for step, t in enumerate(sched.timesteps):
@@ -133,7 +175,7 @@ def main() -> None:
 
     for start in range(0, n, block):
         for name, (sampler, steps, guidance, parts, hooks) in arms.items():
-            folder = ROOT / name
+            folder = root / name
             folder.mkdir(parents=True, exist_ok=True)
             todo = [(i, it) for i, it in enumerate(items[start : start + block], start) if not (folder / f"{i:05d}.png").exists()]
             if not todo:
@@ -143,7 +185,10 @@ def main() -> None:
             handles = hooks() if hooks else []
             try:
                 for i, it in todo:
-                    Image.fromarray(sample(it, sampler, steps, guidance)).save(folder / f"{i:05d}.png")
+                    # Written under another name first, so a killed run leaves no half-written image.
+                    part = folder / f"{i:05d}.part"
+                    Image.fromarray(sample(it, sampler, steps, guidance)).save(part, format="PNG")
+                    os.replace(part, folder / f"{i:05d}.png")
             finally:
                 for h in handles:
                     h.remove()

@@ -11,6 +11,7 @@ Per arm, on the captions that every arm has finished:
 Differences in clip and pick against the adapter's full version come with paired bootstrap intervals.
 
     python scripts/study/s7_score.py [--no-fid] [--trained] [--sdxl] [--ablation] [--transfer] [--steps] [--kinds] [--ft_<model>]
+    python scripts/study/s7_score.py --seed K      # the images of s7_quality.py --seed K, into s7_scale_seed<K>.json
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ import torch.nn.functional as F
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from s7_quality import CAPTIONS, ROOT, coco_items  # noqa: E402
+from s7_quality import CAPTIONS, ROOT, coco_items, seed_root  # noqa: E402
 
 from wspd import config  # noqa: E402
 from wspd.metrics import Evaluator, paired_bootstrap  # noqa: E402
@@ -101,8 +102,11 @@ def main() -> None:
     # --sdxl, --ablation, --transfer, --steps and --kinds score the arms of studies 11, 12, 13, 16 and 17, each with its
     # own feature cache and results file.
     other = next((k for k in OTHER if f"--{k}" in sys.argv), None)
-    root = ROOT.parent / f"quality_{other}" if other else ROOT
-    tag = f"{other}_" if other else ""
+    # --seed K scores one seed of the run at scale, with its own feature cache and results file. Seed 0
+    # shares its images, and so its cached features, with the 500-caption run of study 7.
+    seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else None
+    root = ROOT.parent / f"quality_{other}" if other else seed_root(seed)
+    tag = f"{other}_" if other else f"seed{seed}_" if seed else ""
     folders = {p.name: p for p in root.iterdir() if p.is_dir()}
     if trained:
         folders.update({p.name: p for p in (ROOT.parent / "quality_trained").iterdir() if p.is_dir()})
@@ -178,21 +182,24 @@ def main() -> None:
             real_dir.mkdir(parents=True)
             for i, it in enumerate(items):
                 real_image(it).save(real_dir / f"{i:05d}.png")
-        cpu = torch.device("cpu")
+        # One pass of the Inception network per image, cached like the other features; FID and KID are
+        # both computed from it. On the GPU when there is a CUDA one (clean-fid does not run on Apple's).
+        on = torch.device("cuda" if device == "cuda" else "cpu")
+        inception = fid.build_feature_extractor("clean", on, use_dataparallel=False)
+
+        def inception_features(arm):
+            folder = real_dir if arm == "real" else folders[arm]
+            return lambda start, stop: fid.get_files_features([str(folder / f"{i:05d}.png") for i in range(start, stop)], inception, num_workers=8 if device == "cuda" else 0, batch_size=32, device=on, mode="clean", verbose=False)
+
+        real = cached(tag + "inception", "real", n, inception_features("real"))
         for arm in arms:
-            # clean-fid reads a whole folder, so score a folder of links to the first n images.
-            sub = ROOT.parent / f"quality_subset_{tag}" / arm
-            if sub.exists():
-                for f in sub.iterdir():
-                    f.unlink()
-            sub.mkdir(parents=True, exist_ok=True)
-            for i in range(n):
-                (sub / f"{i:05d}.png").symlink_to(folders[arm] / f"{i:05d}.png")
-            results[arm]["fid"] = float(fid.compute_fid(str(sub), str(real_dir), device=cpu, num_workers=0, verbose=False))
-            results[arm]["kid"] = float(fid.compute_kid(str(sub), str(real_dir), device=cpu, num_workers=0, verbose=False))
+            mine = cached(tag + "inception", arm, n, inception_features(arm))
+            results[arm]["fid"] = float(fid.fid_from_feats(mine, real))
+            np.random.seed(0)  # above 1,000 images KID averages over random subsets
+            results[arm]["kid"] = float(fid.kernel_distance(mine, real))
             print(f"fid {arm} {results[arm]['fid']:.2f} kid {results[arm]['kid']:.4f}", flush=True)
 
-    out = config.RESULTS / "study" / (OTHER[other] if other else "s10_quality.json" if trained else "s7_quality.json")
+    out = config.RESULTS / "study" / (OTHER[other] if other else "s10_quality.json" if trained else "s7_quality.json" if seed is None else f"s7_scale_seed{seed}.json")
     out.write_text(json.dumps({"n_captions": n, "arms": results}, indent=1))
     for arm, r in results.items():
         extra = "".join(f" | {k} {r[k]:.3f}" for k in ("cmmd", "cmmd_ref", "fid", "lpips_full") if k in r)

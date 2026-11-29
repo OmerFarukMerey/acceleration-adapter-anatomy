@@ -1133,7 +1133,7 @@ guidance comparison. The third version of the proposal was built around them.
 .venv/bin/python scripts/study/s8_other_models.py    # section 5; adapters only, about 11 GB
 .venv/bin/python scripts/study/fig_models.py         # the four-model figure
 .venv/bin/python scripts/study/s9_full_models.py     # section 6; about 14 GB of checkpoints
-.venv/bin/python scripts/study/s7_quality.py 500 50  # section 7 images; needs COCO val2014 captions and photos
+.venv/bin/python scripts/study/s7_quality.py 500 50 --skip '*_const2'  # section 7 images; needs COCO val2014 captions and photos
 .venv/bin/python scripts/study/s10_train_shift.py    # section 8
 .venv/bin/python scripts/study/s7_score.py                      # scores section 7
 .venv/bin/python scripts/study/s7_score.py --no-fid --trained   # scores section 8
