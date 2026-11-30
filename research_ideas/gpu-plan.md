@@ -351,8 +351,10 @@ The queue scripts and their logs are kept outside git, in `runs/pod/queue/` and
 - **On the laptop, outside git, under `runs/pod/`:** the per-image scores and CLIP
   embeddings of every arm (`study/quality_features/`, 1.8 GB), the first six images of
   every arm, the trained strengths and vectors, the fitted constants of SD3 and FLUX, and
-  the adversarial gradient's directions. `WSP_RUNS_DIR=runs/pod` points a script at them;
-  `s7_seeds.py` and `fig_sheets.py` run from there.
+  the adversarial gradient's directions. `WSP_RUNS_DIR=runs/pod` points a script at them.
+  `fig_sheets.py` runs from there. `s7_seeds.py` prints the same PickScore tables from
+  there, but without the Inception features it leaves the FID of the fresh captions out of
+  the file it writes, so restore `results/study/s7_scale.json` afterwards.
 - **Left on the pod's volume:** the other images kept after scoring (1,000 per arm for
   seed 0, 100 or 200 elsewhere), the Inception features behind FID and KID (3.4 GB), and
   the model caches. FID on another subset of the captions needs the Inception features.

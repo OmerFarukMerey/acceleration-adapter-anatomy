@@ -1,16 +1,23 @@
 # Study guide: what distillation adapters agree on
 
-What to read for the project, in what order, and what to look for in each paper. Written
-11 November 2026 and rewritten 24 November 2026 for the current plan
-([proposal.md](proposal.md)); the lines that quote results follow
-[`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November. The same papers are discussed in context in
+What to study to understand the project, in what order, and what to look for in each
+paper. Written 11 November 2026 and rewritten 24 November 2026 for the current plan
+([proposal.md](proposal.md)). Extended on 1 December 2026, after the GPU runs: a route
+through everything that was done, and the reading those runs call for. The lines that
+quote results follow [`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November. The same
+papers are discussed in context in
 [`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md).
 
 **How far to trust the citations.** Every arXiv number here was checked against the arXiv
-listing on 24 November 2026 and opens the paper named. The descriptions are less certain:
-most come from abstracts, search summaries or memory, and a few from an automated reader.
-The "Known from" columns say which. No paper had been read in full by the author when
-this was written.
+listing, on 24 November 2026 or, for those added later, on 1 December 2026, and opens the
+paper named. The descriptions are less certain: most come from abstracts, search summaries
+or memory, and a few from an automated reader. The "Known from" columns say which. No
+paper had been read in full by the author when this was written.
+
+**Two jobs, two parts.** "A route through everything that was done" is for understanding
+the project's own work, and needs the repository more than papers. The reading passes
+after it are for placing the work: what is already known, and how each adapter was
+trained.
 
 ## The project in five lines
 
@@ -27,6 +34,37 @@ this was written.
 
 Reading has two jobs: to find out which of these is already known, and to learn how each
 adapter was trained.
+
+## A route through everything that was done
+
+Eleven stages, about one sitting each. Start every stage with the matching part of
+[plan-explained.md](plan-explained.md), which uses no jargon, then the results section,
+then the script. A stage is done when its questions can be answered without looking.
+
+| # | Stage | Results sections | Code in `scripts/study/` | Questions to be able to answer |
+|---|---|---|---|---|
+| 1 | What an adapter's change is: LoRA, the singular value decomposition, rank 1 | 1; plan-explained 3 to 5 | `adapters.py` (`factorize`, `rank1`, `bench`) | What are `u`, `v` and `s` of one direction? Why is the top direction the best rank-1 copy of a layer's change? What does "93% to 98% of the energy" count? |
+| 2 | Agreement between methods, and its controls | 2, 5, 6 | `s1_weights.py`, `s5_lineage.py`, `s8_other_models.py`, `s9_full_models.py` | Why do two unrelated directions give a cosine of about 0.02 and not 0? What would it mean if style adapters agreed at 0.5? How is "one adapter was trained from another" ruled out? |
+| 3 | Testing a reduced adapter by its images | 1, 3 | `s2_function.py`, `s6_strength.py` | What does recovery measure, and what can it not see? Which single number is tuned when a direction is borrowed, and on which prompts? |
+| 4 | The constant: from `s · u · (v · x)` to a fixed vector | 4, 15 | `s3_mechanism.py`, `s17_layer_types.py` | Why can `v · x` be replaced by its mean? In which layers does that fail, and why does the start token matter there? What do "two constants" add, and are they still the same for every prompt? |
+| 5 | Measuring quality at scale | 7, both parts | `s7_quality.py`, `s7_score.py`, `s7_seeds.py` | What do PickScore, CMMD, FID and KID each measure? Why are differences paired by caption, and what does the bootstrap interval say? What is "gain kept" divided by? Why is FID at 500 images not comparable with FID at 5,000? Why must a threshold be fixed before the results are read? |
+| 6 | Where in the network the effect sits | 10 | `s12_ablation.py` | What is removed in an ablation, and what is the difference between "removing the up blocks loses it" and "keeping only them keeps it"? |
+| 7 | An adapter built from other methods, and other step counts | 11, 14 | `s13_transfer.py`, `s16_steps.py`, `s19_steps_transfer.py` | What exactly comes from the other four methods and what from the host? Why do PCM and Hyper-SD keep less? What does section 14 show about Hyper-SD alone, and what about independent methods? |
+| 8 | Training the strengths | 8, both parts | `s10_train_shift.py` (`teacher_data`, `stepper`, `optimizer`) | What is the teacher, what is the loss, and which numbers are trained? Why is a random direction the control? Why did the comparison with the free vector change twice (learning rate, then training length)? |
+| 9 | Where the direction comes from: four loss gradients | 12, 13, 18 | `s14_gradient.py`, `s15_loss_gradient.py`, `s21_other_losses.py` (`distribution_matching`, `adversarial`, `fit_head`) | What is a gradient "at the base weights", and why is no adapter involved? What is the second network of a distribution-matching loss and of an adversarial loss, and what does "in its starting state" mean for each? Why does the distribution-matching gradient at the start equal the guidance term? |
+| 10 | Other models: SDXL, fine-tunes, SD3 Medium, FLUX.1-dev | 9, 16, 17 | `s11_sdxl.py`, `s18_finetunes.py`, `s20_transformers.py` (`HOSTS`, `load_factors`) | Why is "constants fitted on the base model, used on a fine-tune" a harder test than fitting them again? What differs between a flow-matching model's sampler and DDIM? Why does the FLUX.1-dev test decide nothing, and what test would? |
+| 11 | How the GPU run was organised | [gpu-plan.md](gpu-plan.md) | `src/wspd/store.py` (`claim`); the queue scripts in `runs/pod/queue/` | How do several copies of one command share the work? What is deleted after scoring and what is kept? Which files came back to the laptop, and what can no longer be recomputed without the pod's volume? |
+
+Three things to keep apart while going through it:
+
+- **What was measured and what is our reading of it.** "Flash Diffusion keeps 80% with one
+  constant" is measured. "Because attention looks mostly at the start token" is an
+  explanation, supported by section 15's test and its repeat on fresh captions.
+- **Which definitions are our own.** The teacher-matching loss of section 8 and the two
+  second networks of section 18 are choices made here, not any method's training.
+- **Where the claim stops.** One constant per layer is a result for four of five methods.
+  The transfer is full on three hosts and partial on two. Trained strengths stay 0.2 to
+  0.8 points below the public adapters. FLUX.1-dev is undecided.
 
 ## First pass: eight readings
 
@@ -67,9 +105,21 @@ Read these first only if a point is shaky.
 - **The metrics the results use.** CLIP ([2103.00020](https://arxiv.org/abs/2103.00020)),
   LPIPS ([1801.03924](https://arxiv.org/abs/1801.03924)), FID
   ([1706.08500](https://arxiv.org/abs/1706.08500)) in its clean-FID form
-  ([2104.11222](https://arxiv.org/abs/2104.11222)), CMMD
+  ([2104.11222](https://arxiv.org/abs/2104.11222)), KID
+  ([1801.01401](https://arxiv.org/abs/1801.01401)), CMMD
   ([2401.09603](https://arxiv.org/abs/2401.09603)) and PickScore
-  ([2305.01569](https://arxiv.org/abs/2305.01569)). Know what each one cannot see.
+  ([2305.01569](https://arxiv.org/abs/2305.01569)). Know what each one cannot see. The
+  captions and photos are MS-COCO ([1405.0312](https://arxiv.org/abs/1405.0312)).
+- **Statistics.** The paired bootstrap: the same captions under two versions, the
+  difference per caption, and an interval from resampling the captions. Any introductory
+  text covers it. It is behind every interval in the results.
+- **Flow matching.** SD3 Medium and FLUX.1-dev are trained with it
+  ([2210.02747](https://arxiv.org/abs/2210.02747); rectified flow,
+  [2209.03003](https://arxiv.org/abs/2209.03003)) and sampled with Euler steps on a shifted
+  time grid, not with DDIM. Needed for section 17.
+- **Training.** Adam ([1412.6980](https://arxiv.org/abs/1412.6980)) and the cosine decay
+  of the learning rate ([1608.03983](https://arxiv.org/abs/1608.03983)), both used in
+  section 8.
 - **Linear algebra.** The Eckart-Young theorem (why keeping the top singular directions
   is the best low-rank approximation) and principal angles between subspaces.
 
@@ -85,11 +135,12 @@ written from memory.
 |---|---|---|
 | Progressive distillation, [2202.00512](https://arxiv.org/abs/2202.00512); consistency models, [2303.01469](https://arxiv.org/abs/2303.01469) | How a student learns to skip steps | memory |
 | Guidance distillation, Meng et al., [2210.03142](https://arxiv.org/abs/2210.03142) | Guidance built into the student; needed for the guidance question | memory |
-| DMD, [2311.18828](https://arxiv.org/abs/2311.18828); DMD2, [2405.14867](https://arxiv.org/abs/2405.14867) | Distribution matching. DMD2 is a method in the SDXL test and a full fine-tune in section 6 | memory |
-| ADD / SDXL-Turbo, [2311.17042](https://arxiv.org/abs/2311.17042); SDXL-Lightning, [2402.13929](https://arxiv.org/abs/2402.13929) | Adversarial losses. Their gradient direction is the untested case of section 13 | memory |
-| TDD, [2409.01347](https://arxiv.org/abs/2409.01347) | A method in the SDXL and FLUX comparisons | memory |
+| DMD, [2311.18828](https://arxiv.org/abs/2311.18828); DMD2, [2405.14867](https://arxiv.org/abs/2405.14867) | Distribution matching. DMD2 is a method in the SDXL test and a full fine-tune in section 6, and section 18 takes its loss's gradient | memory |
+| ADD / SDXL-Turbo, [2311.17042](https://arxiv.org/abs/2311.17042); SDXL-Lightning, [2402.13929](https://arxiv.org/abs/2402.13929); LADD, [2403.12015](https://arxiv.org/abs/2403.12015) | Adversarial losses and their discriminators. Section 18 takes the gradient of one, with a small discriminator of our own | memory |
+| TDD, [2409.01347](https://arxiv.org/abs/2409.01347) | A method in the SDXL and FLUX comparisons. In section 17 its FLUX.1-dev adapter adds nothing measurable at 8 steps, so check the settings its release recommends | memory |
 | Rectified flow, [2209.03003](https://arxiv.org/abs/2209.03003); InstaFlow, [2309.06380](https://arxiv.org/abs/2309.06380); PeRFlow, [2405.07510](https://arxiv.org/abs/2405.07510) | Flow straightening. The 2-rectified-flow model is the weakest match in section 6 | memory; PeRFlow search |
-| SDXL, [2307.01952](https://arxiv.org/abs/2307.01952); SD3, [2403.03206](https://arxiv.org/abs/2403.03206) | The other base models | memory |
+| SDXL, [2307.01952](https://arxiv.org/abs/2307.01952); SD3, [2403.03206](https://arxiv.org/abs/2403.03206) | The other base models. For section 17, from the SD3 paper: the rectified-flow training, the shift of the time grid, and the separate streams for text and image tokens | memory |
+| The model cards of [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) and [FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | Neither has a paper cited here. FLUX.1-dev is described as guidance-distilled; whether that is why it is already close to its adapters at 8 steps is a question section 17 leaves open | memory |
 
 ### LoRA and what its spectra mean
 
@@ -132,6 +183,8 @@ written from memory.
 |---|---|---|
 | HPSv2, [2306.09341](https://arxiv.org/abs/2306.09341); ImageReward, [2304.05977](https://arxiv.org/abs/2304.05977) | Other preference scores; a second one would back up PickScore | memory |
 | Guidance Matters, [2602.22570](https://arxiv.org/abs/2602.22570); AGD, [2503.07274](https://arxiv.org/abs/2503.07274) | Few-step evaluation is confounded by built-in guidance | search |
+| Effectively unbiased FID, [1911.07023](https://arxiv.org/abs/1911.07023) | How FID depends on the number of images; why section 7's 500-image and 5,000-image values differ so much | memory |
+| Improved precision and recall, [1904.06991](https://arxiv.org/abs/1904.06991) | Separates fidelity from diversity. A way to ask why a constant gives a lower FID than the full adapter on three methods (section 7) | memory |
 
 ### How the shared-subspace papers relate to this project
 
@@ -149,12 +202,26 @@ Hypothesis turns that into a general claim.
   consensus direction, and training only coefficients on shared directions is close to the
   pilot of section 8.
 
+## Reading the GPU runs call for
+
+Three checks, each against a claim the results now make. Do them after the first pass.
+
+| # | Read | Question to answer | Affects |
+|---|---|---|---|
+| A | DMD2, [2405.14867](https://arxiv.org/abs/2405.14867), the method section; Flash Diffusion's losses, [2406.02347](https://arxiv.org/abs/2406.02347); the discriminator of SDXL-Lightning, [2402.13929](https://arxiv.org/abs/2402.13929) | How does each start and update the "fake" model and the discriminator? Is "the fake model starts as a copy of the base model" true for them? Does a small head on bottleneck features, trained on a few hundred images, resemble their discriminator enough to speak of "an adversarial loss"? | Section 18, and the sentence "four losses point the same way" |
+| B | The release notes of the six adapters of section 17 (Hyper-SD, PCM and Flash Diffusion for SD3 Medium; Hyper-SD, Turbo-Alpha and TDD for FLUX.1-dev), and the sampling part of the SD3 paper, [2403.03206](https://arxiv.org/abs/2403.03206) | Are the steps, guidance, LoRA scale and sampler we used the recommended ones? At how many steps does FLUX.1-dev without an adapter fail, so that a test there would have room? | Section 17, and the plan for a second FLUX.1-dev test |
+| C | Effectively unbiased FID, [1911.07023](https://arxiv.org/abs/1911.07023); precision and recall, [1904.06991](https://arxiv.org/abs/1904.06991) | Can our FID at 5,000 images be put beside published numbers at all? Would a constant per layer lower FID by losing diversity, and how would that show? | Section 7, and the open question about the constant's FID |
+
+- **Check A carries the most risk of the three.** Section 18's definitions are our own,
+  and a reader who knows these methods will ask first whether they are faithful.
+
 ## What reading cannot supply
 
 - **Scale.** Done on 29 and 30 November on a rented GPU machine: FID on 5,000 captions
   with three seeds, function tests on SD3 and FLUX, and the gradients of adversarial and
-  distribution-matching losses (results sections 7, 17 and 18). What reading still has to
-  check is whether our simplified versions of those two losses match the papers.
+  distribution-matching losses (results sections 7, 17 and 18).
+- **The thresholds.** What counts as "holds" at 5,000 captions was proposed before the run
+  and is the advisor's to confirm. No paper settles it.
 - **The shared-data question in full.** The papers say what each method trained on. Only
   training our own adapters on separate data would settle it.
 - **Writing.** Read two recent analysis papers from the target venue for structure. The
@@ -162,12 +229,30 @@ Hypothesis turns that into a general claim.
 
 ## Getting to know the code
 
+Every script starts with a description of what it asks and how to run it. Read that first.
+
 1. Run `.venv/bin/python scripts/study/s1_weights.py`. It compares weights only and
    generates no image. Read `scripts/study/adapters.py` until `factorize` and the
    bench's `install` are clear.
 2. Read `scripts/study/s14_gradient.py` next to section 12 of the results. It is the
    shortest route from the base model to the shared direction.
-3. The other scripts and their order are listed at the end of
+3. Follow one number from image to table: `s7_quality.py` writes one image per caption and
+   arm, `s7_score.py` turns each folder into per-image scores and a table, and
+   `s7_seeds.py` combines the seeds. The arms are listed at the top of `s7_quality.py`,
+   and `fit_constants` and `token_constants` there are the whole of "one constant" and
+   "two constants".
+4. Read `s10_train_shift.py` from `teacher_data` to `main` next to section 8: the teacher,
+   the loss at each of the four steps, and the few lines that decide what is trained.
+5. Read `s21_other_losses.py` next to section 18. `distribution_matching` is short;
+   `adversarial` and `fit_head` show what "a discriminator in its starting state" had to
+   mean in practice.
+6. `s20_transformers.py` has the settings of each SD3 and FLUX adapter in one table
+   (`HOSTS`), which is the quickest way to see what section 17 ran.
+7. Without a GPU, the image sheets can be made again from the images copied back from the
+   GPU run: `WSP_RUNS_DIR=runs/pod .venv/bin/python scripts/study/fig_sheets.py`. The
+   per-image scores behind every table are in `runs/pod/study/quality_features/`.
+8. `.venv/bin/pytest` runs the eleven fast checks in `tests/`, with no model download.
+9. The other scripts and their order are listed at the end of
    [`docs/RESULTS.md`](../docs/RESULTS.md).
 
 ## How the idea got here

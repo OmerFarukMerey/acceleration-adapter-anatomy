@@ -146,7 +146,7 @@ December 2026.
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Every result so far, with tables, images and limits |
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
-| [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | What to read, in what order, and what to look for |
+| [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
 
 ## Reproduce
 

@@ -8,7 +8,7 @@ The term project follows one idea. This folder holds the plan; the results are i
 | [proposal-one-page.pdf](proposal-one-page.pdf) | The one-page course proposal, due 22 November 2026. Source: [proposal-one-page.md](proposal-one-page.md) |
 | [proposal.md](proposal.md) | The long proposal (fourth version, updated 30 November): questions, hypotheses with their current state, plan, timeline, risks |
 | [plan-explained.md](plan-explained.md) | The same plan and findings in plain language, for a newcomer to generative AI |
-| [study-guide.md](study-guide.md) | What to read, in what order, and what to look for |
+| [study-guide.md](study-guide.md) | A route through everything that was done, stage by stage; then what to read, in what order, and what to look for |
 | [gpu-plan.md](gpu-plan.md) | The GPU runs of 29 and 30 November: setup, order, the code of each step, and how long each took |
 | [../docs/LITERATURE_REVIEW.md](../docs/LITERATURE_REVIEW.md) | Background and related work |
 | [pilots.md](pilots.md) | The LCM-LoRA pilot that started the project, and its controls |
