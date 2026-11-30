@@ -14,12 +14,15 @@ Arms, all on Stable Diffusion 1.5:
 The fixed vectors are estimated on the 16 development prompts, never on COCO captions.
 Work is done in blocks of captions across all arms, so a stopped run leaves balanced arms.
 
-    python scripts/study/s7_quality.py [n_captions] [block] [--seed K] [--arms PATTERNS] [--skip PATTERNS]
+    python scripts/study/s7_quality.py [n_captions] [block] [--seed K] [--arms PATTERNS] [--skip PATTERNS] [--share]
 
 --seed K draws the noise of every image from seed number K. Seed 0 is the seed of every other
 study and writes to runs/study/quality/; seed K > 0 writes to runs/study/quality_seed<K>/.
 --arms takes comma-separated patterns such as 'ref_*,none_*,lcm_*', so that several processes,
 one per GPU, can share the arms between them; --skip leaves out the arms that match.
+With --share, several copies of the same command divide the work between them: each takes the
+blocks that no other copy has taken, and marks a block with a file named .claim_<start> in the
+arm's folder. After a killed run, delete those files before starting again.
 """
 from __future__ import annotations
 
@@ -114,6 +117,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--arms", default="*")
     parser.add_argument("--skip", default="")
+    parser.add_argument("--share", action="store_true")
     args = parser.parse_args()
     n, block = args.n, args.block
     root, offset = seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000
@@ -180,6 +184,11 @@ def main() -> None:
             todo = [(i, it) for i, it in enumerate(items[start : start + block], start) if not (folder / f"{i:05d}.png").exists()]
             if not todo:
                 continue
+            if args.share:
+                try:  # creating the file fails if another copy of the command already has
+                    os.close(os.open(folder / f".claim_{start:05d}", os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                except FileExistsError:
+                    continue
             t0 = time.time()
             b.install(parts)
             handles = hooks() if hooks else []

@@ -56,6 +56,16 @@ def consensus(others: list, host):
     return out
 
 
+def shared_direction(factors: dict):
+    """The direction the five hosts agree on, on LCM-LoRA's layers. Stored under runs/: the sign of a
+    direction is not fixed by its definition, and strengths trained on it belong to one choice of
+    sign, so every machine has to read the same file."""
+    path = config.RUNS / "study" / "factors_consensus.pt"
+    if not path.exists():
+        torch.save(consensus([factors[h] for h in HOSTS], factors["lcm"]), path)
+    return torch.load(path)
+
+
 def random_direction(host, seed: int = 0):
     out = {}
     for n, (u, s, vh) in host.items():

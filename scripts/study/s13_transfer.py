@@ -13,6 +13,8 @@ and the result is scored on COCO captions that played no part in it. Arms per ho
 The full adapter, its top direction and the base model without adapter are linked from study 7.
 
     python scripts/study/s13_transfer.py [n_captions] [block]
+
+With WSP_SHARE=1, copies of the command divide the blocks between them.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ from s7_score import pick_scorer  # noqa: E402
 from s12_ablation import sample  # noqa: E402
 
 from wspd import config  # noqa: E402
+from wspd.store import claim  # noqa: E402
 
 GRID = (0.15, 0.25, 0.35, 0.5, 0.7, 1.0, 1.4, 2.0)
 ROOT = config.RUNS / "study" / "quality_transfer"
@@ -108,14 +111,17 @@ def main() -> None:
         for i in range(n):
             link = ROOT / name / f"{i:05d}.png"
             if not link.exists():
-                link.symlink_to(QUALITY / name / f"{i:05d}.png")
+                try:
+                    link.symlink_to(QUALITY / name / f"{i:05d}.png")
+                except FileExistsError:  # another copy of the command made it first
+                    pass
 
     for start in range(0, n, block):
         for name, (h, parts) in arms.items():
             folder = ROOT / name
             folder.mkdir(parents=True, exist_ok=True)
             todo = [(i, it) for i, it in enumerate(items[start : start + block], start) if not (folder / f"{i:05d}.png").exists()]
-            if not todo:
+            if not todo or not claim(folder, start):
                 continue
             t0 = time.time()
             b.install(parts)
