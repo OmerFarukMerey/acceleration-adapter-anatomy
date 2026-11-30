@@ -1,8 +1,9 @@
 # Literature review
 
 **What do distillation methods agree on?** Background and related work for the
-[project proposal](../research_ideas/proposal.md). Written 15 November 2026; last updated
-24 November 2026 with the [results](RESULTS.md) through section 16.
+[project proposal](../research_ideas/proposal.md). Written 15 November 2026. The papers
+were last looked at on 24 November 2026; the columns that quote this project's
+[results](RESULTS.md) were brought up to section 18 on 30 November 2026.
 
 The project asks whether few-step "acceleration" adapters trained with different
 distillation methods make the same change to a diffusion model, what that change is, and
@@ -197,8 +198,8 @@ rank 256.
 | Object studied | Full distilled checkpoints | Published LoRA adapters |
 | Methods compared | One per base model | Five on one base model |
 | Breakdown by block or layer type | No | Yes |
-| Rank result | 30% of rank for 93% | 1 of 64 directions keeps the adapter's PickScore to within 0.05 points on four methods and 0.20 on the fifth |
-| What it trains | A rotation-based adapter, best at rank 256 | 1,112 strengths on a fixed direction (pilot) |
+| Rank result | 30% of rank for 93% | 1 of 64 directions keeps the adapter's PickScore to within 0.04 points on four methods and 0.20 on the fifth (5,000 captions, three seeds) |
+| What it trains | A rotation-based adapter, best at rank 256 | 1,112 strengths on a fixed direction, which end 0.2 to 0.8 PickScore points below the public adapters |
 
 The rank results looked contradictory, and section 6 of the results explains most of the
 difference: it is full fine-tuning against LoRA. A fully fine-tuned DMD2 student, WaDi's
@@ -353,8 +354,9 @@ The main question is an instance of an older one.
 The first study uses LPIPS distance to the full adapter's image and CLIP score. That
 shows a truncated adapter behaves like the full one. It does not show the images are
 good. The later sections add PickScore, CMMD, clean-FID and KID on 100 to 500 COCO
-captions. FID at 500 images cannot be compared with published numbers; the proposal's
-5,000-caption run is still open.
+captions, and the run of 29 and 30 November on 5,000 captions with three seeds. Its FID is
+against the 5,000 real photos of the same captions, so it compares within our tables and
+only loosely with published 30,000-image numbers.
 
 ## 10. The gap
 
@@ -363,16 +365,17 @@ Putting the sections together, with what the first study adds:
 | Question | Status in the literature | This project (see `docs/RESULTS.md`) |
 |---|---|---|
 | Can few-step ability be stored as a low-rank adapter? | Yes: LCM-LoRA and successors | |
-| Can LoRAs be truncated? | Yes: known in research and in community practice | Down to rank 1, in five methods; community rank-1 resizes exist without measurement |
+| Can LoRAs be truncated? | Yes: known in research and in community practice | Down to rank 1, in five methods: 95% to 101% of the PickScore gain kept at 5,000 captions and three seeds, also on SDXL and SD3 Medium; community rank-1 resizes exist without measurement |
 | How do distilled weights differ from the teacher's? | WaDi, for full checkpoints, one method per model | New directions, not the base model's dominant ones; full fine-tunes are not rank 1 but share the adapters' top direction (0.12 to 0.38) |
 | Which blocks and layer types carry acceleration? | No paper found | Decoder holds 80% to 94% of energy in nine adapters; removing the up blocks loses 81% to 98% of the gain in four methods, and convolutions matter most |
 | Do many LoRAs share a subspace? | Claimed for style LoRAs, without a random control | Style adapters: no shared output direction |
 | **Do adapters from different distillation methods share directions?** | **No paper found** | **Yes, partly: 0.29 to 0.76 against 0.02 random; also on SDXL, SD3 Medium and FLUX.1-dev** |
-| **Is the agreement specific to distillation, and functional?** | **No paper found** | **Specific: yes. Functional: an adapter built from the other four methods, with one scale chosen on other prompts, matches the host's own on three of five methods and keeps about 70% of the gain on two** |
-| **What does the shared direction do?** | **No paper found; MTEO, ReSeed and bias tuning are adjacent** | **Close to a constant per layer, with a second constant for the start token where a layer reads the prompt; partly guidance; a strength per layer on it can be trained (pilot), and a free vector with a thousand times more numbers does no better** |
-| **Where does the shared direction come from?** | **LoRA-GA and LoRA-One: a LoRA follows the top directions of its first gradient (language models, one task)** | **The gradients of a plain few-step loss and of LCM's consistency loss at the base weights agree with it at 0.44 and 0.40, and with each other at 0.67; strengths trained on the gradient direction work with no adapter** |
+| **Is the agreement specific to distillation, and functional?** | **No paper found** | **Specific: yes. Functional: an adapter built from the other four methods, with one scale chosen on other prompts, keeps 93% to 105% of the host's gain on three of five methods and 71% and 78% on two (1,000 captions); the same split at 2 and 8 steps** |
+| **What does the shared direction do?** | **No paper found; MTEO, ReSeed and bias tuning are adjacent** | **Close to a constant per layer on four of five methods: 96% to 101% of the gain at 5,000 captions and three seeds, with FID equal or lower; also on SDXL and SD3 Medium. Flash Diffusion keeps 80%, and 89% with a second constant for the start token where a layer reads the prompt. Partly guidance. A strength per layer on the direction can be trained; a free vector with a thousand times more numbers ends 0.08 points higher** |
+| **Where does the shared direction come from?** | **LoRA-GA and LoRA-One: a LoRA follows the top directions of its first gradient (language models, one task)** | **The gradients at the base weights of four losses (plain few-step, LCM's consistency, distribution matching, adversarial) agree with it at 0.30 to 0.44 and with each other at 0.50 to 0.72; strengths trained on the gradient direction work with no adapter** |
 
-The project's contribution, if it survives larger tests, is the last four rows.
+The project's contribution is the last four rows. The larger tests of 29 and 30 November
+left them standing, with the limits given in the cells.
 
 Results from this review that could undercut it, and the control for each:
 
@@ -383,15 +386,17 @@ Results from this review that could undercut it, and the control for each:
 3. A rank-1 structure that is an artifact of LoRA training (section 4): comparison with
    fully distilled checkpoints, as in WaDi. Done for three students: concentration in one
    direction is specific to the LoRAs, the direction itself is not.
-4. An effect that is mostly built-in guidance (section 3): partly true at the first step;
-   a guided baseline at scale is still needed.
+4. An effect that is mostly built-in guidance (section 3): partly true at the first step.
+   At 5,000 captions the base model with guidance at 4 steps scores 20.42 PickScore and
+   33.9 FID, against 21.13 to 21.71 and 21.0 to 33.0 for the adapters.
 5. A constant-shift result that is already known (section 6): MTEO and ReSeed are the
    nearest and were read in full; neither reports it for existing adapters.
 6. Agreement that comes from shared training data: cannot be settled with public adapters.
 7. A gradient result that LoRA theory already predicts (section 4): the new part would be
    that different distillation losses share the top gradient direction. Shown for a plain
-   loss and for LCM's consistency loss (section 13 of the results); the adversarial and
-   distribution-matching losses are not tested.
+   loss and for LCM's consistency loss (section 13 of the results), and for a
+   distribution-matching and an adversarial loss with their second networks in the starting
+   state (section 18).
 
 ## What to read first
 

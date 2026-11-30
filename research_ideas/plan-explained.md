@@ -2,7 +2,8 @@
 
 A plain-language companion to [proposal.md](proposal.md), written for someone new to
 generative AI. It explains what the project asks, what has been found so far, what is
-left, and what each result would mean. Updated 24 November 2026. The numbers are from the
+left, and what each result would mean. Updated 30 November 2026, after the runs on a rented
+GPU machine. The numbers are from the
 studies in this repository; the full tables are in
 [`docs/RESULTS.md`](../docs/RESULTS.md).
 
@@ -75,6 +76,10 @@ trained on people's votes about which image they prefer. Adding an adapter raise
 about 3 points. Keeping only the strongest direction costs at most 0.05 of those points
 in four of the five methods, and 0.2 in the fifth.
 
+We then repeated it at the size published papers use: 5,000 captions, each with three
+different random starting noises ("seeds"). The answer is the same: at most 0.04 points in
+four methods and 0.2 in the fifth.
+
 The **decoder** half of the network matters most. Stable Diffusion's network first
 compresses the image (encoder) and then rebuilds it (decoder). In every adapter, 80% to
 94% of the change is in the decoder. In the four methods where we removed the decoder's
@@ -112,14 +117,19 @@ Putting one method's direction straight into another's place gives images that a
 contrasty or too soft. Turn one "volume knob" and they come right: the direction was
 good, only its strength was off. So for each method we built a replacement adapter that
 uses nothing from that method: the direction and strength come from the other four, and
-one volume setting is chosen on separate prompts. On 100 new captions it is as good as
-the method's own adapter for three of the five methods, and keeps about 70% of the
-benefit for the other two. See `results/study/s13_transfer.jpg`.
+one volume setting is chosen on separate prompts. On 1,000 new captions it is slightly
+better than the method's own adapter for two of the five methods, keeps 93% of the benefit
+for a third, and keeps 71% and 78% for the other two. See
+`results/study/s13_transfer.jpg`.
 
 **Different step counts are the same change.** One group (Hyper-SD) publishes separate
 adapters for 1, 2, 4 and 8 steps. For 2, 4 and 8 steps they turn out to be one direction
 with a different volume setting, and even the setting hardly matters. The 1-step adapter
 is a different change. See `results/study/s16_steps.jpg`.
+
+The replacement adapter above was built from 4-step adapters. Run at 2 and at 8 steps it
+still works for the two methods where it worked best, and keeps 58% to 81% of the benefit
+for two others.
 
 ## 7. What we found: the direction is almost a constant push
 
@@ -129,10 +139,19 @@ the model is making images. It barely does. It is nearly the same number for eve
 prompt, every part of the image and every step.
 
 So we tried the simplest version: forget the input, and add the *same* fixed push to
-each layer's output every time. On 500 captions that costs 0.01 to 0.15 PickScore points
-in four of the five methods, out of the 3 points an adapter is worth. The fifth method,
-Flash Diffusion, loses 0.7. On the larger SDXL model it works for all four methods we
-tested. Look at the second column of `results/study/s3_mechanism_tcd.png`.
+each layer's output every time. On 5,000 captions with three seeds that costs at most 0.12
+PickScore points in four of the five methods, out of the 3 points an adapter is worth. The
+fifth method, Flash Diffusion, loses 0.7. Look at the second column of
+`results/study/s3_mechanism_tcd.png`.
+
+The distance to real photos (FID) does not get worse with the fixed push. For three
+methods it gets better, and we do not yet know why.
+
+On the larger SDXL model the fixed push works for all four methods we tested, and on the
+newer SD3 Medium for all three. On FLUX our test could not tell: at the 8 steps its
+adapters are made for, FLUX without an adapter is already almost as good as with one, so
+there is little for a reduced adapter to keep or lose. See `results/study/s20_sd3.jpg` and
+`results/study/s20_flux.jpg`.
 
 **Why the fifth method was different.** We split the layers by kind and tried the fixed
 push in one kind at a time. In most kinds it costs nothing. The loss came from the few
@@ -142,9 +161,11 @@ and we measured that the model gives it about 80% of its attention. Our single f
 was the average over all 77 slots, mostly filler, so it was the wrong number for the slot
 that counts. Flash Diffusion puts over half of its change in these layers; the other
 methods put about 5% there. With two fixed pushes in those layers, one for the start
-marker and one for the rest, Flash Diffusion's loss is more than halved, and for the
-other four methods the fixed push is as good as the full adapter. It is still the same for
-every prompt. See `results/study/s17_flash.jpg`.
+marker and one for the rest, Flash Diffusion's loss is nearly halved (from 0.72 to 0.39
+points), and for the other four methods the fixed push scores slightly above the full
+adapter. It is still the same for every prompt. We had the idea after looking at the first
+100 captions, so we checked it on 4,900 captions it had never seen: same result. See
+`results/study/s17_flash.jpg`.
 
 In plain terms, a large part of what distillation teaches the model is "shift each
 layer's output by a fixed amount". That is a much simpler thing than an adapter with
@@ -158,15 +179,22 @@ the model. They partly are, at the first step, and less so afterwards.
 **Training only the strength.** If the direction is known, training does not have to
 find it. We froze the whole model, fixed the shared direction, and trained only how
 strongly to push along it: 1,112 numbers, where LCM-LoRA has 67 million. In 4 steps
-PickScore went from 18.8 to 21.1. The public adapters score 21.3 to 21.9. The same
-training on a random direction reached 19.7.
+PickScore went from 18.7 to 21.0. The public adapters score 21.2 to 21.8. The same
+training on a random direction reached 19.9.
+
+**Does training longer close the gap?** No. The first test used 200 captions. With 2,000
+captions, twice the passes and three repeats, the score moved from 20.99 to 21.02. The
+1,112 strengths have learned what they can from this simple training error; the remaining
+0.2 to 0.8 points to the public adapters need something else, most likely the methods'
+own, richer training errors.
 
 **Does knowing the direction beat training freely?** No, and at first we thought it did.
 We also trained a completely free push, 1.26 million numbers with no direction given. It
 first scored 20.5, below the 1,112 strengths. That was our mistake: its training speed
-(the learning rate) was set too high. With the speed chosen by a short search it reaches
-21.0, level with the strengths. So the direction does not give better images. It gives the
-same images with a thousand times fewer numbers to train.
+(the learning rate) was set too high. With the speed chosen by a short search it draws
+level, and with the longer training it ends slightly ahead (21.1 against 21.0). So the
+direction does not give better images. It gives nearly the same images with a thousand
+times fewer numbers to train.
 
 **Finding the direction from the original model.** In that test the direction came from
 the public adapters, so someone still had to do the expensive distillation first. Can the
@@ -176,22 +204,27 @@ Training works by computing a **gradient**: for every weight, which way to nudge
 that the error gets smaller. We wrote down a simple few-step training error and computed
 its gradient on the original model, before any training. The strongest direction of that
 gradient agrees with the direction the five methods share: cosine 0.44, against 0.03 for
-a random direction. Training the 1,112 strengths on it gives 20.95, almost the same as
-with the adapters' own direction, and no adapter was used anywhere.
+a random direction. Training the 1,112 strengths on it gives 20.9, almost the same as
+with the adapters' own direction (21.0), and no adapter was used anywhere.
 
-We repeated this with the actual training error of one method (LCM). Its gradient points
-the same way.
+We repeated this with the actual training error of one method (LCM), and then with
+simplified versions of the two other kinds of training error the methods use: one that
+matches the overall distribution of images, and one with a critic network. All four
+gradients point much the same way.
 
 So part of the reason the methods agree is simple: at the starting point, their training
 errors all pull the model the same way. It is not the whole reason. The adapters agree
-with each other more than with either gradient.
+with each other more than with any of these gradients.
 
 **It carries over to customised models.** People use these adapters on customised
 versions of the model, tuned for a look such as photo-realism. We put our reduced
-versions on two popular ones (DreamShaper 8 and Realistic Vision 5.1) without re-fitting
-anything: the single direction, the fixed push, the adapter built from the other methods
-and the trained strengths. All of them work there about as well as on the original model.
-See `results/study/s18_finetune_ds8.jpg`.
+versions on four popular ones without re-fitting anything: the single direction, the fixed
+push, the adapter built from the other methods and the trained strengths. On three of them
+(DreamShaper 8, Realistic Vision 5.1, epiCRealism) all of these work about as well as on
+the original model. On the fourth, an anime model, the single fixed push loses more, and
+the two-push version of section 7 recovers most of it. The fixed push also carries over to
+two customised versions of SDXL. See `results/study/s18_finetune_ds8.jpg` and
+`results/study/s18_finetune_cf25.jpg`.
 
 ## 9. The question now
 
@@ -200,12 +233,14 @@ See `results/study/s18_finetune_ds8.jpg`.
 
 It has three parts, and each is a block of work:
 
-- **Is it universal?** It holds on four base models when we compare weights, and on two
-  when we generate images. Does it hold on thousands of captions and on the newest models?
+- **Is it universal?** It holds on four base models when we compare weights, and on three
+  when we generate images (SD 1.5, SDXL, SD3 Medium). It holds on 5,000 captions. On FLUX
+  our test could not tell.
 - **What is it?** A constant push per layer, pointing where the first training step
-  would go. Why is that enough, and how much of it is guidance?
-- **Can we use it?** A thousand trained numbers get most of the way. Can they get all
-  the way?
+  would go, for four of the five methods. Why is that enough, and how much of it is
+  guidance?
+- **Can we use it?** A thousand trained numbers get most of the way. With the simple
+  training error we used they do not get all the way, however long we train.
 
 ## 10. What is done and what is left
 
@@ -216,32 +251,36 @@ It has three parts, and each is a block of work:
    - **CLIP score**: how well an image matches its prompt.
    - **PickScore**: which image people would prefer.
 
-   Left: 5,000 captions with several random seeds, which is what published papers report.
-   This needs a proper GPU.
+   Then done on 5,000 captions with three random seeds, which is what published papers
+   report, on a rented GPU machine.
 2. **Repeat on bigger, newer models.** Done for the weights on SDXL, SD3 and FLUX, and
-   with generated images on SDXL. Left: generated images on SD3 and FLUX. Needs a GPU.
-3. **Different step counts.** Done for the one method that publishes four of them. Left:
-   whether the direction shared between methods also works at 2 and 8 steps.
+   with generated images on SDXL, SD3 and FLUX. Left: a FLUX test at fewer steps, where
+   FLUX without an adapter fails and the test can tell something.
+3. **Different step counts.** Done for the one method that publishes four of them, and for
+   the direction shared between methods at 2 and 8 steps.
 
 ### Part B. Explain it
 
 1. **Take the constant push apart.** Done: one push per layer is as good as one per
    layer and step; which kinds of layer take it; and why one method was an exception
-   (section 7). Left: repeat the two-push version on new captions and on SDXL.
-2. **Find where it comes from.** Done for two training errors (section 8). Left: the
-   training errors that use a critic network, which is where the methods differ most.
+   (section 7). The two-push version is repeated on new captions, on SDXL and on the
+   customised models. Left: why the fixed push brings the images closer to real photos
+   than the full adapter does, for three methods.
+2. **Find where it comes from.** Done for four training errors (section 8), two of them
+   in a simplified form. Left: why the adapters agree with each other more than with any
+   of the gradients.
 3. **Separate out guidance.** Partly done. Left: compare with an adapter trained only to
    replace guidance.
 
 ### Part C. Use it
 
-1. **Fit only the strength.** A small test is done (section 8). Left: train longer and
-   see whether the gap to the public adapters closes.
-2. **Train the constant push directly.** A small test is done. With a well-chosen training
-   speed it does as well as fitting the strength, with a thousand times more numbers.
-   Left: one of the methods' real training errors.
-3. **Carry it over.** Done on two customised versions of the model (section 8). Left: more
-   of them, and customised versions of SDXL.
+1. **Fit only the strength.** Done, with a short and a long training run (section 8).
+   Training longer does not close the gap to the public adapters.
+2. **Train the constant push directly.** Done. With a well-chosen training speed and the
+   long run it does slightly better than fitting the strength, with a thousand times more
+   numbers. Left: one of the methods' real training errors, for both.
+3. **Carry it over.** Done on four customised versions of the model and two of SDXL
+   (section 8).
 
 ## 11. Why this matters, and what could go wrong
 
@@ -251,12 +290,13 @@ project started with, without the claim that an LLM can read weights.
 
 | Risk | What it would mean |
 |---|---|
-| The results fade on thousands of captions | The tests so far were too small to trust. We keep whatever survives |
-| It only works in images on Stable Diffusion 1.5 and SDXL | A finding about older models. The weights of newer models agree, but that is weaker evidence |
+| The results fade on thousands of captions | Tested on 5,000 captions with three seeds. They did not fade: the differences are the same as on 500 captions, with much narrower margins of error |
+| It only works in images on Stable Diffusion 1.5 and SDXL | It also works on SD3 Medium. On FLUX the test could not tell, so for the newest model we still have only the weights, which is weaker evidence |
+| We set the pass mark after seeing the results | The pass marks for the 5,000-caption test were meant to be agreed with the advisor beforehand. That did not happen in time. The ones we used were written down before any result was read, and the advisor still has to confirm them |
 | Someone has already shown the constant-push result | We would confirm and extend it, not discover it. The closest papers are on the reading list |
 | The gradient result is already expected | Theory says a LoRA follows its first gradient. What would be new is that different training recipes share that gradient |
 | The groups agree because they trained on the same images | The shared direction would say something about the data, not about speed. Hard to rule out without training our own |
-| No access to a GPU | The laptop results still make a complete term project, but probably not a conference paper |
+| No further access to a GPU | The runs of 29 and 30 November cover what the plan needed a GPU for. Anything new, such as the FLUX test at fewer steps, needs another rental |
 
 We decide on 6 December how much of the claim stands.
 

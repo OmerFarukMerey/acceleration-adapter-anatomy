@@ -6,7 +6,7 @@
 |---|---|
 | Author | Ömer Faruk Merey (individual project) |
 | Course | Generative Models for Multimedia, METU |
-| Date | 24 November 2026 (fourth version; earlier versions 11, 15 and 16 November) |
+| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November) |
 | Status | Long version of the [one-page course proposal](proposal-one-page.pdf), which was due on 22 November 2026. Same hypotheses, with the plan, timeline and risks |
 
 Supporting documents: the [study results](../docs/RESULTS.md) behind every number here,
@@ -20,35 +20,42 @@ shipped as a small weight change (a LoRA adapter) added to the base model. Sever
 distillation methods exist, built on different training objectives. We ask what they have
 in common inside the model.
 
-Studies on public adapters, run on one laptop from 15 to 24 November, give five results:
+Studies on public adapters, run on one laptop from 15 to 24 November and on a rented GPU
+machine on 29 and 30 November, give five results:
 
 1. **Every adapter is close to one direction per layer.** One of 64 directions holds 93%
-   to 98% of each adapter's energy. Keeping only that one costs at most 0.05 PickScore
-   points on four of five methods.
+   to 98% of each adapter's energy. Keeping only that one costs at most 0.04 PickScore
+   points on four of five methods and 0.20 on the fifth (5,000 COCO captions, three
+   seeds).
 2. **Independent methods partly agree on that direction.** Cosine 0.29 to 0.76 on Stable
    Diffusion 1.5, against 0.02 to 0.07 for random directions and style adapters. The same
    holds in weights on SDXL, SD3 Medium and FLUX.1-dev.
 3. **The agreement is functional.** An adapter built only from the other four methods
-   matches the host's own adapter on three of five methods and keeps about 70% of its gain
-   on two.
+   keeps 93% to 105% of the host's own gain on three of five methods and 71% and 78% on
+   two (1,000 captions).
 4. **The direction acts almost like a constant.** One fixed vector added to each layer's
-   output, the same for every prompt and step, costs 0.01 to 0.15 PickScore points on four
-   of five methods, where removing the adapter costs 2.8 to 3.4. The fifth, Flash
-   Diffusion, has most of its change in the layers that read the prompt; a second constant
-   there, for the start token, halves its loss.
+   output, the same for every prompt and step, costs at most 0.12 PickScore points on four
+   of five methods, where removing the adapter costs 2.7 to 3.3, and FID does not rise
+   (5,000 captions, three seeds). The fifth, Flash Diffusion, keeps 80% of its gain: most
+   of its change is in the layers that read the prompt. A second constant there, for the
+   start token, brings it to 89%.
 5. **The direction can be found and used without the adapters.** The gradient of a plain
-   few-step loss at the base weights agrees with it at 0.44 (random 0.03). Training 1,112
-   strengths on that gradient direction raises PickScore from 18.77 to 20.95; public
-   adapters score 21.3 to 21.9.
+   few-step loss at the base weights agrees with it at 0.44 (random 0.03), and the
+   gradients of a consistency, a distribution-matching and an adversarial loss at 0.30 to
+   0.40. Training 1,112 strengths on the plain loss's gradient direction raises PickScore
+   from 18.69 to 20.91; public adapters score 21.2 to 21.8.
 
-Results 1, 3 and 4 also hold when the same reduced adapters are put on two fine-tuned
-versions of SD 1.5, with nothing re-fitted, and the trained strengths of result 5 keep 77%
-to 91% of their gain there.
+Results 1, 3 and 4 also hold when the same reduced adapters are put on fine-tuned versions
+of SD 1.5, with nothing re-fitted: on three of four fine-tunes as they are, and on an anime
+model with the second constant. The trained strengths of result 5 keep 79% to 94% of their
+gain there.
 
-**Scale.** Weights on four base models. Function on SD 1.5 (500 COCO captions), on SDXL and
-on two SD 1.5 fine-tunes (100 captions each), one seed each. Not done: FID on 5,000 captions with several seeds,
-function tests on SD3 and FLUX, and the gradients of adversarial and distribution-matching
-losses. These need a GPU.
+**Scale.** Weights on four base models. Function on SD 1.5 (5,000 COCO captions, three
+seeds), SDXL (500 captions), SD3 Medium (100) and FLUX.1-dev (100), on four SD 1.5
+fine-tunes (500) and two SDXL fine-tunes (200). On FLUX.1-dev the test has too little room
+to decide: at 8 steps the base model is 0.4 PickScore points below the adapters. Not done:
+a FLUX test at fewer steps, training the strengths with a full distillation loss, and the
+later items of the plan (guidance, relation to the time path).
 
 ## Motivation
 
@@ -95,12 +102,12 @@ without full distillation?
 The four hypotheses of the one-page proposal. Each can fail. In earlier versions they
 were called U1 to U3 (now H1 and H2), M1 (H3), and P1 and P2 (H4).
 
-| | Hypothesis | Supported if | Status on 24 November |
+| | Hypothesis | Supported if | Status on 30 November |
 |---|---|---|---|
-| H1 | Each adapter's weight change is close to rank 1 in every layer | Keeping only the top direction keeps the full adapter's score on a quality metric | Held on SD 1.5 at 500 captions: rank 1 costs at most 0.05 PickScore points on four of five methods and 0.20 on Flash Diffusion, FID unchanged. On SDXL (100 captions) it holds for three of four methods; Hyper-SD loses 0.23. On two SD 1.5 fine-tunes it is within 0.10 points on four of five methods. Fully fine-tuned few-step models are not rank 1 |
-| H2 | Adapters from independent methods agree on that direction far more than random directions or style LoRAs do | Cosine far above both references on several base models; a direction taken from other methods works on held-out captions | Weights: held on SD 1.5, SDXL, SD3 Medium and FLUX.1-dev. Function: held on three of five hosts, about 70% of the gain on the other two (100 held-out captions on SD 1.5; the same pattern on two fine-tunes, with about 80% on those two). Within one method, Hyper-SD's 2, 4 and 8-step adapters are one direction at different strengths |
-| H3 | The change acts mostly as one fixed vector added to each layer's output, independent of the prompt | A fixed vector per layer keeps the full adapter's quality | Held for four of five methods on SD 1.5 (500 captions) and four of four on SDXL (100 captions). Flash Diffusion loses 0.7 points, and the cause is found: in the 32 layers that read the prompt, attention looks mostly at the start token, which one constant per layer misrepresents. With a second constant for that token, still the same for every prompt, Flash Diffusion keeps 90% of its gain and the other four 100% to 103% (100 captions). Constants fitted on the base model keep 90% to 110% of the gain on two fine-tunes |
-| H4 | With the direction known, few-step sampling can be reached by training only a strength or a constant per layer on a frozen base model | Trained strengths approach the public adapters and beat the same budget on a random direction | Pilot positive: PickScore 18.77 to 21.08 with 1,112 strengths, 19.70 on a random direction. With the direction from a loss gradient: 20.95. A free vector with 1.26 million numbers reaches 20.97 to 21.03, so the direction saves trained numbers and does not add quality. The public adapters score 21.3 to 21.9. On two fine-tunes the strengths keep 77% to 91% of their gain |
+| H1 | Each adapter's weight change is close to rank 1 in every layer | Keeping only the top direction keeps the full adapter's score on a quality metric | Held on SD 1.5 at 5,000 captions and three seeds: rank 1 keeps 95% to 101% of the full adapter's PickScore gain on all five methods. FID is unchanged on four and 2.0 points higher on Hyper-SD, which is on the limit proposed below. Also held on SDXL (500 captions, within 0.14 points), SD3 Medium (100 captions, 98% to 101%), four SD 1.5 fine-tunes (91% to 103%) and at 2 and 8 steps. On FLUX.1-dev the test has too little room. Fully fine-tuned few-step models are not rank 1 |
+| H2 | Adapters from independent methods agree on that direction far more than random directions or style LoRAs do | Cosine far above both references on several base models; a direction taken from other methods works on held-out captions | Weights: held on SD 1.5, SDXL, SD3 Medium and FLUX.1-dev. Function, on 1,000 held-out captions: an adapter built from the other four methods keeps 103% and 105% of the gain on LCM-LoRA and TCD, 93% on Flash Diffusion, 78% on PCM and 71% on Hyper-SD. The same split at 2 and 8 steps and on four fine-tunes. Within one method, Hyper-SD's 2, 4 and 8-step adapters are one direction at different strengths |
+| H3 | The change acts mostly as one fixed vector added to each layer's output, independent of the prompt | A fixed vector per layer keeps the full adapter's quality | Held for four of five methods on SD 1.5 at 5,000 captions and three seeds (96% to 101% of the gain, FID 0.5 to 5.8 points lower than the full adapter's). Flash Diffusion keeps 80%, and the cause is found: in the 32 layers that read the prompt, attention looks mostly at the start token, which one constant per layer misrepresents. With a second constant for that token, still the same for every prompt, Flash Diffusion keeps 89% and the other four 102% to 105%, also on captions that played no part in the design. Held on SDXL (500 captions, within 0.11 points) and SD3 Medium (90% to 103%). Constants fitted on the base model work on three of four SD 1.5 fine-tunes and two SDXL fine-tunes; the anime fine-tune needs the second constant |
+| H4 | With the direction known, few-step sampling can be reached by training only a strength or a constant per layer on a frozen base model | Trained strengths approach the public adapters and beat the same budget on a random direction | Positive, with a limit. With 2,000 training captions and three seeds, 1,112 strengths move PickScore from 18.69 to 21.02; a random direction reaches 19.92, the direction from a loss gradient 20.91. More training does not help the strengths (20.99 at a tenth of the captions), and the public adapters stay 0.2 to 0.8 points higher (21.21 to 21.79). A free vector with 1.26 million numbers reaches 21.10, so the direction saves trained numbers and does not add quality. On four fine-tunes the strengths keep 79% to 94% of their gain |
 
 **A side question: how much of the effect is built-in guidance?** Partly. The adapters'
 change to the output lines up with the guidance direction at the first step (cosine 0.20
@@ -110,8 +117,17 @@ to 1.4 PickScore points below the adapters.
 **What would end the main claim.** H2 falling to the control level, or H3 giving an FID
 far from the full adapter's, on 5,000 captions with several seeds; style adapters showing
 the same agreement in a larger control set; or the function tests failing on SD3 and
-FLUX. The numeric thresholds are to be agreed with the advisor before the 5,000-caption
+FLUX. The numeric thresholds were to be agreed with the advisor before the 5,000-caption
 run.
+
+**What happened.** The thresholds were not agreed in time. Those used were proposed on 29
+November, before any score of the run was read, and the advisor has still to confirm them:
+a reduced form holds if it keeps at least 90% of the full adapter's PickScore gain and
+raises FID by at most 2 points. Against them, H1 holds on four methods and is on the limit
+for Hyper-SD (FID 1.96 points higher on average over three seeds), and H3 holds on four
+methods and fails on Flash Diffusion (80% with one constant, 89% with two). The function
+tests held on SD3 Medium and were undecided on FLUX.1-dev. The larger control set of style
+adapters was not run.
 
 ## Results so far
 
@@ -119,13 +135,14 @@ Full tables, images and limits are in [`docs/RESULTS.md`](../docs/RESULTS.md).
 
 | Adapter (SD 1.5) | Method family | Energy in top direction | PickScore: no adapter / top direction / one constant per layer / full |
 |---|---|---:|---|
-| LCM-LoRA | Consistency | 94% | 17.85 / 21.19 / 21.06 / 21.21 |
-| TCD | Trajectory consistency | 98% | 18.28 / 21.30 / 21.28 / 21.32 |
-| PCM | Phased consistency, adversarial | 97% | 18.71 / 21.52 / 21.47 / 21.49 |
-| Hyper-SD 4-step | Segmented consistency, adversarial, preference | 96% | 18.71 / 21.74 / 21.74 / 21.79 |
-| Flash Diffusion | Distribution matching, adversarial | 93% | 17.85 / 21.30 / 20.79 / 21.50 |
+| LCM-LoRA | Consistency | 94% | 17.85 / 21.12 / 21.01 / 21.13 |
+| TCD | Trajectory consistency | 98% | 18.28 / 21.25 / 21.28 / 21.26 |
+| PCM | Phased consistency, adversarial | 97% | 18.71 / 21.44 / 21.43 / 21.41 |
+| Hyper-SD 4-step | Segmented consistency, adversarial, preference | 96% | 18.71 / 21.67 / 21.69 / 21.71 |
+| Flash Diffusion | Distribution matching, adversarial | 93% | 17.85 / 21.26 / 20.73 / 21.45 |
 
-4 steps without guidance, 500 COCO captions, each method with its own sampler.
+4 steps without guidance, 5,000 COCO captions, mean of three seeds, each method with its
+own sampler.
 
 | Result | Scale | Section |
 |---|---|---|
@@ -133,15 +150,19 @@ Full tables, images and limits are in [`docs/RESULTS.md`](../docs/RESULTS.md).
 | Agreement is not inherited from a shared starting point | Weights, all pairs | 2 |
 | Agreement on SDXL 0.14 to 0.68 (8 methods), SD3 Medium 0.15 to 0.30, FLUX.1-dev 0.20 to 0.49; controls at or below 0.10 | Weights | 5 |
 | Fully fine-tuned few-step models are not rank 1 (top direction 4% to 14% of the energy) but share the adapters' top direction at 0.12 to 0.38 | Weights, 3 models | 6 |
-| On SDXL, one constant per layer stays within 0.15 PickScore points of the full adapter on four of four methods | 100 captions | 9 |
+| At scale on SD 1.5: rank 1 keeps 95% to 101% of the gain; one constant per layer 96% to 101% on four methods and 80% on Flash Diffusion; two constants 102% to 105% and 89%. FID with one constant is 0.5 to 5.8 points lower than the full adapter's on four methods | 5,000 captions, 3 seeds | 7 |
+| On SDXL, rank 1 stays within 0.14 PickScore points of the full adapter and one constant per layer within 0.11, on four of four methods; the base model's constants work on two SDXL fine-tunes | 500 captions; 200 per fine-tune | 9 |
 | The up blocks carry the acceleration: removing them loses 81% to 98% of the gain; convolutions matter most | 50 captions, 4 methods | 10 |
-| An adapter built from the other four methods: within 0.1 points of the host's own or above on LCM-LoRA, TCD and Flash; 73% and 68% of the gain on PCM and Hyper-SD | 100 held-out captions | 11 |
-| 1,112 trained strengths on the shared direction: PickScore 18.77 to 21.08; random direction 19.70; a free vector with 1.26 million numbers 20.97 to 21.03 (learning rates searched) | 200 training captions, 100 for scoring | 8 |
+| An adapter built from the other four methods: above the host's own on LCM-LoRA and TCD, 93% of the gain on Flash Diffusion, 78% and 71% on PCM and Hyper-SD | 1,000 held-out captions | 11 |
+| 1,112 trained strengths on the shared direction: PickScore 18.69 to 21.02; random direction 19.92; loss-gradient direction 20.91; a free vector with 1.26 million numbers 21.06 to 21.10; one strength per block 20.10 (learning rates searched) | 2,000 training captions, 3 seeds, 500 for scoring | 8 |
 | The gradient of a plain few-step loss agrees with the shared direction at 0.44; strengths trained on it reach 20.95 | 200 captions | 12 |
 | The gradient of LCM's consistency loss agrees with the plain loss's at 0.67 and with the shared direction at 0.40 | 400 photos | 13 |
 | Hyper-SD's 2, 4 and 8-step adapters: one direction, one strength profile and one number per step count keep 88%, 99% and 106% of the gain; the 1-step adapter 60% | 100 captions | 14 |
+| The other four methods' 4-step direction at 2 and 8 steps: 95% to 111% of the gain on LCM-LoRA and TCD, 58% to 81% on PCM and Hyper-SD | 500 captions | 14 |
 | A constant costs nothing in convolutions, feed-forward layers and projections. Flash Diffusion's loss is in cross-attention value layers; a second constant for the start token cuts it from 0.77 to 0.35 points and removes LCM-LoRA's | 100 captions | 15 |
-| On DreamShaper 8 and Realistic Vision 5.1, with nothing re-fitted: rank 1 within 0.10 points on four methods; base-model constants keep 90% to 110% of the gain; base-model trained strengths keep 77% to 91% of theirs | 100 captions, 2 fine-tunes | 16 |
+| On four fine-tunes of SD 1.5, with nothing re-fitted: rank 1 keeps 91% to 103% of the gain; base-model constants 91% to 108% on three of them and 68% to 93% on an anime model (83% to 100% with the second constant); base-model trained strengths keep 79% to 94% of theirs | 500 captions, 4 fine-tunes | 16 |
+| On SD3 Medium the adapters add 1.9 to 4.1 PickScore points; rank 1 keeps 98% to 101% and one constant per layer 90% to 103%. On FLUX.1-dev the gain is 0.4 points at 8 steps, of which rank 1 keeps 90% and 71% and the constant 63% and 74% | 100 captions each | 17 |
+| The gradients of a distribution-matching and an adversarial loss at the base weights agree with the shared direction at 0.33 and 0.30, and with the plain and consistency gradients at 0.50 to 0.72 | 400 photos | 18 |
 
 ## Method
 
@@ -149,30 +170,34 @@ Each item says what is done and what is open.
 
 ### A. Universality
 
-1. **Scale on SD 1.5.** Done at 500 COCO captions and one seed, with PickScore, CLIP,
-   CMMD, clean-FID and KID. Open: 5,000 captions and 3 seeds, the scale at which FID can
-   be read against published numbers.
+1. **Scale on SD 1.5.** Done at 5,000 COCO captions and three seeds, with PickScore, CLIP,
+   CMMD, clean-FID and KID.
 2. **Other base models.** Weights done on SDXL, SD3 Medium and FLUX.1-dev. Function done
-   on SDXL for four methods. Open: function tests on SD3 and FLUX, and style-adapter
-   controls on those two.
+   on SDXL for four methods (500 captions), on SD3 Medium for three and on FLUX.1-dev for
+   three (100 captions each). Open: a FLUX.1-dev test at fewer steps, where the base model
+   fails and the adapters have something to add; style-adapter controls on SD3 and FLUX.
 3. **Location.** Done by ablation on four methods. Open: by block depth on a transformer.
 4. **Step count.** Done for Hyper-SD's 1, 2, 4 and 8-step adapters, which share a
    starting point: one direction with one number per step count covers 2, 4 and 8 steps,
-   and the 1-step adapter is a different change. Open: whether the direction that
-   independent methods share also serves at 2 and 8 steps.
+   and the 1-step adapter is a different change. The direction that independent methods
+   share at 4 steps also serves at 2 and 8 steps on LCM-LoRA and TCD, and to 58% to 81% on
+   PCM and Hyper-SD.
 5. **Full fine-tunes.** Done for DMD2, LCM DreamShaper and 2-rectified flow.
 
 ### B. Mechanism
 
-1. **Constant shift.** Done at 500 captions, with one constant per layer and with one per
-   layer and step; by layer type at 100 captions. Flash Diffusion's exception is traced to
-   the layers that read the prompt, where two constants are needed. Open: repeat the
-   two-constant version on fresh captions, at 500 captions and on SDXL.
-2. **Where the direction comes from.** Done for two losses: the gradient at the base
-   weights of a plain teacher-matching loss and of LCM's consistency loss. Open: the
-   adversarial and distribution-matching losses, which is where Hyper-SD, Flash Diffusion
-   and DMD2 differ; and why the adapters agree with each other (up to 0.76) more than with
-   either gradient (0.40 and 0.44).
+1. **Constant shift.** Done at 5,000 captions, with one constant per layer and with one
+   per layer and step; by layer type at 100 captions. Flash Diffusion's exception is traced
+   to the layers that read the prompt, where two constants are needed. The two-constant
+   version is repeated on fresh captions (4,900), on SDXL and on the fine-tunes. Open: why
+   a constant lowers FID below the full adapter's on three methods; the two constants on
+   SD3 and FLUX.
+2. **Where the direction comes from.** Done for four losses: the gradient at the base
+   weights of a plain teacher-matching loss, of LCM's consistency loss, and of a
+   distribution-matching and an adversarial loss with their second networks in the
+   starting state. Open: why the adapters agree with each other (up to 0.76) more than
+   with any of these gradients (0.30 to 0.44), and why the methods trained with
+   distribution-matching and adversarial terms are not closer to those gradients.
 3. **Guidance.** Done: the comparison with the guidance direction, and a guided baseline
    at 4 steps. Open: an adapter trained only to remove guidance.
 4. **Relation to the time path.** Open. A constant per layer and step is close to what
@@ -182,13 +207,16 @@ Each item says what is done and what is open.
 
 1. **Train strengths only.** Pilot done with 1,112 strengths (per layer and step) and
    with 278 scales (per layer), on the adapters' direction and on the gradient direction,
-   with the learning rate searched. Open: longer training, 3 seeds, one strength per block.
-2. **Train the constant.** Pilot done: with the learning rate searched, a free vector per
-   layer and step reaches 20.97 to 21.03, level with the 1,112 strengths. Plain gradient
-   descent in place of Adam does worse (20.69). Open: a full distillation loss.
-3. **Transfer.** Done on two fine-tunes of SD 1.5: rank 1, the constants, the adapter
-   built from other methods and the trained strengths all carry over. Open: more
-   fine-tunes, and fine-tunes of SDXL.
+   with the learning rate searched. Longer training done (2,000 captions, 4 epochs, 3
+   seeds): the strengths stay at 21.02, 0.2 to 0.8 below the public adapters, and one
+   strength per block is too few (20.10).
+2. **Train the constant.** With the longer training a free vector per layer and step
+   reaches 21.06 to 21.10, which is 0.04 to 0.08 above the 1,112 strengths. Plain gradient
+   descent in place of Adam does worse (20.69 in the pilot). Open: a full distillation
+   loss, which is the likely way to close the gap to the public adapters.
+3. **Transfer.** Done on four fine-tunes of SD 1.5 and two of SDXL: rank 1, the constants
+   and the adapter built from other methods carry over, and on SD 1.5 the trained
+   strengths too. An anime fine-tune needs the second constant.
 
 ### Controls used throughout
 
@@ -197,7 +225,7 @@ Each item says what is done and what is open.
 - **Same-method references**: Hyper-SD at different step counts, and two PCM versions.
 - **A starting-point check** on every new pair of adapters before calling it independent.
 - **Held-out captions** for anything estimated from data, with paired bootstrap intervals.
-  One seed so far; 3 seeds at scale.
+  Three seeds in the 5,000-caption run, one elsewhere.
 - **A guided baseline** (base model with guidance at the same step count).
 
 ## Order of work
@@ -207,8 +235,8 @@ The project is done by one person. What is left, by what it needs:
 | Needs | Work |
 |---|---|
 | Reading | The eight readings in the [study guide](study-guide.md), then a revised literature review |
-| The laptop | Done on 24 November: step count (A4), constant by layer type (B1), the free vector with plain gradient descent (C2), transfer to fine-tuned SD 1.5 models (C3). Left: the two-constant test of B1 on fresh captions and on the fine-tunes; the shared direction of independent methods at 2 and 8 steps (A4) |
-| A GPU | FID on 5,000 captions with 3 seeds (A1); function tests on SD3 and FLUX (A2); gradients of adversarial and distribution-matching losses (B2); longer training runs (C1, C2). Setup and order are in the [GPU plan](gpu-plan.md) |
+| The laptop | Done on 24 November: step count (A4), constant by layer type (B1), the free vector with plain gradient descent (C2), transfer to fine-tuned SD 1.5 models (C3) |
+| A GPU | Done on 29 and 30 November on a rented machine with two RTX 4090 cards, 41 hours: FID on 5,000 captions with 3 seeds (A1); function tests on SD3 and FLUX (A2); gradients of adversarial and distribution-matching losses (B2); longer training runs (C1, C2); the repeats left for the laptop (two constants on fresh captions and on fine-tunes, the shared direction at 2 and 8 steps, transfer at 1,000 captions, more fine-tunes). What was run and how is in the [GPU plan](gpu-plan.md). Left: a FLUX.1-dev test at fewer steps; a full distillation loss for C1 and C2; B3 and B4 |
 
 ## Timeline
 
@@ -217,22 +245,26 @@ Assumes the term ends in mid-January 2027.
 | Dates | Work | Output | State |
 |---|---|---|---|
 | 16-22 Nov | One-page course proposal; results sections 5 to 13 | Proposal; results at 100 to 500 captions | Done |
-| 23 Nov - 6 Dec | Laptop tests A4, B1, C2 and C3 (done on 24 November, results sections 14 to 16); first reading pass; arrange GPU access | Reading notes; revised literature review | Current |
-| 7-20 Dec | With a GPU: A1 and A2. Without: the repeats left for the laptop | FID table at scale, or the laptop results | |
-| 21-27 Dec | B2 under other losses; B3 | Mechanism results | |
+| 23 Nov - 6 Dec | Laptop tests A4, B1, C2 and C3 (done on 24 November, results sections 14 to 16); GPU runs A1, A2, B2, C1 and C2 and the repeats (done on 29 and 30 November, results sections 7 to 18); first reading pass | Results at scale; reading notes; revised literature review | Current |
+| 7-20 Dec | Review of the results and the thresholds with the advisor; decide on a FLUX.1-dev test at fewer steps and on a full distillation loss for the strengths | Narrowed claim; plan for any further GPU run | |
+| 21-27 Dec | B3 (guidance) and B4 (relation to the time path), if kept | Mechanism results | |
 | 28 Dec - 12 Jan | Write the term report | Report and presentation | |
 | Jan - Apr | Remaining GPU work; paper draft | Submission | |
 
 **Decision point, 6 December.** The claim is reviewed with the advisor on what exists
-then. If no GPU is available, the 500-caption results stand in for the 5,000-caption
-ones and the report says so. If a result fails at scale, the claim is narrowed to what
-survives.
+then, which now includes the 5,000-caption run. What that run narrows: the constant per
+layer is a claim about four of five methods, with Flash Diffusion needing a second
+constant and still falling short; the transfer between methods is full on three hosts and
+partial on two; and trained strengths do not reach the public adapters with the simple
+loss used.
 
 ## Resources
 
-- **Available:** an Apple M4 Pro laptop with 24 GB. Every result so far ran on it, one
-  job at a time.
-- **Needed:** a GPU with 24 GB or more, for the work listed under "A GPU" above.
+- **Available:** an Apple M4 Pro laptop with 24 GB. Every result up to 24 November ran on
+  it, one job at a time.
+- **Used:** a rented machine with two RTX 4090 cards (24 GB each) for 41 hours on 29 and
+  30 November, for the work listed under "A GPU" above. Any further GPU work needs the
+  same again.
 - **Data:** MS-COCO 2014 validation captions and photos.
 - **Software:** PyTorch, diffusers, clean-fid, and the code in `scripts/study/`. All
   models and adapters are public; Flash Diffusion's licence is non-commercial.
@@ -241,23 +273,26 @@ survives.
 
 | Risk | Likelihood | State and response |
 |---|---|---|
-| Results weaken on FID at 5,000 captions and several seeds | Medium | Held at 500 captions on PickScore, CMMD and FID. Decision point; report what survives |
-| Samples are small: one seed, 100 to 500 captions | High | Intervals are reported; the GPU run fixes it |
+| Results weaken on FID at 5,000 captions and several seeds | Tested | They did not weaken: the 500-caption differences repeat at 5,000 captions and three seeds. The two exceptions were already visible: Flash Diffusion with constants, and a 2-point FID rise for Hyper-SD at rank 1 |
+| Samples are small | Medium | The main test now has 5,000 captions and three seeds; the other larger runs have 500 to 1,000 captions and one seed; SD3 Medium and FLUX.1-dev have 100. Intervals are reported |
+| The thresholds for the 5,000-caption run were not fixed with the advisor beforehand | Happened | The values used were written down before any score was read and are stated with the results. The advisor can still change them, and the report will then say they were set afterwards |
 | The constant shift is already known under another name | Medium | MTEO and ReSeed were read by an automated reader and do not report it for existing adapters. BitFit and DiffFit are in the reading plan |
-| The gradient result is what LoRA theory predicts | Medium | LoRA-GA and LoRA-One say a LoRA follows its first gradient. The new part is that different distillation losses share that direction: shown for two losses, open for adversarial and distribution-matching ones |
+| The gradient result is what LoRA theory predicts | Medium | LoRA-GA and LoRA-One say a LoRA follows its first gradient. The new part is that different distillation losses share that direction: shown for four losses, two of them with their second network in its starting state |
 | Agreement comes from shared training data, not from the task | Medium | Cannot be ruled out with public adapters. The gradient at the base weights uses no adapter and agrees with the shared direction at 0.44, which overlap in the adapters' training images cannot explain; the rest of the agreement could still come from data. Record each method's training data from its paper |
 | The effect is mostly built-in guidance | Medium | Partly, at the first step. B3 |
-| Results on SD 1.5 look dated | Medium | Weights on SDXL, SD3 and FLUX; function on SDXL. Function on a transformer model is open |
+| Results on SD 1.5 look dated | Medium | Weights on SDXL, SD3 and FLUX; function on SDXL and SD3 Medium. On FLUX.1-dev the function test was undecided and needs a setting with fewer steps |
 | "LoRA ranks can be cut" is seen as known | High | It is known, including rank-1 resizes on model hubs. The claims are agreement, mechanism and use |
-| No GPU access | Unknown | The laptop results already make a complete term report |
+| No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan |
 
 ## Expected outcomes
 
-- **Minimum (term report):** the results in `docs/RESULTS.md`, the laptop tests listed
-  above, and related work written from papers read in full.
-- **Target (conference paper):** FID at scale with seeds, function tests on a transformer
-  model, the gradient direction under other losses, and trained strengths that close the
-  gap to the public adapters. Candidate venues are ICCV 2027 and NeurIPS 2027; neither
+- **Minimum (term report):** the results in `docs/RESULTS.md`, which now include the runs
+  at scale, and related work written from papers read in full.
+- **Target (conference paper):** FID at scale with seeds (done), function tests on a
+  transformer model (done on SD3 Medium, undecided on FLUX.1-dev), the gradient direction
+  under other losses (done), and trained strengths that close the gap to the public
+  adapters (not reached: 0.2 to 0.8 points remain). Candidate venues are ICCV 2027 and
+  NeurIPS 2027; neither
   has announced its deadline (dates checked on 24 November are in the
   [folder README](README.md)).
 
@@ -291,6 +326,14 @@ had been read in full by the author on 24 November; the reading plan is in the
 Searches on 15, 16, 19 and 21 November found no paper that compares acceleration adapters
 across methods or reduces them to a per-layer constant. Rank-1 versions of such adapters
 circulate on model hubs without measurement. That is a handful of searches, not proof.
+
+## Update of 30 November
+
+- Every status, table and plan item carries the results of the GPU runs of 29 and 30
+  November (results sections 7 to 18). The hypotheses and the plan's structure are those
+  of 24 November.
+- "What would end the main claim" now says what the 5,000-caption run showed, and that the
+  thresholds were proposed before the run and not yet confirmed by the advisor.
 
 ## Changes from the third version
 

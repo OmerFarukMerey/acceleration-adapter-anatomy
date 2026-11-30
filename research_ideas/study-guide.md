@@ -2,8 +2,8 @@
 
 What to read for the project, in what order, and what to look for in each paper. Written
 11 November 2026 and rewritten 24 November 2026 for the current plan
-([proposal.md](proposal.md)) and the current results
-([`docs/RESULTS.md`](../docs/RESULTS.md)). The same papers are discussed in context in
+([proposal.md](proposal.md)); the lines that quote results follow
+[`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November. The same papers are discussed in context in
 [`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md).
 
 **How far to trust the citations.** Every arXiv number here was checked against the arXiv
@@ -15,15 +15,15 @@ this was written.
 ## The project in five lines
 
 1. **Rank 1.** Each few-step adapter is close to one direction per layer (results,
-   sections 1 and 7).
+   sections 1 and 7; at 5,000 captions and on SDXL and SD3 Medium in sections 7, 9, 17).
 2. **Agreement.** Independent methods partly agree on that direction, on four base models
    and in function (sections 2, 5, 6 and 11).
 3. **A constant.** The direction acts almost like one fixed vector added to each layer's
-   output (sections 4, 7 and 9).
+   output, for four of five methods (sections 4, 7, 9, 15 and 17).
 4. **Use.** With the direction fixed, about a thousand trained strengths give few-step
-   sampling (section 8).
-5. **Origin.** The gradient of a plain few-step loss at the base weights already points
-   along the shared direction (sections 12 and 13).
+   sampling, 0.2 to 0.8 PickScore points below the public adapters (section 8).
+5. **Origin.** The gradients of four few-step losses at the base weights already point
+   along the shared direction (sections 12, 13 and 18).
 
 Reading has two jobs: to find out which of these is already known, and to learn how each
 adapter was trained.
@@ -151,8 +151,10 @@ Hypothesis turns that into a general claim.
 
 ## What reading cannot supply
 
-- **Scale.** FID on 5,000 captions with several seeds, function tests on SD3 and FLUX, and
-  the gradients of adversarial and distribution-matching losses need a GPU.
+- **Scale.** Done on 29 and 30 November on a rented GPU machine: FID on 5,000 captions
+  with three seeds, function tests on SD3 and FLUX, and the gradients of adversarial and
+  distribution-matching losses (results sections 7, 17 and 18). What reading still has to
+  check is whether our simplified versions of those two losses match the papers.
 - **The shared-data question in full.** The papers say what each method trained on. Only
   training our own adapters on separate data would settle it.
 - **Writing.** Read two recent analysis papers from the target venue for structure. The
@@ -180,3 +182,8 @@ Hypothesis turns that into a general claim.
 - **24 November.** Step counts, the constant by layer type with the reason Flash Diffusion
   was the exception, fine-tuned models, and the training pilot with searched learning
   rates (sections 14 to 16, and 8 and 12 revised).
+- **29 and 30 November.** The runs at scale on a rented GPU machine: the main test at
+  5,000 captions and three seeds, longer training, SDXL and the fine-tunes at 500
+  captions, the transfer test at 1,000, SD3 Medium and FLUX.1-dev in function, and two
+  more loss gradients (sections 7 to 18). The main results held; the constant stays a
+  claim about four of five methods, and trained strengths stay below the public adapters.

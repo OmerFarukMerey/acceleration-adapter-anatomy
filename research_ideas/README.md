@@ -1,15 +1,15 @@
 # Research direction: what acceleration adapters have in common
 
 The term project follows one idea. This folder holds the plan; the results are in
-[`../docs/RESULTS.md`](../docs/RESULTS.md). Last updated 24 November 2026.
+[`../docs/RESULTS.md`](../docs/RESULTS.md). Last updated 30 November 2026.
 
 | File | What it is |
 |---|---|
 | [proposal-one-page.pdf](proposal-one-page.pdf) | The one-page course proposal, due 22 November 2026. Source: [proposal-one-page.md](proposal-one-page.md) |
-| [proposal.md](proposal.md) | The long proposal (fourth version): questions, hypotheses with their current state, plan, timeline, risks |
+| [proposal.md](proposal.md) | The long proposal (fourth version, updated 30 November): questions, hypotheses with their current state, plan, timeline, risks |
 | [plan-explained.md](plan-explained.md) | The same plan and findings in plain language, for a newcomer to generative AI |
 | [study-guide.md](study-guide.md) | What to read, in what order, and what to look for |
-| [gpu-plan.md](gpu-plan.md) | What to run on a GPU: setup, order, and the code each step needs |
+| [gpu-plan.md](gpu-plan.md) | The GPU runs of 29 and 30 November: setup, order, the code of each step, and how long each took |
 | [../docs/LITERATURE_REVIEW.md](../docs/LITERATURE_REVIEW.md) | Background and related work |
 | [pilots.md](pilots.md) | The LCM-LoRA pilot that started the project, and its controls |
 | [01-anatomy-of-acceleration-adapters.md](01-anatomy-of-acceleration-adapters.md) | The idea as first written on 11 November, kept as a record |
@@ -22,9 +22,11 @@ the effect, the methods partly agree on that direction on four base models, and 
 direction acts almost like a constant added to each layer's output. An adapter built only
 from other methods works, a thousand trained strengths on the shared direction give
 few-step sampling, and the direction can be read from a loss gradient on the base model
-alone. These reduced forms also work on fine-tuned versions of the base model. The project
-asks whether few-step ability is one shared, simple change to the
-model, what that change is, and whether it can be obtained without full distillation.
+alone. These reduced forms also work on fine-tuned versions of the base model. On 29 and 30
+November the main results were repeated at 5,000 COCO captions with three seeds and held,
+with one known exception (Flash Diffusion and the constant). The project asks whether
+few-step ability is one shared, simple change to the model, what that change is, and
+whether it can be obtained without full distillation.
 
 ## Deadlines
 
@@ -43,10 +45,14 @@ before planning around it.
 - No paper had been read in full by the author on 24 November. Several were read by an
   automated reader, the rest are known from abstracts and searches. The reading plan is
   in the study guide.
-- Results are at small scale: 16 prompts for the first study, 50 to 500 COCO captions for
-  the later ones, one seed. The start-token test of section 15 was designed after its
-  first results and is not yet repeated on fresh captions. FID on 5,000 captions and function tests on SD3 and FLUX are
-  not done.
+- Sample sizes differ by study: 16 prompts for the first one, 50 to 500 COCO captions and
+  one seed for the others on the laptop, 5,000 captions and three seeds for the main test
+  on the GPU, 100 to 1,000 captions and one seed for the other GPU runs.
+- The thresholds for reading the 5,000-caption run were meant to be agreed with the advisor
+  before it. They were proposed on 29 November, before any score was read, and are still
+  to be confirmed.
+- The function test on FLUX.1-dev decided nothing: at 8 steps the base model is already
+  0.4 PickScore points from the adapters.
 - The project's first experiment, on LLM-driven weight editing, and the pilots of four
   directions dropped on 2026-11-11 were removed from the repository on 24 November 2026.
   They remain in its git history.

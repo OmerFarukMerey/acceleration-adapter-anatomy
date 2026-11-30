@@ -9,13 +9,31 @@ It is an individual term project for Generative Models for Multimedia at METU. T
 one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
 version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
-far are in [`docs/RESULTS.md`](docs/RESULTS.md). Last updated 24 November 2026.
+far are in [`docs/RESULTS.md`](docs/RESULTS.md). Last updated 30 November 2026.
 
 ## Current direction
 
-**Status: first study done on Stable Diffusion 1.5; weight comparison repeated on SDXL,
-SD3 Medium and FLUX.1-dev and against fully fine-tuned models; quality metrics, a
-transfer test and a training pilot are at 500 and 100 COCO captions.**
+**Status: the studies on the laptop (15 to 24 November) and the larger runs on a rented
+GPU machine (29 and 30 November) are done. The main test is at 5,000 COCO captions and
+three seeds on Stable Diffusion 1.5; the function tests cover SDXL, SD3 Medium and
+FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned models.**
+
+At scale, in short (4 steps without guidance, PickScore):
+
+- **One direction per layer is enough.** Keeping only the top direction keeps 95% to 101%
+  of the full adapter's gain on all five methods (5,000 captions, three seeds).
+- **So is one fixed vector per layer, for four of five methods:** 96% to 101% of the gain,
+  with FID equal to or lower than the full adapter's. Flash Diffusion keeps 80%, and 89%
+  with a second constant in the layers that read the prompt.
+- **An adapter built from the other four methods** keeps 93% to 105% of the host's gain on
+  three hosts and 71% and 78% on two (1,000 captions).
+- **1,112 trained strengths** on the shared direction reach 21.02; a random direction
+  19.92; the public adapters 21.21 to 21.79. Longer training does not close that gap.
+- **Other models.** Rank 1 and the constant hold on SDXL (500 captions) and SD3 Medium
+  (100 captions), and on four fine-tunes of SD 1.5 and two of SDXL. On FLUX.1-dev the
+  test has too little room to decide.
+
+The sections below give the studies in the order they were made, at their first sizes.
 
 The first study compares nine public acceleration adapters from five independent methods
 (LCM, TCD, PCM, Hyper-SD, Flash Diffusion), with three style adapters as controls. It uses
@@ -96,15 +114,30 @@ no adapter, the host's full adapter, an adapter built only from the other four m
 *TCD adapter at 4 steps. Columns: no adapter, one constant per layer, one constant per
 layer and step, coefficient averaged over positions, top direction only, full adapter.*
 
-The table above is prompt alignment on 16 prompts. On 500 COCO captions (section 7 of the
-results) one constant per layer costs 0.01 to 0.15 PickScore points on four of five
-methods, against 2.8 to 3.4 for removing the adapter, with FID not worse.
+The table above is prompt alignment on 16 prompts. On 5,000 COCO captions and three seeds
+(section 7 of the results) one constant per layer costs at most 0.12 PickScore points on
+four of five methods, against 2.7 to 3.3 for removing the adapter, and FID does not rise.
 
-**Not done yet:** FID on 5,000 captions with several seeds, function tests on SD3 and
-FLUX, and the gradient direction under adversarial and distribution-matching losses. These
-need a GPU. The current step is reading the closest papers
-([study guide](research_ideas/study-guide.md)). A decision point is set for 6 December
-2026.
+The runs of 29 and 30 November add, beside the numbers at scale above:
+
+- **SD3 Medium and FLUX.1-dev in function** (section 17 of the results).
+- **Two more losses.** The gradients of a distribution-matching and an adversarial loss at
+  the base weights agree with the shared direction at 0.33 and 0.30, and with the plain
+  and consistency gradients at 0.50 to 0.72 (section 18).
+- **The shared direction at 2 and 8 steps,** three more fine-tunes of SD 1.5 and two of
+  SDXL.
+
+![SD3 Medium at 4 steps. Rows: Hyper-SD, PCM, Flash Diffusion. In each group of five: no adapter, full adapter, rank 1, one constant per layer and step, one constant per layer. Last row: the base model at 28 steps](results/study/s20_sd3.jpg)
+
+*SD3 Medium at 4 steps. Rows: Hyper-SD, PCM, Flash Diffusion. In each group of five: no
+adapter, full adapter, rank 1, one constant per layer and step, one constant per layer.
+Last row: the base model at 28 steps.*
+
+**Open:** the thresholds used to read the 5,000-caption run were proposed before the run
+and are still to be confirmed with the advisor; a FLUX.1-dev test at fewer steps; training
+the strengths with a full distillation loss. The current step is reading the closest
+papers ([study guide](research_ideas/study-guide.md)). A decision point is set for 6
+December 2026.
 
 | Read | For |
 |---|---|
@@ -117,7 +150,8 @@ need a GPU. The current step is reading the closest papers
 
 ## Reproduce
 
-Tested on an Apple M4 Pro with 24 GB, on MPS at batch size 1.
+Tested on an Apple M4 Pro with 24 GB, on MPS at batch size 1. The larger runs used two RTX
+4090 cards for 41 hours.
 
 ```bash
 python3.13 -m venv .venv && .venv/bin/pip install -e '.[dev,study]'
@@ -137,9 +171,9 @@ photos. The full list of scripts, in order, is at the end of
 
 ```
 research_ideas/              Proposals, plain-language plan, study guide and GPU plan
-docs/RESULTS.md              All results so far (sections 1 to 16)
+docs/RESULTS.md              All results so far (sections 1 to 18)
 docs/LITERATURE_REVIEW.md    Background and related work
-scripts/study/               The studies, s1 to s18 (adapters.py holds the adapter list)
+scripts/study/               The studies, s1 to s21 (adapters.py holds the adapter list)
 results/study/               Their outputs: JSON tables, figures and image sheets
 scripts/pilots/              The first LCM-LoRA dissection and its controls
 results/pilots/              Their outputs
