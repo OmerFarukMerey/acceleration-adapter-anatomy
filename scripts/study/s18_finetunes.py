@@ -10,20 +10,27 @@ seeds, 4 steps without guidance unless stated:
   <host>_full         the adapter as released
   <host>_rank1        its top direction per layer
   <host>_const        one fixed vector per layer, with the constants fitted on the base model (study 7)
+  <host>_const2       the same with two constants in the layers that read the prompt (study 17), both
+                      from the base model and its text encoder
   <host>_loo          the adapter built from the other four methods, with the scale factor chosen on
                       the base model (study 13)
   trained_strength    the shared direction with the strengths trained on the base model (study 10)
   trained_gradient    the base model's loss-gradient direction with the strengths trained on the
                       base model (studies 14 and 10); no public adapter is involved
 
-    python scripts/study/s18_finetunes.py <model> [n_captions] [block]   # images; <model> is ds8 or rv51
+    python scripts/study/s18_finetunes.py <model> [n_captions] [block]   # images; <model> is a key of FINETUNES
     python scripts/study/s18_finetunes.py distance <model>               # how far its UNet is from the base
     python scripts/study/s7_score.py --no-fid --ft_<model>               # scores
     python scripts/study/s18_finetunes.py table                          # results/study/s18_finetunes.json
+
+The model `base` is the base model itself, run through the same arms. When its scores exist the
+table takes the base-model side from them, so both sides come from one machine and one code path.
+With WSP_SHARE=1, copies of the command divide the blocks between them.
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -34,9 +41,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import ADAPTERS, BASE, BASE_REV, SAMPLERS, bench, load_factors, rank1  # noqa: E402
-from s2_function import HOSTS, consensus  # noqa: E402
+from s2_function import HOSTS, shared_direction  # noqa: E402
 from s3_mechanism import shaped  # noqa: E402
-from s7_quality import STEPS, coco_items  # noqa: E402
+from s7_quality import STEPS, coco_items, token_constants  # noqa: E402
 from s10_train_shift import stepper  # noqa: E402
 from s12_ablation import sample  # noqa: E402
 from s13_transfer import leave_one_out, scaled  # noqa: E402
@@ -44,12 +51,16 @@ from s13_transfer import leave_one_out, scaled  # noqa: E402
 from wspd import config  # noqa: E402
 from wspd.metrics import paired_bootstrap  # noqa: E402
 from wspd.model import best_device  # noqa: E402
-from wspd.store import device_lock  # noqa: E402
+from wspd.store import claim, device_lock  # noqa: E402
 
 # name -> (repository, revision, weight-file variant)
 FINETUNES = {
+    "base": (BASE, BASE_REV, None),
     "ds8": ("Lykon/dreamshaper-8", "a7e52b98680b1ba8ff7bce97c7f9f2e2e5337917", "fp16"),
     "rv51": ("SG161222/Realistic_Vision_V5.1_noVAE", "1e9f017a7b1eaefb63a1900ea6c5953d2739fd21", None),
+    "epic": ("emilianJR/epiCRealism", "6522cf856b8c8e14638a0aaa7bd89b1b098aed17", None),
+    "oj4": ("prompthero/openjourney-v4", "b195ed2d503f3eb29637050a886d77bd81d35f0e", None),
+    "cf25": ("gsdf/Counterfeit-V2.5", "93c5412baf37cbfa23a3278f7b33b0328db581fb", None),
 }
 STUDY = config.RUNS / "study"
 FEATS = STUDY / "quality_features"
@@ -57,6 +68,19 @@ FEATS = STUDY / "quality_features"
 
 def root(tag: str) -> Path:
     return STUDY / f"quality_ft_{tag}"
+
+
+def base_token_constants() -> dict:
+    """Study 17's two constants per layer that reads the prompt, per host, from the base model's
+    text encoder on the development prompts. Stored, so that every model gets the same numbers."""
+    path = STUDY / "constants2.pt"
+    if not path.exists():
+        b = bench()
+        out = {h: {n: c.cpu() for n, c in token_constants(b.conds, load_factors(h), b.device).items()} for h in HOSTS}
+        part = path.with_name(f"constants2.part{os.getpid()}")
+        torch.save(out, part)
+        os.replace(part, path)
+    return torch.load(path)
 
 
 def guided(b, item: dict, steps: int, guidance: float = 7.5) -> np.ndarray:
@@ -76,20 +100,23 @@ def guided(b, item: dict, steps: int, guidance: float = 7.5) -> np.ndarray:
 def generate(tag: str, n: int, size: int) -> None:
     repo, rev, variant = FINETUNES[tag]
     items = coco_items(n)
+    by_token = base_token_constants()
     b = bench(model=repo, revision=rev, variant=variant)
     device = b.device
     factors = {h: load_factors(h) for h in HOSTS}
     consts = {h: torch.load(STUDY / f"constants_{h}.pt") for h in HOSTS}  # fitted on the base model
     chosen = json.loads((config.RESULTS / "study" / "s13_transfer.json").read_text())["dev"]  # chosen on the base model
-    directions = {"strength": consensus([factors[h] for h in HOSTS], factors["lcm"]), "gradient": torch.load(STUDY / "factors_gradient.pt")["sum"]}
+    directions = {"strength": shared_direction(factors), "gradient": torch.load(STUDY / "factors_gradient.pt")["sum"]}
     timesteps, move = stepper(b)
     state = {"step": 0}
 
-    def constant_hooks(h: str) -> list:
+    def constant_hooks(h: str, split: bool = False) -> list:
         handles = []
         for name, (u, s, _) in factors[h].items():
             module = b.unet.get_submodule(name)
             shift = shaped(module, u[:, 0].to(device)) * (float(s[0]) * float(np.mean(consts[h][name])))
+            if split and name in by_token[h]:  # one value per token: the start token's and the other 76
+                shift = shaped(module, u[:, 0].to(device)) * (float(s[0]) * by_token[h][name].to(device)[None, :, None])
             handles.append(module.register_forward_hook(lambda m, a, out, shift=shift: out + shift))
         return handles
 
@@ -124,6 +151,7 @@ def generate(tag: str, n: int, size: int) -> None:
         arms[f"{h}_full"] = (factors[h], None, draw)
         arms[f"{h}_rank1"] = (rank1(factors[h]), None, draw)
         arms[f"{h}_const"] = (None, lambda h=h: constant_hooks(h), draw)
+        arms[f"{h}_const2"] = (None, lambda h=h: constant_hooks(h, split=True), draw)
         arms[f"{h}_loo"] = (scaled(leave_one_out([factors[k] for k in HOSTS if k != h]), chosen[h]["loo_factor"]), None, draw)
     for kind in ("strength", "gradient"):
         arms[f"trained_{kind}"] = (None, lambda kind=kind: strength_hooks(kind), trained_image)
@@ -133,14 +161,16 @@ def generate(tag: str, n: int, size: int) -> None:
             folder = root(tag) / name
             folder.mkdir(parents=True, exist_ok=True)
             todo = [(i, it) for i, it in enumerate(items[start : start + size], start) if not (folder / f"{i:05d}.png").exists()]
-            if not todo:
+            if not todo or not claim(folder, start):
                 continue
             t0 = time.time()
             b.install(change)
             handles = hooks() if hooks else []
             try:
                 for i, it in todo:
-                    Image.fromarray(draw(it)).save(folder / f"{i:05d}.png")
+                    part = folder / f"{i:05d}.part"  # renamed when complete, so a killed run leaves no half image
+                    Image.fromarray(draw(it)).save(part, format="PNG")
+                    os.replace(part, folder / f"{i:05d}.png")
             finally:
                 for handle in handles:
                     handle.remove()
@@ -174,24 +204,35 @@ def distance(tag: str) -> dict:
 
 def table() -> None:
     """Gains over no adapter on each model, from the per-image PickScores that s7_score.py cached."""
+    def have(prefix: str, arm: str) -> bool:
+        return (FEATS / f"{prefix}pick__{arm}.npy").exists()
+
     def pick(prefix: str, arm: str, n: int) -> np.ndarray:
         return np.load(FEATS / f"{prefix}pick__{arm}.npy")[:n]
 
-    # Where each arm's base-model images were scored: study 7, study 13 (transfer_) and study 10.
-    base_prefix = {"full": "", "rank1": "", "const": "", "loo": "transfer_"}
+    # The base-model side comes from this script's own run on the base model when that has been scored.
+    # Otherwise from where each arm's base-model images were scored: study 7, study 13 (transfer_) and study 10.
+    same = have("ft_base_", "lcm_full")
+    earlier = {"loo": "transfer_"}
     out = {}
     for tag in FINETUNES:
-        if not (FEATS / f"ft_{tag}_pick__lcm_full.npy").exists():
+        if tag == "base" or not have(f"ft_{tag}_", "lcm_full"):
             continue
         n = len(np.load(FEATS / f"ft_{tag}_pick__lcm_full.npy"))
-        model = {"captions": n, "distance_from_base": distance(tag), "references": {}, "arms": {}}
+        if same:
+            n = min(n, len(np.load(FEATS / "ft_base_pick__lcm_full.npy")))
+        side = "ft_base_" if same else ""
+        model = {"captions": n, "base_side": "the same run on the base model" if same else "earlier studies", "distance_from_base": distance(tag), "references": {}, "arms": {}}
         for arm in ("ref_base25", "base4_guided"):
-            model["references"][arm] = {"fine_tune": float(pick(f"ft_{tag}_", arm, n).mean()), "base": float(pick("", arm, n).mean())}
-        rows = [(f"{h}_{v}", f"none_{ADAPTERS[h].sampler}", f"{h}_full", base_prefix[v]) for h in HOSTS for v in ("full", "rank1", "const", "loo")]
+            model["references"][arm] = {"fine_tune": float(pick(f"ft_{tag}_", arm, n).mean()), "base": float(pick(side, arm, n).mean())}
+        rows = [(f"{h}_{v}", f"none_{ADAPTERS[h].sampler}", f"{h}_full", v) for h in HOSTS for v in ("full", "rank1", "const", "const2", "loo")]
         rows += [(f"trained_{k}", "none_ddim", None, "") for k in ("strength", "gradient")]
-        for arm, none, full, prefix in rows:
+        for arm, none, full, version in rows:
+            prefix = side if same else earlier.get(version, "")
+            if not have(f"ft_{tag}_", arm) or not have(prefix, arm):
+                continue
             r = {}
-            for where, pre, arm_pre in (("fine_tune", f"ft_{tag}_", f"ft_{tag}_"), ("base", "", prefix)):
+            for where, pre, arm_pre in (("fine_tune", f"ft_{tag}_", f"ft_{tag}_"), ("base", side, prefix)):
                 a, floor = pick(arm_pre, arm, n), pick(pre, none, n)
                 r[where] = {"pick": float(a.mean()), "none": float(floor.mean()), "gain_over_none": paired_bootstrap(a - floor)}
                 if full and arm != full:

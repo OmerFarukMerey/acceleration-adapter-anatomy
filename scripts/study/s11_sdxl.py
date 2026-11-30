@@ -7,12 +7,19 @@ Arms:
   <host>_full      the adapter as released
   <host>_rank1     only its top direction per layer
   <host>_const     one fixed vector per layer added to the layer's output, the same at every step
+  <host>_const2    the same with two constants in the layers that read the prompt (study 17): one for
+                   the start token and one for the other 76 tokens
 The fixed vectors are estimated on the 16 development prompts, with the rank-1 adapter running.
 
-    python scripts/study/s11_sdxl.py [n_captions] [block]
+    python scripts/study/s11_sdxl.py [n_captions] [block] [model]
+
+Without a model the arms run on base SDXL. With a key of FINETUNES they run on that fine-tune of
+SDXL, into runs/study/quality_sdxlft_<model>/, with the constants that were fitted on base SDXL
+(run the base first). With WSP_SHARE=1, copies of the command divide the blocks between them.
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 import time
@@ -21,24 +28,30 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from diffusers import AutoencoderKL, DDIMScheduler, LCMScheduler, StableDiffusionXLPipeline, TCDScheduler
+from diffusers import AutoencoderKL, DDIMScheduler, EulerDiscreteScheduler, LCMScheduler, StableDiffusionXLPipeline, TCDScheduler
 from huggingface_hub import hf_hub_download
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import factorize, rank1  # noqa: E402
 from s3_mechanism import coefficient, shaped  # noqa: E402
-from s7_quality import coco_items  # noqa: E402
+from s7_quality import coco_items, token_constants  # noqa: E402
 from s8_other_models import MODELS  # noqa: E402
 
 from wspd import config  # noqa: E402
 from wspd.model import best_device  # noqa: E402
 from wspd.splits import dev_items  # noqa: E402
+from wspd.store import claim  # noqa: E402
 
 torch.set_grad_enabled(False)
 BASE, VAE = "stabilityai/stable-diffusion-xl-base-1.0", "madebyollin/sdxl-vae-fp16-fix"
 STEPS = 4
 ROOT = config.RUNS / "study" / "quality_sdxl"
+# name -> (repository, revision, weight-file variant)
+FINETUNES = {
+    "jug9": ("RunDiffusion/Juggernaut-XL-v9", "cf419233522daa0b9ea36c3aff98fa2cab1fb0fb", "fp16"),
+    "anim31": ("cagliostrolab/animagine-xl-3.1", "483f0c322568ed13697ed01dd0be07204746d12b", None),
+}
 # host -> (sampler, extra arguments of the pipeline call), following each release's instructions
 HOSTS = {
     "lcm": ("lcm", {}),
@@ -86,11 +99,15 @@ def load_factors(pipe, host: str):
 def main() -> None:
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 100
     block = int(sys.argv[2]) if len(sys.argv) > 2 else 25
+    tag = sys.argv[3] if len(sys.argv) > 3 else None
+    root = config.RUNS / "study" / f"quality_sdxlft_{tag}" if tag else ROOT
+    repo, rev, variant = FINETUNES[tag] if tag else (BASE, None, "fp16")
     device = best_device()
     vae = AutoencoderKL.from_pretrained(VAE, torch_dtype=torch.float16)
-    pipe = StableDiffusionXLPipeline.from_pretrained(BASE, vae=vae, torch_dtype=torch.float16, variant="fp16").to(device)
+    pipe = StableDiffusionXLPipeline.from_pretrained(repo, revision=rev, vae=vae, torch_dtype=torch.float16, **({"variant": variant} if variant else {})).to(device)
     pipe.set_progress_bar_config(disable=True)
-    sched_cfg = pipe.scheduler.config
+    # A fine-tune is sampled with base SDXL's noise schedule, whatever its own repository sets.
+    sched_cfg = EulerDiscreteScheduler.from_pretrained(BASE, subfolder="scheduler").config if tag else pipe.scheduler.config
     unet = pipe.unet
     weights = unet.state_dict()
     pristine: dict[str, torch.Tensor] = {}
@@ -122,6 +139,7 @@ def main() -> None:
         cache = config.RUNS / "study" / f"constants_sdxl_{host}.pt"
         if cache.exists():
             return torch.load(cache)
+        assert tag is None, "the constants are fitted on base SDXL; run the base model first"
         f = factors[host]
         total, count = defaultdict(float), defaultdict(int)
 
@@ -146,12 +164,28 @@ def main() -> None:
 
     consts = {h: fit_constants(h) for h in HOSTS}
 
-    def shift_hooks(host: str):
+    def fit_token_constants() -> dict:
+        """Two constants per layer that reads the prompt, per host, from base SDXL's text encoders
+        on the development prompts."""
+        cache = config.RUNS / "study" / "constants2_sdxl.pt"
+        if not cache.exists():
+            assert tag is None, "the constants are fitted on base SDXL; run the base model first"
+            conds = [pipe.encode_prompt(prompt=it.prompt, device=device, do_classifier_free_guidance=False)[0].float() for it in dev_items(16)]
+            part = cache.with_name(f"constants2_sdxl.part{os.getpid()}")
+            torch.save({h: {n: c.cpu() for n, c in token_constants(conds, factors[h], device).items()} for h in HOSTS}, part)
+            os.replace(part, cache)
+        return torch.load(cache)
+
+    by_token = fit_token_constants()
+
+    def shift_hooks(host: str, split: bool = False):
         handles = []
         for name, (u, s, _) in factors[host].items():
             module = unet.get_submodule(name)
-            vec = (shaped(module, u[:, 0].to(device)) * (float(s[0]) * consts[host][name])).to(torch.float16)
-            handles.append(module.register_forward_hook(lambda m, a, out, vec=vec: out + vec))
+            vec = shaped(module, u[:, 0].to(device)) * (float(s[0]) * consts[host][name])
+            if split and name in by_token[host]:  # one value per token: the start token's and the other 76
+                vec = shaped(module, u[:, 0].to(device)) * (float(s[0]) * by_token[host][name].to(device)[None, :, None])
+            handles.append(module.register_forward_hook(lambda m, a, out, vec=vec.to(torch.float16): out + vec))
         return handles
 
     arms = {f"none_{s}": (s, {}, None, None) for s in sorted({v[0] for v in HOSTS.values()})}
@@ -159,21 +193,24 @@ def main() -> None:
         arms[f"{h}_full"] = (sampler, extra, factors[h], None)
         arms[f"{h}_rank1"] = (sampler, extra, rank1(factors[h]), None)
         arms[f"{h}_const"] = (sampler, extra, None, lambda h=h: shift_hooks(h))
+        arms[f"{h}_const2"] = (sampler, extra, None, lambda h=h: shift_hooks(h, split=True))
 
     items = coco_items(n)
     for start in range(0, n, block):
         for name, (sampler, extra, parts, hooks) in arms.items():
-            folder = ROOT / name
+            folder = root / name
             folder.mkdir(parents=True, exist_ok=True)
             todo = [(i, it) for i, it in enumerate(items[start : start + block], start) if not (folder / f"{i:05d}.png").exists()]
-            if not todo:
+            if not todo or not claim(folder, start):
                 continue
             t0 = time.time()
             install(parts)
             handles = hooks() if hooks else []
             try:
                 for i, it in todo:
-                    sample(it["caption"], it["image_id"], sampler, extra).resize((512, 512), Image.LANCZOS).save(folder / f"{i:05d}.png")
+                    part = folder / f"{i:05d}.part"  # renamed when complete, so a killed run leaves no half image
+                    sample(it["caption"], it["image_id"], sampler, extra).resize((512, 512), Image.LANCZOS).save(part, format="PNG")
+                    os.replace(part, folder / f"{i:05d}.png")
             finally:
                 for h in handles:
                     h.remove()

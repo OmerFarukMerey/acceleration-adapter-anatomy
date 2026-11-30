@@ -10,5 +10,23 @@
   "revision": "1e9f017a7b1eaefb63a1900ea6c5953d2739fd21",
   "relative_change": 0.1682154759503937,
   "change_over_lcm_lora": 106.87066980354945
+ },
+ "epic": {
+  "repository": "emilianJR/epiCRealism",
+  "revision": "6522cf856b8c8e14638a0aaa7bd89b1b098aed17",
+  "relative_change": 0.19296330107422205,
+  "change_over_lcm_lora": 122.5934602811416
+ },
+ "oj4": {
+  "repository": "prompthero/openjourney-v4",
+  "revision": "b195ed2d503f3eb29637050a886d77bd81d35f0e",
+  "relative_change": 0.0019848876055273573,
+  "change_over_lcm_lora": 1.2610389565068203
+ },
+ "cf25": {
+  "repository": "gsdf/Counterfeit-V2.5",
+  "revision": "93c5412baf37cbfa23a3278f7b33b0328db581fb",
+  "relative_change": 0.27162288223959086,
+  "change_over_lcm_lora": 172.5674718452302
  }
 }
