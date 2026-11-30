@@ -10,13 +10,18 @@ Per arm, on the captions that every arm has finished:
   lpips_full  LPIPS to the same adapter's full version on the same seed
 Differences in clip and pick against the adapter's full version come with paired bootstrap intervals.
 
-    python scripts/study/s7_score.py [--no-fid] [--trained] [--sdxl] [--ablation] [--transfer] [--steps] [--kinds] [--ft_<model>]
+    python scripts/study/s7_score.py [--no-fid] [--trained] [--long] [--sdxl] [--ablation] [--transfer] [--steps] [--steptransfer] [--kinds] [--sd3] [--flux] [--ft_<model>] [--sdxlft_<model>]
     python scripts/study/s7_score.py --seed K      # the images of s7_quality.py --seed K, into s7_scale_seed<K>.json
+    python scripts/study/s7_score.py --seed K --only 'lcm_*,tcd_*'
+        Computes and caches the per-image features of the matching arms and stops. Several such runs can
+        share a CUDA GPU; run --only real first, then the arms, then the command without --only for the table.
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
+from fnmatch import fnmatch
 from pathlib import Path
 
 import numpy as np
@@ -37,8 +42,11 @@ FEATS = ROOT.parent / "quality_features"
 OTHER = {
     "sdxl": "s11_sdxl_quality.json", "ablation": "s12_ablation_quality.json", "transfer": "s13_transfer_quality.json",
     "steps": "s16_steps_quality.json", "kinds": "s17_layer_types_quality.json",
-    "ft_ds8": "s18_finetune_ds8_quality.json", "ft_rv51": "s18_finetune_rv51_quality.json",
+    "long": "s10_long_quality.json", "steptransfer": "s19_steps_transfer_quality.json",
+    "sd3": "s20_sd3_quality.json", "flux": "s20_flux_quality.json",
 }
+# --ft_<model> scores study 18's arms on that model and --sdxlft_<model> study 11's on a fine-tune of SDXL.
+BY_MODEL = {"ft_": "s18_finetune_{}_quality.json", "sdxlft_": "s11_sdxl_{}_quality.json"}
 PICK, PICK_PROCESSOR, CMMD_CLIP = "yuvalkirstain/PickScore_v1", "laion/CLIP-ViT-H-14-laion2B-s32B-b79K", "openai/clip-vit-large-patch14-336"
 
 
@@ -101,12 +109,14 @@ def main() -> None:
     trained = "--trained" in sys.argv
     # --sdxl, --ablation, --transfer, --steps and --kinds score the arms of studies 11, 12, 13, 16 and 17, each with its
     # own feature cache and results file.
-    other = next((k for k in OTHER if f"--{k}" in sys.argv), None)
+    other = next((k for k in OTHER if f"--{k}" in sys.argv), None) or next((a[2:] for a in sys.argv[1:] if a[2:].startswith(tuple(BY_MODEL)) and a.startswith("--")), None)
     # --seed K scores one seed of the run at scale, with its own feature cache and results file. Seed 0
     # shares its images, and so its cached features, with the 500-caption run of study 7.
     seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else None
     root = ROOT.parent / f"quality_{other}" if other else seed_root(seed)
     tag = f"{other}_" if other else f"seed{seed}_" if seed else ""
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+    wanted = lambda arm: only is None or any(fnmatch(arm, p) for p in only)  # noqa: E731
     folders = {p.name: p for p in root.iterdir() if p.is_dir()}
     if trained:
         folders.update({p.name: p for p in (ROOT.parent / "quality_trained").iterdir() if p.is_dir()})
@@ -148,11 +158,50 @@ def main() -> None:
             return np.concatenate(out)
         return compute
 
+    def lpips_full(arm, full):
+        def compute(start, stop):
+            return np.concatenate([evaluator.lpips(np.stack([np.asarray(im) for im in load(arm, a, b)]), np.stack([np.asarray(im) for im in load(full, a, b)])) for a, b in batches(start, stop)])
+        return cached(tag + "lpips_full", arm, n, compute)
+
+    inception_of = None
+    if "--no-fid" not in sys.argv:
+        from cleanfid import fid
+
+        # clean-fid calls scipy's sqrtm with an argument that newer scipy removed.
+        sqrtm = fid.linalg.sqrtm
+        fid.linalg = type("linalg", (), {"sqrtm": staticmethod(lambda m, disp=None: sqrtm(m) if disp is None else (sqrtm(m), 0.0))})
+
+        real_dir = ROOT.parent / "quality_real" / str(n)
+        if not real_dir.exists():
+            # Written under another name and then renamed, so that no other run reads a half-filled folder.
+            part = real_dir.with_name(f"{n}.part{os.getpid()}")
+            part.mkdir(parents=True)
+            for i, it in enumerate(items):
+                real_image(it).save(part / f"{i:05d}.png")
+            os.rename(part, real_dir)
+        # One pass of the Inception network per image, cached like the other features; FID and KID are
+        # both computed from it. On the GPU when there is a CUDA one (clean-fid does not run on Apple's).
+        on = torch.device("cuda" if device == "cuda" else "cpu")
+        inception = fid.build_feature_extractor("clean", on, use_dataparallel=False)
+
+        def inception_of(arm):
+            folder = real_dir if arm == "real" else folders[arm]
+            return cached(tag + "inception", arm, n, lambda start, stop: fid.get_files_features([str(folder / f"{i:05d}.png") for i in range(start, stop)], inception, num_workers=8 if device == "cuda" else 0, batch_size=32, device=on, mode="clean", verbose=False))
+
     with torch.no_grad():
         per = {}
         for arm in ["real", *arms]:
+            if not wanted(arm):
+                continue
             per[arm] = {"clip": cached(tag + "clip", arm, n, clip_score(arm)), "pick": cached(tag + "pick", arm, n, pick_score(arm)), "emb": cached(tag + "emb", arm, n, embedding(arm))}
+            host = arm.split("_")[0]
+            if host in hosts and not arm.endswith("_full"):
+                per[arm]["lpips_full"] = lpips_full(arm, f"{host}_full")
+            if inception_of:
+                per[arm]["inception"] = inception_of(arm)
             print(f"features {arm}", flush=True)
+        if only:
+            return
         results = {}
         for arm in ["real", *arms]:
             p = per[arm]
@@ -168,38 +217,13 @@ def main() -> None:
                 r["clip_minus_full"] = paired_bootstrap(p["clip"] - per[full]["clip"])
                 r["pick_minus_full"] = paired_bootstrap(p["pick"] - per[full]["pick"])
                 r["pick_win_rate_vs_full"] = float((p["pick"] > per[full]["pick"]).mean())
-                r["lpips_full"] = float(cached(tag + "lpips_full", arm, n, lambda s, e: evaluator.lpips(np.stack([np.asarray(im) for im in load(arm, s, e)]), np.stack([np.asarray(im) for im in load(full, s, e)]))).mean())
+                r["lpips_full"] = float(p["lpips_full"].mean())
+            if inception_of and arm != "real":
+                r["fid"] = float(fid.fid_from_feats(p["inception"], per["real"]["inception"]))
+                np.random.seed(0)  # above 1,000 images KID averages over random subsets
+                r["kid"] = float(fid.kernel_distance(p["inception"], per["real"]["inception"]))
 
-    if "--no-fid" not in sys.argv:
-        from cleanfid import fid
-
-        # clean-fid calls scipy's sqrtm with an argument that newer scipy removed.
-        sqrtm = fid.linalg.sqrtm
-        fid.linalg = type("linalg", (), {"sqrtm": staticmethod(lambda m, disp=None: sqrtm(m) if disp is None else (sqrtm(m), 0.0))})
-
-        real_dir = ROOT.parent / "quality_real" / str(n)
-        if not real_dir.exists():
-            real_dir.mkdir(parents=True)
-            for i, it in enumerate(items):
-                real_image(it).save(real_dir / f"{i:05d}.png")
-        # One pass of the Inception network per image, cached like the other features; FID and KID are
-        # both computed from it. On the GPU when there is a CUDA one (clean-fid does not run on Apple's).
-        on = torch.device("cuda" if device == "cuda" else "cpu")
-        inception = fid.build_feature_extractor("clean", on, use_dataparallel=False)
-
-        def inception_features(arm):
-            folder = real_dir if arm == "real" else folders[arm]
-            return lambda start, stop: fid.get_files_features([str(folder / f"{i:05d}.png") for i in range(start, stop)], inception, num_workers=8 if device == "cuda" else 0, batch_size=32, device=on, mode="clean", verbose=False)
-
-        real = cached(tag + "inception", "real", n, inception_features("real"))
-        for arm in arms:
-            mine = cached(tag + "inception", arm, n, inception_features(arm))
-            results[arm]["fid"] = float(fid.fid_from_feats(mine, real))
-            np.random.seed(0)  # above 1,000 images KID averages over random subsets
-            results[arm]["kid"] = float(fid.kernel_distance(mine, real))
-            print(f"fid {arm} {results[arm]['fid']:.2f} kid {results[arm]['kid']:.4f}", flush=True)
-
-    out = config.RESULTS / "study" / (OTHER[other] if other else "s10_quality.json" if trained else "s7_quality.json" if seed is None else f"s7_scale_seed{seed}.json")
+    out = config.RESULTS / "study" / (OTHER.get(other) or next(name.format(other[len(pre):]) for pre, name in BY_MODEL.items() if other.startswith(pre)) if other else "s10_quality.json" if trained else "s7_quality.json" if seed is None else f"s7_scale_seed{seed}.json")
     out.write_text(json.dumps({"n_captions": n, "arms": results}, indent=1))
     for arm, r in results.items():
         extra = "".join(f" | {k} {r[k]:.3f}" for k in ("cmmd", "cmmd_ref", "fid", "lpips_full") if k in r)
@@ -208,5 +232,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    with device_lock():
+    # Feature-only runs on a CUDA machine do not queue behind each other: several of them share a GPU.
+    if "--only" in sys.argv and best_device() == "cuda":
         main()
+    else:
+        with device_lock():
+            main()
