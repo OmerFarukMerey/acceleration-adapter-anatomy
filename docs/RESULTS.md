@@ -1,13 +1,19 @@
 # Study results: what acceleration adapters have in common
 
-Results for the [project proposal](../research_ideas/proposal.md), all run on one laptop
-(Apple M4 Pro, 24 GB). The first study, of 15 and 16 November 2026, compares nine public
+Results for the [project proposal](../research_ideas/proposal.md). Everything up to 24
+November ran on one laptop (Apple M4 Pro, 24 GB). The first study, of 15 and 16 November
+2026, compares nine public
 few-step adapters for Stable Diffusion 1.5 in weight space and in function (sections 1 to
 4). Sections 5 to 13 were added from 19 to 21 November: other base models, fully fine-tuned models,
 image-quality metrics on COCO captions, a small training pilot, the function test on SDXL,
 an ablation by block and layer type, a transfer test on held-out captions and the direction
 read from two loss gradients. Sections 14 to 16 were added on 24 November: step counts, the
 constant by layer type, and fine-tuned versions of the base model.
+
+On 29 and 30 November the larger runs were made on a rented machine with two RTX 4090
+cards, 41 hours in all. They are reported where they belong: a subsection "at larger
+scale" in sections 7, 8, 9, 11, 14 and 16, and two new sections, 17 (SD3 Medium and
+FLUX.1-dev in function) and 18 (two more losses). Findings 19 to 25 summarise them.
 
 ## Findings
 
@@ -86,30 +92,79 @@ constant by layer type, and fine-tuned versions of the base model.
     adapter on four methods, constants fitted on the base model keep 90% to 110% of the
     adapter's gain, and strengths trained on the base model keep 77% to 91% of theirs.
 
+From the larger runs of 29 and 30 November:
+
+19. **At 5,000 captions and three seeds, findings 10 and 17 hold.** Rank 1 keeps 95% to
+    101% of the full adapter's PickScore gain on all five methods; FID stays within 1.7
+    points on four and rises by 2.0 on Hyper-SD. One constant per layer keeps 96% to 101%
+    on four methods, with FID 0.5 to 5.8 points lower than the full adapter's, and 80% on
+    Flash Diffusion. Two constants keep 102% to 105% on four methods and 89% on Flash
+    Diffusion, also on the 4,900 captions that played no part in designing them. Seeds
+    differ by at most 0.03 PickScore points and 0.6 FID points.
+20. **Longer training does not close the gap, and the free vector edges ahead.** With
+    2,000 captions, 4 epochs and three seeds the 1,112 strengths reach 21.02 (20.99 at the
+    pilot's size), a random direction 19.92 and the loss-gradient direction 20.91. The free
+    vector with 1.26 million numbers reaches 21.10, which is 0.08 higher [0.04, 0.12]. The
+    public adapters score 21.21 to 21.79. One strength per block (36 numbers) reaches 20.10.
+21. **The transfer result holds at 1,000 captions and at other step counts.** The adapter
+    built from the other four methods keeps 103% and 105% of the host's gain on LCM-LoRA
+    and TCD, 93% on Flash Diffusion, 78% on PCM and 71% on Hyper-SD. Built from 4-step
+    adapters and run at 2 and 8 steps, it keeps 95% to 111% on LCM-LoRA and TCD and 58% to
+    81% on PCM and Hyper-SD.
+22. **The reduced forms carry over to four fine-tunes of SD 1.5 and two of SDXL.** Rank 1
+    keeps 91% to 103% of the gain on every SD 1.5 fine-tune. Constants fitted on the base
+    model keep 91% to 108% on three of them and 68% to 93% on the anime model Counterfeit
+    V2.5, where the second constant brings four methods back to 91% to 100%. On SDXL (500
+    captions) rank 1 and the constant are within 0.14 points of the full adapter, and the
+    base model's constants work on Juggernaut XL v9 and Animagine XL 3.1.
+23. **Rank 1 and the constant work in function on SD3 Medium.** On 100 captions the three
+    adapters add 1.9 to 4.1 PickScore points; rank 1 keeps 98% to 101% and one constant per
+    layer 90% to 103%. Flash Diffusion is no exception there (98%).
+24. **On FLUX.1-dev the test has too little room to decide.** At 8 steps the base model
+    without an adapter is only 0.4 points below the adapters. Of that gain rank 1 keeps
+    90% (Hyper-SD) and 71% (Turbo-Alpha), one constant per layer 63% and 74%.
+25. **A distribution-matching loss and an adversarial loss point the same way.** Their
+    gradients at the base weights agree with the shared direction at 0.33 and 0.30
+    (random 0.03, style adapters 0.03 to 0.05) and with the gradients of finding 15 at
+    0.50 to 0.72. The methods trained with these losses are not closer to them than
+    LCM-LoRA and TCD are.
+
 ## How far to trust this
 
-- **Small samples.** Sections 1 to 4 use 16 prompts and one seed, with no intervals. The
-  later sections use 50 to 500 COCO captions and one seed, with paired bootstrap intervals.
-- **Quality metrics are at 500 captions.** Sections 1 to 4 use recovery and CLIP only.
-  Section 7 adds PickScore, CMMD, FID and KID on 500 COCO captions, one seed each. FID at
-  500 images is not comparable with published 5,000 or 30,000-image numbers.
-- **Function was tested on two base models.** SD 1.5 (500 captions) and SDXL (100
-  captions, section 9). SD3 and FLUX are compared in weights only.
-- **The training pilot is small.** 200 training captions, 2 epochs, one seed, 100
-  evaluation captions. Learning rates come from a short search on the training loss, and
-  that search changed one conclusion: at the rates first fixed by hand the strengths
-  looked better than a free vector, with searched rates the two are level (section 8).
-- **The gradient direction was taken for two losses:** a plain teacher-matching loss
-  (section 12) and LCM's consistency loss (section 13). The adversarial and
-  distribution-matching losses of the other methods are not tested.
+- **Sample sizes differ by section.** Sections 1 to 4 use 16 prompts and one seed, with no
+  intervals. Sections 10, 12, 13 and 15 use 50 to 400 COCO captions and one seed. The
+  larger runs use 5,000 captions and three seeds (section 7), 1,000 (section 11), 500
+  (sections 8, 9, 14, 16), 200 (SDXL fine-tunes) and 100 (section 17). Only section 7 has
+  more than one sampling seed.
+- **The thresholds were not fixed with the advisor before the 5,000-caption run.** The
+  proposal asked for that. The values used in section 7 were proposed on 29 November,
+  before any score of the run was read, and are still to be confirmed.
+- **FID is against 5,000 photos.** Section 7 at scale scores each seed against the 5,000
+  real photos of its captions. Published numbers often use 30,000 images and other
+  reference sets, so the FID values compare within the table. The 500-caption FID of the
+  first table is biased upward and only its differences mean anything.
+- **Function was tested on four base models, unevenly.** SD 1.5 (5,000 captions), SDXL
+  (500), SD3 Medium (100) and FLUX.1-dev (100). The FLUX.1-dev test has little room: at 8
+  steps the base model is 0.4 points below the adapters, so it decides nothing.
+- **Training uses one simple loss.** The longer runs have 2,000 training captions, 4
+  epochs, three orders of the training captions and 500 evaluation captions. The teacher
+  is still guided 20-step sampling of the base model. Learning rates come from a short
+  search on the training loss, and that search changed one conclusion of the pilot
+  (section 8); the longer runs changed it again, by 0.08 points.
+- **The gradient direction was taken for four losses,** two of them with definitions of
+  our own. The distribution-matching and adversarial losses of section 18 need a second
+  network, and each was put in its starting state. This is not those methods' training.
 - **Scale factors were chosen on the test prompts.** Finding 5 picks the best of 7 or 8
   factors on the same 16 prompts, which flatters it. Section 11 repeats the test with the
   factor chosen on the development prompts and the score taken on COCO captions.
 - **One test was designed after seeing its data.** The start-token split of section 15
   was thought of after the first results on the same 100 captions. Nothing was fitted on
-  those captions, but the test has not been repeated on fresh ones.
-- **Fine-tunes: two models of one base.** Section 16 uses two SD 1.5 fine-tunes, 100
-  captions and one seed. PickScore favours their styles, so scores compare within a model.
+  those captions. Section 7 at scale repeats it on 4,900 other captions, with the same
+  result.
+- **Fine-tunes.** Section 16 has four SD 1.5 fine-tunes that differ from the base model (a
+  fifth, Openjourney v4, is nearly the base model in the layers compared) and section 9
+  has two SDXL fine-tunes, each with one seed. PickScore favours some of their styles, so
+  scores compare within a model.
 - **Shared training data is not ruled out.** The methods are independent in starting
   point, but all were trained from the same base model, possibly on overlapping images.
 - **The baseline has no guidance.** "None" is the base model at 4 steps without
@@ -458,6 +513,101 @@ adapter, with paired bootstrap 95% intervals.
   one constant is the wrong summary (section 15). Its FID stays within 4 points.
 - The constants were fitted on the 16 development prompts, none of which is a COCO caption.
 
+### At 5,000 captions and three seeds
+
+Run on 29 and 30 November on a rented machine with two RTX 4090 cards. The same arms on
+5,000 COCO captions (the 500 above are the first 500 of them) with three seeds per
+caption; the arm with one constant per layer and step has one seed. Section 15's arm with
+two constants in the layers that read the prompt is added. Each seed is scored on its own,
+with FID and KID against the 5,000 real photos of the same captions, and the tables give
+the mean over the seeds with the lowest and the highest seed. PickScore differences are
+averaged over the seeds per caption, with a paired bootstrap over the captions. On the
+first 100 captions the machine reproduces the laptop: over the 30 arms the mean PickScore
+differs by at most 0.006.
+
+| Arm | CLIP | PickScore | CMMD | FID | KID |
+|---|---:|---:|---:|---:|---:|
+| Real COCO photos | 0.303 | 21.21 | | | |
+| Base model, 25 steps, guidance 7.5 | 0.313 | 21.51 | 0.52 | 23.9 | 4.8 |
+| Base model, 4 steps, guidance 7.5 | 0.307 | 20.42 | 0.89 | 33.9 | 8.8 |
+| Base model, 4 steps, no adapter, DDIM | 0.249 | 18.71 | 2.43 | 110.7 | 74.8 |
+| Base model, 4 steps, no adapter, LCM sampler | 0.203 | 17.85 | 3.59 | 207.7 | 146.3 |
+| Base model, 4 steps, no adapter, TCD sampler | 0.234 | 18.28 | 2.84 | 134.7 | 87.2 |
+
+| Method | Version | Seeds | PickScore | FID | PickScore minus full | FID minus full | Gain kept | Wins against full |
+|---|---|---:|---:|---:|---|---|---:|---:|
+| LCM | full | 3 | 21.13 | 33.0 (32.7 to 33.1) | | | | |
+| | rank 1 | 3 | 21.12 | 32.4 (32.2 to 32.7) | -0.01 [-0.01, +0.00] | -0.6 (-0.8 to -0.4) | 100% | 0.49 |
+| | constant per layer and step | 1 | 20.92 | 33.4 | -0.21 [-0.23, -0.19] | +0.8 | 94% | 0.38 |
+| | constant per layer | 3 | 21.01 | 27.2 (27.1 to 27.2) | -0.12 [-0.13, -0.10] | -5.8 (-5.9 to -5.5) | 96% | 0.47 |
+| | two constants | 3 | 21.29 | 27.1 (27.0 to 27.2) | +0.17 [+0.15, +0.18] | -5.9 (-6.1 to -5.7) | 105% | 0.61 |
+| TCD | full | 3 | 21.26 | 26.0 (25.9 to 26.0) | | | | |
+| | rank 1 | 3 | 21.25 | 26.2 (26.0 to 26.3) | -0.02 [-0.02, -0.01] | +0.2 (+0.1 to +0.3) | 99% | 0.47 |
+| | constant per layer and step | 1 | 21.20 | 26.8 | -0.07 [-0.08, -0.06] | +0.7 | 98% | 0.44 |
+| | constant per layer | 3 | 21.28 | 22.1 (22.0 to 22.1) | +0.01 [-0.00, +0.02] | -3.9 (-3.9 to -3.8) | 100% | 0.53 |
+| | two constants | 3 | 21.37 | 22.6 (22.5 to 22.7) | +0.11 [+0.10, +0.12] | -3.4 (-3.4 to -3.3) | 104% | 0.59 |
+| PCM | full | 3 | 21.41 | 30.7 (30.5 to 30.9) | | | | |
+| | rank 1 | 3 | 21.44 | 29.1 (28.7 to 29.4) | +0.03 [+0.03, +0.04] | -1.7 (-1.8 to -1.4) | 101% | 0.55 |
+| | constant per layer and step | 1 | 21.35 | 29.0 | -0.07 [-0.08, -0.05] | -1.5 | 98% | 0.46 |
+| | constant per layer | 3 | 21.43 | 25.1 (24.8 to 25.3) | +0.02 [+0.01, +0.03] | -5.6 (-5.7 to -5.5) | 101% | 0.54 |
+| | two constants | 3 | 21.54 | 25.5 (25.2 to 25.7) | +0.13 [+0.12, +0.14] | -5.2 (-5.3 to -5.2) | 105% | 0.61 |
+| Hyper-SD | full | 3 | 21.71 | 31.5 (31.4 to 31.6) | | | | |
+| | rank 1 | 3 | 21.67 | 33.4 (33.3 to 33.8) | -0.04 [-0.05, -0.04] | +2.0 (+1.8 to +2.2) | 99% | 0.46 |
+| | constant per layer and step | 1 | 21.56 | 34.4 | -0.16 [-0.18, -0.14] | +3.0 | 95% | 0.39 |
+| | constant per layer | 3 | 21.69 | 31.0 (30.8 to 31.1) | -0.03 [-0.04, -0.01] | -0.5 (-0.7 to -0.4) | 99% | 0.49 |
+| | two constants | 3 | 21.77 | 30.5 (30.5 to 30.6) | +0.05 [+0.04, +0.06] | -1.0 (-1.0 to -0.9) | 102% | 0.55 |
+| Flash | full | 3 | 21.45 | 21.0 (20.9 to 21.1) | | | | |
+| | rank 1 | 3 | 21.26 | 20.8 (20.7 to 20.9) | -0.20 [-0.20, -0.19] | -0.2 (-0.2 to -0.2) | 95% | 0.31 |
+| | constant per layer and step | 1 | 20.88 | 21.9 | -0.57 [-0.59, -0.55] | +0.8 | 84% | 0.18 |
+| | constant per layer | 3 | 20.73 | 22.0 (21.8 to 22.1) | -0.72 [-0.74, -0.71] | +1.0 (+0.8 to +1.2) | 80% | 0.16 |
+| | two constants | 3 | 21.06 | 20.3 (20.3 to 20.3) | -0.39 [-0.40, -0.38] | -0.7 (-0.8 to -0.6) | 89% | 0.26 |
+
+"Gain kept" is the share of the full adapter's PickScore gain over the base model with the
+same sampler and no adapter. Over the three seeds an arm's mean PickScore moves by at most
+0.03 points and its FID by at most 0.6.
+
+**The two constants on fresh captions.** Section 15 designed the two-constant version on
+the first 100 of these captions. On the other 4,900 (PickScore, three seeds):
+
+| Method | One constant minus full | Two constants minus full | Two minus one | Gain kept: one, two |
+|---|---|---|---|---|
+| LCM | -0.12 [-0.13, -0.10] | +0.17 [+0.15, +0.18] | +0.29 [+0.28, +0.30] | 96%, 105% |
+| TCD | +0.01 [-0.00, +0.02] | +0.11 [+0.10, +0.12] | +0.10 [+0.09, +0.11] | 100%, 104% |
+| PCM | +0.02 [+0.01, +0.03] | +0.13 [+0.12, +0.14] | +0.11 [+0.10, +0.12] | 101%, 105% |
+| Hyper-SD | -0.03 [-0.04, -0.01] | +0.05 [+0.04, +0.06] | +0.08 [+0.07, +0.09] | 99%, 102% |
+| Flash | -0.72 [-0.74, -0.71] | -0.39 [-0.41, -0.38] | +0.33 [+0.32, +0.34] | 80%, 89% |
+
+**Against the thresholds.** The proposal left the numeric thresholds for this run to be
+agreed with the advisor before it. That did not happen in time. The values used here were
+proposed on 29 November, before any score of this run was read, and are still to be
+confirmed: a reduced form holds if it keeps at least 90% of the full adapter's PickScore
+gain and raises FID by at most 2 points.
+
+- **Rank 1 holds on four methods and sits on the limit for Hyper-SD.** It keeps 95% to
+  101% of the gain on all five. FID moves by -1.7 to +0.2 points on four methods. On
+  Hyper-SD it rises by 1.96 points on average (1.81, 1.90 and 2.16 in the three seeds).
+- **One constant per layer holds on four methods and fails on Flash Diffusion.** It keeps
+  96% to 101% of the gain on LCM, TCD, PCM and Hyper-SD, with FID lower than the full
+  adapter's by 0.5 to 5.8 points. On Flash Diffusion it keeps 80%, with FID 1.0 higher.
+- **Two constants hold on four methods and fall just short on Flash Diffusion.** 102% to
+  105% of the gain on four methods, on the fresh captions too. On Flash Diffusion 89%,
+  with FID 0.7 lower than the full adapter's.
+- **The differences of the 500-caption table repeat.** The same signs and nearly the same
+  sizes, with intervals about a fifth as wide: rank 1 costs at most 0.04 points on four
+  methods and 0.20 on Flash Diffusion; one constant costs 0.12 on LCM, 0.03 on Hyper-SD
+  and 0.72 on Flash Diffusion, and nothing on TCD and PCM.
+- **With constants, FID is lower than with the full adapter on LCM, TCD and PCM,** by 3.9
+  to 5.8 points, and CMMD and KID move the same way. TCD with constants (22.1 and 22.6) and
+  Flash Diffusion in every version (20.3 to 22.0) are below the base model's 25 guided
+  steps (23.9). Why the constant lowers FID was not tested.
+- **One constant for all steps is again no worse than one per step,** except on Flash
+  Diffusion. On LCM, TCD, PCM and Hyper-SD the per-step version scores 0.08 to 0.13 points
+  lower on PickScore and 3.4 to 6.3 points higher on FID (seed 0). On Flash Diffusion it
+  is 0.16 points higher on PickScore, with the same FID.
+- **Limits.** One base model. FID is against 5,000 photos; published numbers often use
+  30,000 images and other reference sets, so compare within the table. The constants were
+  fitted on the 16 development prompts, none of which is a COCO caption.
+
 ## 8. Training only a strength per layer (pilot)
 
 The base model is frozen. The teacher is the base model with 20 guided DDIM steps. The
@@ -517,6 +667,59 @@ Every chosen value lies inside the range tried.
 - **The teacher here is guided 20-step sampling**, a simpler target than any of the
   methods' own losses.
 
+### Longer runs: 2,000 captions, three seeds
+
+Run on 29 and 30 November on the rented GPU machine (section 7). The same training with ten
+times the captions and twice the epochs: 2,000 training captions, 4 epochs (32,000 updates
+against 1,600), the learning rate falling to zero along a half cosine, and three seeds. A
+seed changes the order of the training captions. The learning rate is searched as above.
+The images are scored on 500 held-out captions, not 100, so the scores below are not on
+the same captions as the table above.
+
+| What is trained | Trained numbers | Learning rate, searched | Loss, first to last 50 | CLIP | PickScore, mean of three seeds (lowest to highest) | CMMD |
+|---|---:|---|---|---:|---|---:|
+| Nothing (same sampler) | 0 | | | 0.251 | 18.69 | 2.35 |
+| Strength per layer and step, shared direction | 1,112 | 0.01 | 0.0060 to 0.0051 | 0.308 | 21.02 (21.02 to 21.02) | 0.53 |
+| Strength per layer and step, loss-gradient direction | 1,112 | 0.01 | 0.0063 to 0.0055 | 0.305 | 20.91 (20.91 to 20.91) | 0.64 |
+| Strength per layer and step, random direction | 1,112 | 0.1 | 0.0083 to 0.0069 | 0.284 | 19.92 (19.90 to 19.92) | 1.39 |
+| Strength per block and step, shared direction | 36 | 0.03 | 0.0080 to 0.0077 | 0.295 | 20.10 (20.10 to 20.10) | 1.00 |
+| Free vector per layer and step, Adam | 1,262,080 | 0.0003 | 0.0065 to 0.0039 | 0.309 | 21.10 (21.09 to 21.11) | 0.52 |
+| Free vector, Adam with one scale per layer and step | 1,262,080 | 0.0001 | 0.0072 to 0.0042 | 0.309 | 21.06 (21.06 to 21.07) | 0.53 |
+| For reference: public adapters, full | 67 million (LCM-LoRA) | | | 0.304 to 0.314 | 21.21 to 21.79 | 0.44 to 0.69 |
+
+The same variants at three training sizes (seed 0, cosine decay, the same 500 evaluation
+captions):
+
+| What is trained | 200 captions, 2 epochs | 500 captions, 4 epochs | 2,000 captions, 4 epochs |
+|---|---:|---:|---:|
+| Strength per layer and step, shared direction | 20.99 | 21.01 | 21.02 |
+| Free vector per layer and step, Adam | 20.92 | 21.05 | 21.11 |
+
+- **More training does not close the gap to the public adapters.** With twenty times the
+  updates the strengths move from 20.99 to 21.02 (+0.03 [-0.01, +0.07]). The public
+  adapters are 0.19 (LCM-LoRA) to 0.77 (Hyper-SD) points higher, and every interval
+  excludes zero.
+- **The free vector now leads, by under 0.1 points.** It gains 0.18 points [0.13, 0.24]
+  from the longer training and ends 0.08 above the strengths [0.04, 0.12]; with one scale
+  per layer and step it is 0.04 above [0.00, 0.09]. The pilot's "level" was a question of
+  training length: 1,112 strengths are trained out after 200 captions, 1.26 million free
+  numbers are not.
+- **The direction still carries most of the work.** A random direction with the same
+  budget reaches 19.92, which is 53% of the strengths' gain (40% in the pilot). The
+  difference is 1.10 points [1.04, 1.17].
+- **The gradient direction, which uses no adapter, reaches 95% of the gain:** 20.91, which
+  is 0.11 below the shared direction [0.06, 0.15].
+- **One strength per block is not enough.** 36 numbers reach 20.10, 61% of the gain of one
+  strength per layer, and only 0.19 above 1,112 numbers on a random direction. The
+  strength has to differ between the layers of a block.
+- **The order of the training captions does not matter.** Over the three seeds each
+  variant's score moves by at most 0.02 points.
+- **The free vector's agreement with the shared direction does not grow with training:**
+  0.22 with Adam and 0.30 with one scale per layer and step after the last epoch, a little
+  below their values after the first (0.23 and 0.33).
+- **Limits.** One loss (matching a guided 20-step teacher), one base model, one evaluation
+  seed. The three seeds change the order of the training captions only.
+
 ## 9. Rank 1 and the constant on SDXL
 
 Sections 1 to 4 and 7 are on SD 1.5. This repeats the function test on SDXL for four
@@ -556,6 +759,75 @@ direction only, one constant per layer.*
 - **FID is not reported:** 100 images are too few. PickScore of the real COCO photos on
   these captions is 21.28.
 - All 788 adapter layers are used; top-direction energy is 0.97, 0.96, 0.91 and 0.97.
+
+### At 500 captions, and on two fine-tunes of SDXL
+
+Run on 30 November on the rented GPU machine (section 7): 500 COCO captions, one seed, and
+section 15's two constants as a further version. In SDXL too the start token's coefficient
+is far larger than the other tokens' (46 to 70 against 4, mean absolute value over the 140
+layers that read the prompt). Without an adapter the base model scores 18.98, 18.01 and
+18.98 with the DDIM, LCM and TCD samplers; the real photos score 21.26.
+
+| Method | Version | CLIP | PickScore | CMMD | PickScore minus full | Wins against full |
+|---|---|---:|---:|---:|---|---:|
+| LCM | full | 0.316 | 22.20 | 0.65 | | |
+| | rank 1 | 0.316 | 22.26 | 0.62 | +0.06 [+0.02, +0.09] | 0.58 |
+| | constant per layer | 0.318 | 22.30 | 0.51 | +0.09 [+0.04, +0.14] | 0.58 |
+| | two constants | 0.317 | 22.29 | 0.51 | +0.09 [+0.04, +0.14] | 0.56 |
+| TCD | full | 0.315 | 22.46 | 0.66 | | |
+| | rank 1 | 0.316 | 22.43 | 0.66 | -0.03 [-0.05, +0.00] | 0.47 |
+| | constant per layer | 0.316 | 22.49 | 0.62 | +0.03 [-0.01, +0.07] | 0.56 |
+| | two constants | 0.316 | 22.47 | 0.62 | +0.01 [-0.03, +0.06] | 0.55 |
+| Hyper-SD | full | 0.317 | 22.97 | 0.83 | | |
+| | rank 1 | 0.315 | 22.83 | 0.76 | -0.14 [-0.18, -0.10] | 0.35 |
+| | constant per layer | 0.317 | 22.92 | 0.78 | -0.05 [-0.10, -0.01] | 0.45 |
+| | two constants | 0.317 | 22.90 | 0.77 | -0.07 [-0.12, -0.02] | 0.43 |
+| DMD2 | full | 0.318 | 22.82 | 0.57 | | |
+| | rank 1 | 0.319 | 22.93 | 0.57 | +0.11 [+0.07, +0.16] | 0.60 |
+| | constant per layer | 0.322 | 22.93 | 0.53 | +0.11 [+0.06, +0.16] | 0.58 |
+| | two constants | 0.322 | 22.96 | 0.54 | +0.14 [+0.09, +0.19] | 0.59 |
+
+The same arms on two fine-tunes of SDXL, 200 captions each: Juggernaut XL v9
+(`RunDiffusion/Juggernaut-XL-v9`) and Animagine XL 3.1 (`cagliostrolab/animagine-xl-3.1`,
+an anime model). The constants are those fitted on base SDXL; nothing is fitted on a
+fine-tune. PickScore, and the difference to the full adapter on the same model.
+
+| Method | Version | Juggernaut XL v9 | Minus full | Animagine XL 3.1 | Minus full |
+|---|---|---:|---|---:|---|
+| No adapter (DDIM / LCM / TCD sampler) | | 19.45 / 18.42 / 19.45 | | 18.43 / 17.89 / 18.43 | |
+| LCM | full | 22.46 | | 20.92 | |
+| | rank 1 | 22.50 | +0.04 [-0.01, +0.09] | 20.99 | +0.07 [+0.01, +0.12] |
+| | constant per layer | 22.53 | +0.07 [-0.01, +0.14] | 21.15 | +0.23 [+0.13, +0.33] |
+| | two constants | 22.54 | +0.08 [+0.00, +0.16] | 21.16 | +0.24 [+0.14, +0.34] |
+| TCD | full | 22.55 | | 21.18 | |
+| | rank 1 | 22.56 | +0.01 [-0.02, +0.04] | 21.19 | +0.01 [-0.03, +0.05] |
+| | constant per layer | 22.65 | +0.10 [+0.04, +0.17] | 21.41 | +0.23 [+0.16, +0.30] |
+| | two constants | 22.65 | +0.10 [+0.03, +0.16] | 21.42 | +0.24 [+0.17, +0.31] |
+| Hyper-SD | full | 23.01 | | 21.91 | |
+| | rank 1 | 22.95 | -0.06 [-0.11, -0.00] | 21.97 | +0.05 [-0.01, +0.11] |
+| | constant per layer | 22.96 | -0.05 [-0.13, +0.03] | 22.14 | +0.23 [+0.14, +0.31] |
+| | two constants | 22.96 | -0.05 [-0.13, +0.03] | 22.12 | +0.21 [+0.12, +0.29] |
+| DMD2 | full | 22.68 | | 21.75 | |
+| | rank 1 | 22.79 | +0.10 [+0.05, +0.15] | 21.93 | +0.18 [+0.12, +0.25] |
+| | constant per layer | 22.52 | -0.17 [-0.26, -0.08] | 21.69 | -0.06 [-0.16, +0.03] |
+| | two constants | 22.58 | -0.10 [-0.20, -0.01] | 21.69 | -0.06 [-0.15, +0.04] |
+
+- **At 500 captions both results hold on SDXL.** Rank 1 is within 0.14 points of the full
+  adapter and one constant per layer within 0.11, against 3.5 to 4.8 points for removing
+  the adapter. For LCM and DMD2 both score above the full adapter.
+- **Hyper-SD is still the only measurable loss:** 0.14 for rank 1 and 0.05 for the
+  constant (0.23 and 0.12 at 100 captions).
+- **The second constant changes nothing on SDXL.** It differs from one constant by at most
+  0.03 points on the base model, although the start token's coefficient is as different
+  from the others' as on SD 1.5.
+- **On the two fine-tunes the constants of the base model still work.** On Juggernaut XL
+  v9 every version is within 0.10 points of the full adapter except DMD2's constant (0.17
+  lower). On Animagine XL 3.1 the constant scores 0.23 above the full adapter for LCM, TCD
+  and Hyper-SD.
+- **Animagine XL 3.1 is far from photographs:** its full adapters score 20.9 to 21.9 with
+  CMMD 1.5 to 1.8, against 0.36 to 0.52 on Juggernaut XL v9.
+- **Limits.** One seed. 200 captions for the fine-tunes, and how far each is from base
+  SDXL was not measured.
 
 ## 10. Where the acceleration sits
 
@@ -640,6 +912,33 @@ maximum inside the range tried.
 - **Limits.** 100 captions, one seed. One number per host is still tuned, on other prompts.
   Samplers are not independent of methods: except for TCD, each host's sampler is also the
   recommended one for one of the other four adapters.
+
+### At 1,000 captions
+
+Run on 30 November on the rented GPU machine (section 7): the same arms and the same
+factors, on the first 1,000 COCO captions of the fixed order, one seed.
+
+| Host (sampler) | No adapter | Full adapter | All but the top direction | Random direction | Other methods' direction, host's strength | Leave-one-out adapter | Gain kept by leave-one-out |
+|---|---:|---:|---:|---:|---|---|---:|
+| LCM-LoRA (LCM) | 17.85 | 21.20 | -3.30 | -3.35 | -0.11 [-0.16, -0.07] | +0.09 [+0.04, +0.14] | 103% |
+| TCD (TCD) | 18.28 | 21.32 | -2.86 | -3.03 | +0.15 [+0.12, +0.19] | +0.15 [+0.11, +0.18] | 105% |
+| PCM (DDIM) | 18.70 | 21.48 | -2.34 | -2.77 | -0.59 [-0.64, -0.53] | -0.62 [-0.67, -0.56] | 78% |
+| Hyper-SD (DDIM) | 18.70 | 21.77 | -2.33 | -3.07 | -0.86 [-0.92, -0.81] | -0.88 [-0.93, -0.82] | 71% |
+| Flash Diffusion (LCM) | 17.85 | 21.49 | -3.60 | -3.65 | -1.53 [-1.60, -1.47] | -0.25 [-0.30, -0.20] | 93% |
+
+- **The picture of 100 captions holds, with intervals about a third as wide.** For LCM-LoRA and
+  TCD the leave-one-out adapter scores above the host's own (+0.09 and +0.15, intervals
+  exclude zero). For PCM and Hyper-SD it keeps 78% and 71% of the gain.
+- **Flash Diffusion now shows a small loss:** 0.25 points [0.20, 0.30], 93% of the gain.
+  At 100 captions it was 0.09 with an interval that included zero. The loss is about the
+  size of Flash Diffusion's own rank-1 loss (0.19 on these captions).
+- **Controls and strength profile as before.** A random direction scores the same as no
+  adapter, to 0.01 points; all but the top direction keeps 1% to 24% of the gain. With the
+  host's strengths or the other methods' mean strengths the scores are equal on TCD, PCM
+  and Hyper-SD (differences of 0.00 to 0.03).
+- **CMMD** of the leave-one-out adapter is 0.46 to 0.60, against 0.45 to 0.70 for the full
+  adapters.
+- **Limits.** One seed. One number per host is still tuned, on other prompts.
 
 ## 12. The direction without any adapter
 
@@ -801,7 +1100,7 @@ the style adapters it is 0.85 to 1.13 times. Along the line from the base model 
   over to the adapters.
 - **Limits.** One method's loss, with the script's defaults, which may differ from the
   settings behind the released LCM-LoRA. 400 images, one timestep each. The adversarial and
-  distribution-matching losses of the other methods are not tested.
+  distribution-matching losses of the other methods are taken up in section 18.
 
 ## 14. One direction for several step counts
 
@@ -866,7 +1165,49 @@ steps in rows 1 and 2, for 1 step in rows 3 and 4), a random direction.*
 - **Limits.** One method, one base model, 100 captions, one seed. The four adapters share a
   starting point, so this shows that Hyper-SD's 2, 4 and 8-step adapters are one change,
   not that step count never changes the direction. Whether the direction that independent
-  methods share (section 11) also serves at 2 and 8 steps was not tested.
+  methods share (section 11) also serves at 2 and 8 steps is tested below.
+
+### The direction of other methods at 2 and 8 steps
+
+Run on 30 November on the rented GPU machine (section 7): 500 COCO captions, one seed.
+Section 11's leave-one-out adapter is built from the other four methods' 4-step adapters
+and run at 2 and at 8 steps on four hosts. LCM-LoRA and TCD use one adapter at every step
+count. For PCM and Hyper-SD the full adapter is the release for that step count. Flash
+Diffusion is released for 4 steps only, so it is one of the other methods and never the
+host. The scale factor is chosen on the development prompts at that step count; the factor
+section 11 chose at 4 steps is a second version. PickScore minus the full adapter with a
+95% interval, and the share of the full adapter's gain in brackets.
+
+| Host | Steps | No adapter | Full adapter | Its own top direction | Leave-one-out adapter, factor chosen at this step count | Leave-one-out adapter, the 4-step factor | Random direction |
+|---|---:|---:|---:|---|---|---|---:|
+| LCM-LoRA | 2 | 17.83 | 20.57 | -0.03 [-0.06, -0.00] (99%) | +0.09 [+0.02, +0.15] (103%) | -0.06 [-0.15, +0.02] (98%) | 17.83 (0%) |
+| LCM-LoRA | 8 | 17.86 | 21.25 | +0.04 [-0.01, +0.08] (101%) | +0.25 [+0.18, +0.32] (107%) | +0.29 [+0.22, +0.37] (109%) | 17.86 (0%) |
+| TCD | 2 | 17.91 | 20.77 | -0.04 [-0.06, -0.02] (99%) | -0.15 [-0.20, -0.10] (95%) | -0.15 [-0.20, -0.10] (95%) | 17.92 (0%) |
+| TCD | 8 | 18.68 | 21.38 | +0.02 [-0.01, +0.05] (101%) | +0.30 [+0.25, +0.35] (111%) | +0.30 [+0.25, +0.35] (111%) | 18.68 (0%) |
+| PCM | 2 | 18.01 | 21.15 | -0.01 [-0.03, +0.01] (100%) | -0.61 [-0.68, -0.54] (81%) | -1.24 [-1.32, -1.16] (61%) | 18.01 (0%) |
+| PCM | 8 | 19.30 | 21.48 | -0.02 [-0.06, +0.02] (99%) | -0.74 [-0.82, -0.66] (66%) | -0.43 [-0.50, -0.36] (80%) | 19.30 (0%) |
+| Hyper-SD | 2 | 18.01 | 21.59 | -0.30 [-0.34, -0.26] (92%) | -1.01 [-1.09, -0.94] (72%) | -1.67 [-1.75, -1.58] (53%) | 18.01 (0%) |
+| Hyper-SD | 8 | 19.30 | 21.76 | +0.00 [-0.04, +0.04] (100%) | -1.03 [-1.12, -0.95] (58%) | -0.74 [-0.81, -0.67] (70%) | 19.30 (0%) |
+
+Factors chosen at 2 and at 8 steps: 1.0 and 1.0 for LCM-LoRA (1.4 at 4 steps), 0.7 and 0.7
+for TCD (0.7), 0.7 and 0.35 for PCM (0.5), 0.7 and 0.35 for Hyper-SD (0.5). Every curve
+has its maximum inside the range tried.
+
+- **For LCM-LoRA and TCD the other methods' 4-step direction also serves at 2 and 8
+  steps.** The leave-one-out adapter keeps 95% to 111% of the host's gain. At 8 steps it
+  scores above the host's own adapter, by 0.25 and 0.30 points.
+- **For PCM and Hyper-SD it keeps 58% to 81%,** as at 4 steps (78% and 71%). These are
+  again the two hosts sampled with DDIM, and here their full adapter is a separate release
+  for each step count.
+- **The factor chosen on 16 prompts is not reliable for these two hosts.** At 8 steps the
+  factor from 4 steps scores higher than the one chosen at 8 steps (80% and 70% against 66%
+  and 58%). At 2 steps it is the other way round (61% and 53% against 81% and 72%).
+- **Rank 1 holds at both step counts:** 99% to 101% in seven of the eight cells. Hyper-SD
+  at 2 steps keeps 92% (0.30 points lost), as in the table above.
+- **Control.** A random direction at the leave-one-out adapter's strength scores the same
+  as no adapter.
+- **Limits.** One seed. One number per host and step count is tuned, on other prompts. The
+  direction always comes from 4-step adapters.
 
 ## 15. Which layers take a constant, and why Flash Diffusion did not
 
@@ -997,8 +1338,9 @@ adapter.
   7's version: a second constant in each of the 32 layers.
 - **Limits.** 100 captions, one seed, and the numbers differ a little from section 7's at
   500 captions. The split was thought of after the first results on these captions, so it
-  should be repeated on fresh ones. Why the base model's attention puts most of its weight
-  on the start token was not looked at.
+  had to be repeated on fresh ones; section 7 at scale does that, with the same result.
+  Why the base model's attention puts most of its weight on the start token was not looked
+  at.
 
 ## 16. On fine-tuned versions of the base model
 
@@ -1098,7 +1440,276 @@ rate), with the gain over the same model at 4 DDIM steps without an adapter.
   2.7.
 - **Limits.** Two fine-tunes of one base model, 100 captions, one seed. PickScore favours
   both fine-tunes' styles, so scores compare within a model, not across models. The two
-  constants of section 15 were not tried here.
+  constants of section 15 were not tried here; they are in the larger run below.
+
+### At 500 captions, and three more fine-tunes
+
+Run on 30 November on the rented GPU machine (section 7). The same test on 500 captions,
+with section 15's two constants as a further version and three more fine-tunes. The
+base-model column is the same run on the base model. Nothing was fitted or trained on a
+fine-tune.
+
+| Fine-tune | Source | Change of the UNet weights, relative to the base weights | The same, in units of LCM-LoRA's change |
+|---|---|---:|---:|
+| DreamShaper 8 | `Lykon/dreamshaper-8` | 0.215 | 136 |
+| Realistic Vision 5.1 | `SG161222/Realistic_Vision_V5.1_noVAE` | 0.168 | 107 |
+| epiCRealism | `emilianJR/epiCRealism` | 0.193 | 123 |
+| Counterfeit V2.5 (anime) | `gsdf/Counterfeit-V2.5` | 0.272 | 173 |
+| Openjourney v4 | `prompthero/openjourney-v4` | 0.002 | 1 |
+
+Openjourney v4's UNet differs from the base model by 0.2% in these layers, about as much
+as one LCM-LoRA. Its column is close to a repeat of the base model and is not counted as a
+separate fine-tune below.
+
+| Reference (PickScore) | Base model | DreamShaper 8 | Realistic Vision 5.1 | epiCRealism | Counterfeit V2.5 | Openjourney v4 |
+|---|---:|---:|---:|---:|---:|---:|
+| 25 steps, guidance 7.5 | 21.55 | 22.33 | 22.44 | 22.49 | 21.13 | 21.66 |
+| 4 steps, guidance 7.5 | 20.43 | 20.58 | 20.50 | 20.53 | 20.10 | 20.65 |
+| 4 steps, no adapter, LCM sampler | 17.85 | 19.02 | 18.87 | 19.25 | 17.84 | 18.12 |
+| 4 steps, no adapter, TCD sampler | 18.28 | 19.90 | 19.67 | 20.06 | 18.18 | 18.77 |
+| 4 steps, no adapter, DDIM | 18.71 | 20.10 | 19.88 | 20.32 | 18.40 | 19.10 |
+
+PickScore minus the full adapter on the same model, with the share of the full adapter's
+gain in brackets. A star marks a difference whose 95% interval excludes zero; the intervals
+are 0.04 to 0.15 points wide.
+
+| Method | Version | Base model | DreamShaper 8 | Realistic Vision 5.1 | epiCRealism | Counterfeit V2.5 | Openjourney v4 |
+|---|---|---|---|---|---|---|---|
+| LCM | full (PickScore) | 21.21 | 22.13 | 22.10 | 22.15 | 20.72 | 21.38 |
+| | rank 1 | -0.02 (99%) | +0.04 (101%)* | +0.00 (100%) | +0.02 (101%) | +0.03 (101%) | -0.02 (99%) |
+| | constant per layer | -0.15 (96%)* | +0.24 (108%)* | +0.18 (105%)* | +0.11 (104%)* | -0.32 (89%)* | +0.07 (102%)* |
+| | two constants | +0.10 (103%)* | +0.27 (109%)* | +0.27 (108%)* | +0.17 (106%)* | +0.01 (100%) | +0.20 (106%)* |
+| | from the other four methods | +0.10 (103%)* | +0.19 (106%)* | +0.23 (107%)* | +0.19 (107%)* | +0.20 (107%)* | -0.12 (96%)* |
+| TCD | full (PickScore) | 21.32 | 22.31 | 22.31 | 22.28 | 20.88 | 21.46 |
+| | rank 1 | -0.02 (99%) | +0.00 (100%) | -0.03 (99%)* | -0.00 (100%) | -0.00 (100%) | -0.00 (100%) |
+| | constant per layer | -0.04 (99%) | +0.12 (105%)* | +0.09 (103%)* | +0.07 (103%)* | -0.18 (93%)* | +0.10 (104%)* |
+| | two constants | +0.05 (102%) | +0.12 (105%)* | +0.11 (104%)* | +0.08 (104%)* | -0.04 (98%) | +0.13 (105%)* |
+| | from the other four methods | +0.14 (105%)* | +0.04 (102%)* | -0.01 (100%) | +0.03 (101%) | +0.00 (100%) | +0.15 (106%)* |
+| PCM | full (PickScore) | 21.49 | 22.30 | 22.36 | 22.38 | 20.89 | 21.56 |
+| | rank 1 | +0.03 (101%) | +0.06 (103%)* | +0.00 (100%) | +0.02 (101%) | +0.05 (102%)* | +0.07 (103%)* |
+| | constant per layer | -0.01 (100%) | +0.02 (101%) | -0.01 (100%) | -0.02 (99%) | -0.22 (91%)* | +0.15 (106%)* |
+| | two constants | +0.10 (104%)* | +0.06 (103%)* | +0.03 (101%) | -0.00 (100%) | -0.05 (98%) | +0.19 (108%)* |
+| | from the other four methods | -0.65 (77%)* | -0.36 (83%)* | -0.50 (80%)* | -0.32 (84%)* | -0.60 (76%)* | -0.44 (82%)* |
+| Hyper-SD | full (PickScore) | 21.79 | 22.41 | 22.49 | 22.50 | 20.99 | 21.67 |
+| | rank 1 | -0.04 (99%)* | -0.02 (99%) | -0.05 (98%)* | -0.04 (98%)* | -0.16 (94%)* | -0.10 (96%)* |
+| | constant per layer | -0.04 (99%) | -0.09 (96%)* | -0.16 (94%)* | -0.17 (92%)* | -0.27 (90%)* | -0.00 (100%) |
+| | two constants | +0.04 (101%) | -0.15 (94%)* | -0.21 (92%)* | -0.23 (90%)* | -0.24 (91%)* | -0.01 (100%) |
+| | from the other four methods | -0.92 (70%)* | -0.42 (82%)* | -0.57 (78%)* | -0.40 (82%)* | -0.65 (75%)* | -0.50 (80%)* |
+| Flash | full (PickScore) | 21.50 | 22.19 | 22.24 | 22.23 | 20.58 | 21.64 |
+| | rank 1 | -0.20 (95%)* | -0.14 (96%)* | -0.23 (93%)* | -0.18 (94%)* | -0.25 (91%)* | -0.17 (95%)* |
+| | constant per layer | -0.71 (81%)* | -0.21 (93%)* | -0.29 (91%)* | -0.20 (93%)* | -0.88 (68%)* | -0.46 (87%)* |
+| | two constants | -0.37 (90%)* | -0.15 (95%)* | -0.21 (94%)* | -0.16 (95%)* | -0.46 (83%)* | -0.27 (92%)* |
+| | from the other four methods | -0.21 (94%)* | +0.02 (101%) | -0.09 (97%)* | -0.02 (99%) | +0.19 (107%)* | -0.31 (91%)* |
+
+![Counterfeit V2.5, two captions, same layout as the two sheets above](../results/study/s18_finetune_cf25.jpg)
+
+*Counterfeit V2.5, same layout as the two sheets above. The two sheets above were made
+again from this run.*
+
+Strengths trained on the base model (the pilot runs at the fixed learning rate), with the
+gain over the same model at 4 DDIM steps without an adapter:
+
+| Direction of the trained strengths | Base model | DreamShaper 8 | Realistic Vision 5.1 | epiCRealism | Counterfeit V2.5 | Openjourney v4 |
+|---|---:|---:|---:|---:|---:|---:|
+| Shared by the five methods | 20.78 (+2.07) | 21.77 (+1.67) | 21.80 (+1.92) | 22.02 (+1.71) | 20.25 (+1.85) | 20.97 (+1.87) |
+| Loss gradient at the base weights | 20.65 (+1.93) | 21.63 (+1.53) | 21.69 (+1.81) | 21.88 (+1.57) | 20.19 (+1.79) | 20.93 (+1.83) |
+
+- **Rank 1 carries over to every fine-tune.** It keeps 91% to 103% of the full adapter's
+  gain in all 25 cells. The lowest cells are Flash Diffusion (91% to 96%), as on the base
+  model, and Hyper-SD on Counterfeit V2.5 (94%).
+- **Constants fitted on the base model carry over to three of the four.** On DreamShaper
+  8, Realistic Vision 5.1 and epiCRealism one constant per layer keeps 91% to 108% and two
+  constants 90% to 109%. For LCM-LoRA and TCD the constants score above the full adapter
+  there.
+- **The anime model is the hard case.** On Counterfeit V2.5 one constant loses 0.18 to 0.32
+  points on four methods (89% to 93%) and 0.88 on Flash Diffusion (68%). The second
+  constant recovers most of it: 98% to 100% on LCM-LoRA, TCD and PCM, 91% on Hyper-SD and
+  83% on Flash Diffusion.
+- **The second constant helps Flash Diffusion on every model,** by 0.04 to 0.42 points.
+  Hyper-SD does not gain from it: on DreamShaper 8, Realistic Vision 5.1 and epiCRealism
+  it is 0.05 to 0.06 lower with two constants than with one.
+- **The adapter built from the other four methods behaves as on the base model.** It
+  matches or beats the host's own for LCM-LoRA, TCD and Flash Diffusion (97% to 107% on the
+  four fine-tunes) and keeps 75% to 84% for PCM and Hyper-SD.
+- **Trained strengths keep 81% to 93% of their base-model gain** on the four fine-tunes
+  with the shared direction, and 79% to 94% with the gradient direction.
+- **CMMD against COCO photos:** with the full adapters 0.42 to 0.60 on Realistic Vision
+  5.1, 0.45 to 0.55 on epiCRealism, 0.77 to 1.11 on DreamShaper 8 and 2.45 to 2.90 on
+  Counterfeit V2.5, whose drawings are far from photographs. One constant per layer gives
+  0.41 to 0.54, 0.43 to 0.53, 0.72 to 1.10 and 2.65 to 3.06.
+- **Limits.** One seed. Four fine-tunes that differ from the base model, one of them an
+  anime model. PickScore compares within a model, not across models.
+
+## 17. Rank 1 and the constant on SD3 Medium and FLUX.1-dev
+
+Section 5 compared the adapters of these two transformer models in weights only. Here they
+are run (30 November, rented GPU machine): 100 COCO captions, one seed, 1024 px, scored at
+512 px. Each adapter runs with the steps, guidance, LoRA scale and sampler of its release.
+"No adapter" is the base model with the same settings, and the reference is the base model
+at 28 steps. The constants are the mean coefficient of the top direction over positions
+and the 16 development prompts, as in section 4, one per layer or one per layer and step.
+
+| Model | Adapter | LoRA scale | Steps | Guidance | Sampler |
+|---|---|---:|---:|---:|---|
+| SD3 Medium | Hyper-SD | 0.125 | 4 | 3.0 | Euler, shift 3 |
+| | PCM | 1 | 4 | 1.2 | Euler on PCM's four time points, shift 3 |
+| | Flash Diffusion | 0.125 | 4 | 0 | Re-noising after every step |
+| FLUX.1-dev | Hyper-SD | 0.125 | 8 | 3.5 | Euler |
+| | Turbo-Alpha | 1 | 8 | 3.5 | Euler |
+| | TDD | 0.125 | 8 | 2.0 | Euler, 256 prompt tokens |
+
+The top direction per layer holds 85% to 99% of the energy for five of the six adapters
+and 37% for Turbo-Alpha. SD3 Medium runs in float32 without its T5 text encoder, as Flash Diffusion's release does
+(base reference: 28 steps, guidance 7.0). FLUX.1-dev runs in bfloat16 with its transformer
+spread over two GPUs (base reference: 28 steps, guidance 3.5).
+
+![SD3 Medium, two captions. Rows: Hyper-SD, PCM, Flash Diffusion, each with no adapter, full adapter, rank 1, one constant per layer and step, one constant per layer. Last row: the base model at 28 steps](../results/study/s20_sd3.jpg)
+
+*SD3 Medium, two captions. Rows: Hyper-SD, PCM, Flash Diffusion. In each group of five: no
+adapter, full adapter, rank 1, one constant per layer and step, one constant per layer.
+Last row: the base model at 28 steps.*
+
+**SD3 Medium.** The base model at 28 steps scores 22.80 (CLIP 0.324, CMMD 0.52).
+
+| Adapter | Version | CLIP | PickScore | CMMD | PickScore minus full | Gain kept | Wins against full | LPIPS to the full adapter's image |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| Hyper-SD, 4 steps | no adapter | 0.309 | 20.62 | 1.49 | -1.88 [-2.12, -1.65] | | 0.04 | 0.67 |
+| | full | 0.322 | 22.50 | 0.49 | | | | |
+| | rank 1 | 0.324 | 22.45 | 0.48 | -0.05 [-0.13, +0.04] | 98% | 0.44 | 0.32 |
+| | constant per layer and step | 0.323 | 22.42 | 0.44 | -0.09 [-0.21, +0.02] | 95% | 0.47 | 0.35 |
+| | constant per layer | 0.322 | 22.31 | 0.46 | -0.20 [-0.30, -0.09] | 90% | 0.38 | 0.43 |
+| PCM, 4 steps | no adapter | 0.290 | 20.00 | 2.04 | -2.50 [-2.76, -2.25] | | 0.00 | 0.74 |
+| | full | 0.319 | 22.50 | 0.58 | | | | |
+| | rank 1 | 0.319 | 22.52 | 0.61 | +0.02 [-0.02, +0.07] | 101% | 0.46 | 0.07 |
+| | constant per layer and step | 0.319 | 22.56 | 0.61 | +0.06 [+0.01, +0.12] | 103% | 0.61 | 0.09 |
+| | constant per layer | 0.319 | 22.57 | 0.46 | +0.07 [-0.01, +0.16] | 103% | 0.57 | 0.38 |
+| Flash Diffusion, 4 steps | no adapter | 0.234 | 18.56 | 3.03 | -4.12 [-4.41, -3.84] | | 0.00 | 0.83 |
+| | full | 0.322 | 22.68 | 0.62 | | | | |
+| | rank 1 | 0.322 | 22.64 | 0.63 | -0.03 [-0.08, +0.01] | 99% | 0.39 | 0.06 |
+| | constant per layer and step | 0.323 | 22.64 | 0.54 | -0.03 [-0.09, +0.02] | 99% | 0.45 | 0.10 |
+| | constant per layer | 0.324 | 22.58 | 0.35 | -0.10 [-0.22, +0.01] | 98% | 0.39 | 0.32 |
+
+- **Both reduced forms work on SD3 Medium.** The adapters add 1.9 to 4.1 PickScore points
+  over the base model with the same settings. Rank 1 keeps 98% to 101% of that and no
+  interval excludes zero. One constant per layer keeps 90% to 103%.
+- **Hyper-SD is the one measurable loss with a single constant:** 0.20 points [0.09, 0.30].
+  With one constant per step it is 0.09, and the interval includes zero.
+- **Flash Diffusion is not an exception here.** With one constant per layer it keeps 98%
+  of its gain, against 80% on SD 1.5.
+- **For PCM and Flash Diffusion, rank 1 gives nearly the full adapter's image** (LPIPS 0.07
+  and 0.06). The constant per layer gives a different image of the same quality (0.32 to
+  0.43), as on SD 1.5.
+- **CMMD does not get worse:** the constant per layer gives 0.35 to 0.46, the full
+  adapters 0.49 to 0.62.
+
+![FLUX.1-dev, two captions. Rows: Hyper-SD, Turbo-Alpha, TDD, each with no adapter, full adapter, rank 1, one constant per layer and step, one constant per layer. Last row: the base model at 28 steps](../results/study/s20_flux.jpg)
+
+*FLUX.1-dev, same layout. Rows: Hyper-SD, Turbo-Alpha, TDD.*
+
+**FLUX.1-dev.** The base model at 28 steps scores 23.29 (CLIP 0.314, CMMD 0.73).
+
+| Adapter | Version | CLIP | PickScore | CMMD | PickScore minus full | Gain kept | Wins against full | LPIPS to the full adapter's image |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| Hyper-SD, 8 steps | no adapter | 0.319 | 22.95 | 0.56 | -0.45 [-0.60, -0.30] | | 0.26 | 0.53 |
+| | full | 0.314 | 23.40 | 0.75 | | | | |
+| | rank 1 | 0.315 | 23.35 | 0.74 | -0.05 [-0.08, -0.01] | 90% | 0.49 | 0.13 |
+| | constant per layer and step | 0.315 | 23.33 | 0.73 | -0.07 [-0.14, -0.01] | 84% | 0.38 | 0.22 |
+| | constant per layer | 0.316 | 23.23 | 0.73 | -0.17 [-0.25, -0.09] | 63% | 0.30 | 0.31 |
+| Turbo-Alpha, 8 steps | no adapter | 0.319 | 22.95 | 0.56 | -0.41 [-0.54, -0.28] | | 0.22 | 0.47 |
+| | full | 0.313 | 23.36 | 0.73 | | | | |
+| | rank 1 | 0.317 | 23.24 | 0.67 | -0.12 [-0.21, -0.03] | 71% | 0.40 | 0.34 |
+| | constant per layer and step | 0.317 | 23.27 | 0.65 | -0.09 [-0.19, +0.00] | 78% | 0.42 | 0.33 |
+| | constant per layer | 0.316 | 23.26 | 0.68 | -0.11 [-0.20, -0.01] | 74% | 0.39 | 0.34 |
+| TDD, 8 steps | no adapter | 0.319 | 22.92 | 0.56 | -0.08 [-0.22, +0.05] | | 0.44 | 0.52 |
+| | full | 0.313 | 23.00 | 0.71 | | | | |
+| | rank 1 | 0.314 | 22.97 | 0.69 | -0.03 [-0.10, +0.03] | | 0.52 | 0.11 |
+| | constant per layer and step | 0.314 | 22.91 | 0.65 | -0.09 [-0.18, +0.01] | | 0.34 | 0.20 |
+| | constant per layer | 0.314 | 22.96 | 0.65 | -0.04 [-0.14, +0.06] | | 0.51 | 0.29 |
+
+- **On FLUX.1-dev this test has little room.** At 8 steps the base model without an
+  adapter already scores 22.95, which is 0.34 below its own 28 steps. Hyper-SD and
+  Turbo-Alpha add 0.45 and 0.41 points. TDD adds 0.08 and the interval includes zero, so
+  its rows test nothing and no share is given for them.
+- **Rank 1 keeps most of the small gain for Hyper-SD (90%) and less for Turbo-Alpha
+  (71%).** Turbo-Alpha is the adapter whose top direction holds 37% of the energy, so a
+  loss was expected.
+- **One constant per layer keeps 63% (Hyper-SD) and 74% (Turbo-Alpha).** In points the
+  losses are 0.17 and 0.11, about the size of Hyper-SD's loss on SD3 Medium (0.20). Against
+  a gain of 0.4 points they are a large share.
+- **By CMMD the base model without an adapter is closest to the COCO photos** (0.56,
+  against 0.71 to 0.75 with an adapter and 0.73 at 28 steps). The image sheet shows why
+  the room is small: the 8-step images without an adapter are already sharp.
+- **So FLUX.1-dev neither confirms nor contradicts the SD3 result.** A test at fewer steps,
+  where the base model fails, would be needed.
+- **Limits of this section.** 100 captions, one seed, no FID. SD3 Medium without T5. The
+  two constants of section 15 were not tried on either model. Settings follow each
+  release; no setting was tuned.
+
+## 18. The direction in a distribution-matching and an adversarial loss
+
+Sections 12 and 13 took the gradient at the base weights for a plain teacher-matching loss
+and for LCM's consistency loss. DMD2, Flash Diffusion, Hyper-SD and PCM add two other kinds
+of term, and each needs a second network. Here each second network is put in the simplest
+state it has at the start of training. These definitions are our choices.
+
+- **Student.** The base model as a one-step denoiser: the latent of a COCO photo is noised
+  to one of the timesteps 999, 749, 499, 249 and the student predicts the clean latent. The
+  prediction is noised again to a random timestep before either loss sees it, as in DMD2.
+- **Distribution matching,** in DMD2's form. A "real" model (the base model with guidance
+  7.5) and a "fake" model of the student's outputs both predict the clean latent, and their
+  difference is the gradient on the student's output. Training starts the fake model as a
+  copy of the base model, and the gradient is taken there. The difference is then the base
+  model's own guidance term.
+- **Adversarial.** The discriminator is a small head on the bottleneck features of the
+  frozen base UNet, the design DMD2, SDXL-Lightning and Flash Diffusion share. A head is
+  trained to tell photo latents from the student's predictions on half of the images, and
+  the student's gradient is taken on the other half; then the halves swap. The head stops
+  at the pass where its loss on a fifth of its training images, kept aside, is lowest.
+
+400 COCO photos with their captions, used for no score. The top direction per layer of each
+gradient is compared as in section 12.
+
+| Gradient against | Distribution matching: output side | Input side | Layers going down the gradient | Adversarial: output side | Input side | Layers going down the gradient |
+|---|---:|---:|---:|---:|---:|---:|
+| The direction the five methods share | 0.33 | 0.59 | 96% | 0.30 | 0.59 | 93% |
+| LCM-LoRA | 0.33 | 0.61 | 93% | 0.31 | 0.61 | 92% |
+| TCD | 0.31 | 0.45 | 96% | 0.29 | 0.45 | 94% |
+| PCM (4-step, LCM-like) | 0.23, 0.24 | 0.34, 0.41 | 92%, 93% | 0.20, 0.26 | 0.34, 0.40 | 92%, 91% |
+| Flash Diffusion | 0.18 | 0.30 | 83% | 0.20 | 0.30 | 80% |
+| Hyper-SD 1, 2, 4, 8-step | 0.21, 0.21, 0.19, 0.17 | 0.31 to 0.37 | 79% to 84% | 0.18, 0.17, 0.15, 0.13 | 0.31 to 0.37 | 81% to 85% |
+| Fully fine-tuned: DMD2, LCM, 2-Rectified Flow | 0.14, 0.13, 0.09 | 0.33, 0.37, 0.12 | 68%, 69%, 56% | 0.17, 0.14, 0.08 | 0.33, 0.37, 0.12 | 75%, 72%, 49% |
+| Style adapters (3) | 0.03 to 0.05 | 0.09 to 0.19 | 44% to 66% | 0.03 to 0.04 | 0.10 to 0.20 | 38% to 44% |
+| Random directions | 0.03 | | | 0.03 | | |
+| The plain loss's gradient (section 12) | 0.61 | 0.86 | 97% | 0.50 | 0.88 | 93% |
+| The consistency loss's gradient (section 13) | 0.72 | 0.92 | 99% | 0.59 | 0.93 | 95% |
+| The other of these two gradients | 0.52 | 0.93 | 96% | 0.52 | 0.93 | 96% |
+| Its own two halves (even against odd images) | 0.57 | 0.89 | | 0.66 | 0.92 | |
+
+- **Both gradients agree with the shared direction at about 0.3** (0.33 and 0.30), against
+  0.03 for random directions and 0.03 to 0.05 for the style adapters. The plain loss gave
+  0.44 and the consistency loss 0.40. In 96% and 93% of the layers the shared direction
+  goes down these gradients.
+- **Four losses point much the same way.** The four gradients agree with each other at 0.50
+  to 0.72. The two halves of the images agree at 0.57 and 0.66 for these two losses, so
+  the agreement between losses is about as high as 400 images can show.
+- **A loss does not pick out the methods that use it.** Flash Diffusion is trained with
+  distribution-matching and adversarial terms, yet it agrees with these two gradients at
+  0.18 and 0.20. LCM-LoRA and TCD, which use neither term, agree at 0.29 to 0.33. Among the
+  fully fine-tuned models, DMD2, trained with both terms, is no closer (0.14 and 0.17) than
+  the LCM model (0.13 and 0.14). The order of the methods is the one sections 12 and 13
+  found: LCM-LoRA and TCD closest, Hyper-SD furthest.
+- **Where they agree.** With the shared direction the agreement is highest in the up
+  blocks (0.36 and 0.34) and lowest in the down blocks (0.21 and 0.19); by layer type it is
+  lowest in cross-attention (0.23 and 0.17).
+- **The discriminator is weak at low noise.** The two heads are right on 72% of the images
+  they were not trained on: 82% to 87% at timestep 999 and 52% to 54% at 249. The
+  adversarial gradient therefore comes mostly from the noisier timesteps.
+- **Limits.** All four gradients pass through the same network at the same weights, which
+  by itself gives them something in common; the comparison that carries the result is
+  with the adapters and the controls. The second networks are in their starting state, not
+  as they are later in training. The distribution-matching gradient at the start is the
+  guidance term, so it also restates section 4's link to guidance. 400 images, one base
+  model.
 
 ## What this means for the proposal
 
@@ -1113,14 +1724,28 @@ rate), with the gain over the same model at 4 DDIM steps without an adapter.
 New at this stage, and not in any earlier version: the constant-per-layer result and the
 guidance comparison. The third version of the proposal was built around them.
 
-| Hypothesis in the one-page proposal and the fourth version | Status after sections 5 to 16 |
+| Hypothesis in the one-page proposal and the fourth version | Status after sections 5 to 16 (24 November) |
 |---|---|
 | H1: one direction per layer | Held for the LoRAs on four base models; not for fully fine-tuned few-step models. Rank 1 also holds when the adapter is used on two fine-tunes of SD 1.5 (section 16) |
 | H2: independent methods agree | Held on four base models and against full fine-tunes. In function, an adapter built from the other four methods matches the host's own on three of five methods and keeps about 70% of the gain on two; the same on two fine-tunes (about 80% on those two). Within one method, Hyper-SD's 2, 4 and 8-step adapters are one direction at different strengths (section 14) |
 | H3: a fixed vector per layer | Held for four of five methods on SD 1.5 (500 captions) and four of four on SDXL (100 captions). The exception is explained: with a second constant for the start token in the 32 layers that read the prompt, Flash Diffusion keeps 90% of its gain instead of 79% and the other four 100% to 103% (section 15, 100 captions). Constants fitted on the base model also work on two fine-tunes (section 16) |
 | H4: train only the strength | Pilot positive. 1,112 strengths reach 21.08, level with a free vector of 1.26 million numbers (20.97 to 21.03) and 1.4 above a random direction. The direction can be read from a loss gradient at the base weights instead of from adapters (20.95). Strengths trained on the base model keep 77% to 91% of their gain on two fine-tunes |
 
+After the larger runs of 29 and 30 November. "Holds" for H1 and H3 at 5,000 captions is
+read against the thresholds proposed before the run (at least 90% of the PickScore gain
+kept, FID at most 2 points higher), which the advisor has still to confirm.
+
+| Hypothesis | Status after the larger runs |
+|---|---|
+| H1: one direction per layer | In function at 5,000 captions and three seeds: rank 1 keeps 95% to 101% of the gain on all five SD 1.5 methods. FID is unchanged on four and 2.0 points higher on Hyper-SD, which is on the limit. It also holds on SDXL at 500 captions (within 0.14 points), on SD3 Medium (98% to 101%), on four SD 1.5 fine-tunes (91% to 103%) and at 2 and 8 steps. On FLUX.1-dev the test has too little room: 90% and 71% of a 0.4-point gain |
+| H2: independent methods agree | In function at 1,000 captions: the adapter built from the other four methods keeps 103%, 105% and 93% of the gain on LCM-LoRA, TCD and Flash Diffusion, and 78% and 71% on PCM and Hyper-SD. The same split at 2 and 8 steps and on four fine-tunes. So it holds fully on three of five hosts and to about three quarters on two |
+| H3: a fixed vector per layer | One constant per layer holds on four of five SD 1.5 methods at 5,000 captions (96% to 101%, FID equal or lower) and fails on Flash Diffusion (80%). With the second constant: 102% to 105% on four and 89% on Flash Diffusion, just under the threshold, on fresh captions too. It holds on SDXL (within 0.11 points), on SD3 Medium (90% to 103%), and with the base model's constants on three of four SD 1.5 fine-tunes and two SDXL fine-tunes. The anime fine-tune needs the second constant |
+| H4: train only the strength | Positive, with a limit. At 2,000 captions and three seeds the strengths reach 21.02, against 19.92 on a random direction and 20.91 on the loss-gradient direction. More training does not help them (20.99 at a tenth of the captions), and the gap to the public adapters stays at 0.2 to 0.8 points. A free vector is now 0.08 higher, so the direction saves trained numbers and does not add quality. One strength per block is too few |
+| The direction and the losses (section 18) | The gradients of four few-step losses at the base weights agree with each other at 0.50 to 0.72 and with the shared direction at 0.30 to 0.44. The direction is not tied to one kind of loss |
+
 ## Reproduce
+
+Sections 1 to 16 at their first sizes, on the laptop:
 
 ```bash
 .venv/bin/python scripts/study/s1_weights.py         # sections 1 and 2; no image generation
@@ -1159,7 +1784,36 @@ guidance comparison. The third version of the proposal was built around them.
 .venv/bin/python scripts/study/s7_score.py --no-fid --ft_ds8    # scores section 16; --ft_rv51 likewise
 .venv/bin/python scripts/study/s18_finetunes.py distance ds8    # how far the fine-tune is from the base; rv51 likewise
 .venv/bin/python scripts/study/s18_finetunes.py table           # section 16 table
-.venv/bin/python scripts/study/fig_sheets.py                    # image sheets of sections 14 to 16
+.venv/bin/python scripts/study/fig_sheets.py                    # image sheets of sections 14 to 17
+```
+
+The larger runs of 29 and 30 November, on a machine with two CUDA GPUs. With `--share`
+(or `WSP_SHARE=1` for the scripts other than `s7_quality.py`) several copies of one
+command divide the work between them; three copies per 24 GB card for SD 1.5, two for
+SDXL. [`research_ideas/gpu-plan.md`](../research_ideas/gpu-plan.md) has the order, the
+settings and the measured times.
+
+```bash
+python scripts/study/s7_quality.py 5000 50 --seed 0 --share      # section 7 at scale; seeds 1 and 2 with --skip '*_const_step'
+python scripts/study/s7_score.py --seed 0                        # one table per seed, with FID and KID
+python scripts/study/s7_seeds.py                                 # mean over the seeds, and the fresh-caption table
+S10_TRAIN=2000 S10_EPOCHS=4 S10_EVAL=500 S10_DECAY=cosine S10_SEED=0 \
+  python scripts/study/s10_train_shift.py strength_lr            # section 8, longer runs; likewise random_lr gradient_lr strength_block bias_adam bias_row, seeds 0 to 2
+python scripts/study/s7_score.py --no-fid --long                 # scores them
+python scripts/study/s11_sdxl.py 500 25                          # section 9 at 500 captions
+python scripts/study/s11_sdxl.py 200 25 jug9                     # an SDXL fine-tune; anim31 likewise
+python scripts/study/s7_score.py --no-fid --sdxl                 # --sdxlft_jug9 and --sdxlft_anim31 for the fine-tunes
+python scripts/study/s13_transfer.py 1000 50                     # section 11 at 1,000 captions; score with --transfer
+python scripts/study/s19_steps_transfer.py 0                     # section 14: choose the factors at 2 and 8 steps
+python scripts/study/s19_steps_transfer.py 500 50                # its images
+python scripts/study/s7_score.py --no-fid --steptransfer
+python scripts/study/s19_steps_transfer.py table
+python scripts/study/s18_finetunes.py base 500 50                # section 16 at 500 captions; ds8 rv51 epic oj4 cf25 likewise
+python scripts/study/s7_score.py --no-fid --ft_base              # likewise per model, then s18_finetunes.py table
+python scripts/study/s20_transformers.py sd3 0                   # section 17: fit the constants; needs access to the gated model
+python scripts/study/s20_transformers.py sd3 100 50              # its images; flux likewise, on two GPUs
+python scripts/study/s7_score.py --no-fid --sd3                  # --flux likewise
+python scripts/study/s21_other_losses.py 400                     # section 18; needs the COCO photos
 ```
 
 The first run downloads about 2 GB of adapters from Hugging Face. Install with
@@ -1169,4 +1823,7 @@ total. From the run logs, section 9 takes about 2.6 hours, section 10 about 0.8,
 11 about 1.3 including the search on the development prompts, section 8 about 16 minutes per
 variant (more with the learning-rate search) and section 12's gradient 11 minutes. Section
 14 takes about 1.5 hours, section 15 about 1.3 and section 16 about 1.4 per fine-tune.
-Outputs are in `results/study/`.
+On the two RTX 4090 cards the larger runs took 41 hours: 16.6 hours for the images of
+section 7 at scale and 5 to 7 hours to score each seed beside them, 10.5 hours for the 22
+training runs, 9 hours for sections 9, 11, 14 and 16, 3.6 hours for section 17 and 7
+minutes for section 18's adversarial part. Outputs are in `results/study/`.
