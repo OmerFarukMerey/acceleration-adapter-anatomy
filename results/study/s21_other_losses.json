@@ -1,0 +1,2546 @@
+{
+ "images": 400,
+ "student_timesteps": [
+  999,
+  749,
+  499,
+  249
+ ],
+ "guidance_of_the_real_model": 7.5,
+ "renoise_range": [
+  20,
+  980
+ ],
+ "losses": {
+  "distribution_matching": {
+   "loss_at_base": 0.40655575082986617,
+   "gradient_top1_energy_share_median": 0.6239197230754916,
+   "pairs": {
+    "shared": {
+     "layers": 278,
+     "out_cos_weighted": 0.3273575176033881,
+     "out_cos_median": 0.29730360209941864,
+     "in_cos_weighted": 0.5930125384318293,
+     "same_sign_share": 0.960431654676259,
+     "delta_cos_global": 0.1761678032473305,
+     "random_out_cos": 0.026395696460703735,
+     "mismatched_out_cos_weighted": 0.02618066398321717,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.20653758444499143,
+       "in_cos_weighted": 0.6314749229561214,
+       "delta_cos_global": 0.1125845246084671
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.3394929724154256,
+       "in_cos_weighted": 0.7289289167880042,
+       "delta_cos_global": 0.21129050164649835
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.3615920796586348,
+       "in_cos_weighted": 0.5718765645050533,
+       "delta_cos_global": 0.1920795813646989
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.36454729015117615,
+       "in_cos_weighted": 0.6537754282993682,
+       "delta_cos_global": 0.20670022170347938
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.37139214604910364,
+       "in_cos_weighted": 0.5759213751718342,
+       "delta_cos_global": 0.1749260134042612
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.22802290955276439,
+       "in_cos_weighted": 0.4283237277252124,
+       "delta_cos_global": 0.08858929467882133
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.2905000043785483,
+       "in_cos_weighted": 0.5516040803720759,
+       "delta_cos_global": 0.13931333451984132
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.36140140214824423,
+       "in_cos_weighted": 0.6600372701343815,
+       "delta_cos_global": 0.21728611949123347
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.3361589321989149,
+       "in_cos_weighted": 0.6605578004973145,
+       "delta_cos_global": 0.2255542691647275
+      }
+     }
+    },
+    "lcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.3254219524264502,
+     "out_cos_median": 0.30547140538692474,
+     "in_cos_weighted": 0.6109683830191306,
+     "same_sign_share": 0.9316546762589928,
+     "delta_cos_global": 0.17257734815376477,
+     "random_out_cos": 0.02673292735527465,
+     "mismatched_out_cos_weighted": 0.025840345267298604,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.189449298723146,
+       "in_cos_weighted": 0.572022327334441,
+       "delta_cos_global": 0.08835019012965643
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.3076609446173935,
+       "in_cos_weighted": 0.6528707396426088,
+       "delta_cos_global": 0.17138755385487756
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.3680669424285455,
+       "in_cos_weighted": 0.6198033154604685,
+       "delta_cos_global": 0.19828771282452698
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.37878285284844915,
+       "in_cos_weighted": 0.6346239749467022,
+       "delta_cos_global": 0.20206055509656518
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.3702196192530765,
+       "in_cos_weighted": 0.458184254163158,
+       "delta_cos_global": 0.14213374101889212
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.28334075079370935,
+       "in_cos_weighted": 0.5090169335881913,
+       "delta_cos_global": 0.12938946785844554
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.333426139142376,
+       "in_cos_weighted": 0.5785896215167887,
+       "delta_cos_global": 0.1615492896814254
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.30059180327625756,
+       "in_cos_weighted": 0.7267164423913238,
+       "delta_cos_global": 0.19640526042076448
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.3382570250949896,
+       "in_cos_weighted": 0.5810332310734688,
+       "delta_cos_global": 0.19210847235801679
+      }
+     }
+    },
+    "tcd": {
+     "layers": 278,
+     "out_cos_weighted": 0.31453595413657454,
+     "out_cos_median": 0.2925633043050766,
+     "in_cos_weighted": 0.4537424004746337,
+     "same_sign_share": 0.9568345323741008,
+     "delta_cos_global": 0.13490744811463218,
+     "random_out_cos": 0.026221463973414173,
+     "mismatched_out_cos_weighted": 0.02749832559376224,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.22965104611977902,
+       "in_cos_weighted": 0.5254913347934275,
+       "delta_cos_global": 0.10323248280241151
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.3613145703250844,
+       "in_cos_weighted": 0.6719628150234414,
+       "delta_cos_global": 0.20902462870662458
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.33148196159168913,
+       "in_cos_weighted": 0.4227564851266785,
+       "delta_cos_global": 0.1375681197799393
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.35731601326444357,
+       "in_cos_weighted": 0.5033082381629266,
+       "delta_cos_global": 0.1535173150964815
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.3519092319998661,
+       "in_cos_weighted": 0.4222843316604672,
+       "delta_cos_global": 0.13671455761381107
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.19609579744047648,
+       "in_cos_weighted": 0.26272337947388436,
+       "delta_cos_global": 0.04922239884334383
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.30205659440191823,
+       "in_cos_weighted": 0.42569182111860066,
+       "delta_cos_global": 0.11540270645118382
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.36805362133596586,
+       "in_cos_weighted": 0.5851628281676159,
+       "delta_cos_global": 0.19364985252515432
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.3104424365973331,
+       "in_cos_weighted": 0.37769488705417414,
+       "delta_cos_global": 0.11409063710425447
+      }
+     }
+    },
+    "pcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.23115130383025626,
+     "out_cos_median": 0.22221122682094574,
+     "in_cos_weighted": 0.3433827724383492,
+     "same_sign_share": 0.9244604316546763,
+     "delta_cos_global": 0.08343215489311427,
+     "random_out_cos": 0.02721370585395656,
+     "mismatched_out_cos_weighted": 0.029553862145526435,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.1657570657330468,
+       "in_cos_weighted": 0.4922713091969181,
+       "delta_cos_global": 0.07510974966111374
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.31042765263957495,
+       "in_cos_weighted": 0.7222731393979283,
+       "delta_cos_global": 0.1914944487397383
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.23912791360235336,
+       "in_cos_weighted": 0.29684665938338795,
+       "delta_cos_global": 0.07947756220879415
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.2897634929030337,
+       "in_cos_weighted": 0.38861839145080546,
+       "delta_cos_global": 0.10320096259669236
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.3050784842867641,
+       "in_cos_weighted": 0.3143634244969765,
+       "delta_cos_global": 0.09036132602665756
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.1483230769232799,
+       "in_cos_weighted": 0.2576629583945616,
+       "delta_cos_global": 0.03904526122351024
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.19567759929612097,
+       "in_cos_weighted": 0.3004436368867019,
+       "delta_cos_global": 0.06366176628986128
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.28934040853636905,
+       "in_cos_weighted": 0.49441157174252337,
+       "delta_cos_global": 0.13276033492749303
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.16402649468009606,
+       "in_cos_weighted": 0.12363854396679877,
+       "delta_cos_global": 0.03830702186521828
+      }
+     }
+    },
+    "pcm_lcmlike": {
+     "layers": 278,
+     "out_cos_weighted": 0.24492299680524215,
+     "out_cos_median": 0.21841390430927277,
+     "in_cos_weighted": 0.40816745487293277,
+     "same_sign_share": 0.9316546762589928,
+     "delta_cos_global": 0.09667140043929755,
+     "random_out_cos": 0.026543258809326203,
+     "mismatched_out_cos_weighted": 0.02570727730003679,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.1845661475020223,
+       "in_cos_weighted": 0.593110375439286,
+       "delta_cos_global": 0.09165831924863396
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.31510599950995055,
+       "in_cos_weighted": 0.7034736549120386,
+       "delta_cos_global": 0.19055270675993324
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.2527786466831892,
+       "in_cos_weighted": 0.3579339949052052,
+       "delta_cos_global": 0.09281005136952715
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.2339760046246298,
+       "in_cos_weighted": 0.4501686922213022,
+       "delta_cos_global": 0.0904496521738851
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.2562429170063033,
+       "in_cos_weighted": 0.3869686403840759,
+       "delta_cos_global": 0.09437532943364713
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.14167429284102478,
+       "in_cos_weighted": 0.24292616268113182,
+       "delta_cos_global": 0.032439804033785304
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.22673752088142268,
+       "in_cos_weighted": 0.38197696367439404,
+       "delta_cos_global": 0.08103006159501774
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.3095843972831832,
+       "in_cos_weighted": 0.528925104132624,
+       "delta_cos_global": 0.14888652785455225
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.2861007838969919,
+       "in_cos_weighted": 0.3074413816182675,
+       "delta_cos_global": 0.08167105793423578
+      }
+     }
+    },
+    "hyper1": {
+     "layers": 278,
+     "out_cos_weighted": 0.20965726328719173,
+     "out_cos_median": 0.17738200724124908,
+     "in_cos_weighted": 0.36927105465869653,
+     "same_sign_share": 0.8381294964028777,
+     "delta_cos_global": 0.07669073055056498,
+     "random_out_cos": 0.024996686971840903,
+     "mismatched_out_cos_weighted": 0.02374813261291883,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.12761926015838967,
+       "in_cos_weighted": 0.33254086157754253,
+       "delta_cos_global": 0.03650762409444837
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.18442353986548346,
+       "in_cos_weighted": 0.442015306534527,
+       "delta_cos_global": 0.08735746790251378
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.2318939150806705,
+       "in_cos_weighted": 0.37368517745868884,
+       "delta_cos_global": 0.08606412242496807
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.2604984923261202,
+       "in_cos_weighted": 0.3369928651268635,
+       "delta_cos_global": 0.07905948957401407
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.1976606175496174,
+       "in_cos_weighted": 0.2713137633966055,
+       "delta_cos_global": 0.054385616394062045
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.14754105237769544,
+       "in_cos_weighted": 0.33766094853235606,
+       "delta_cos_global": 0.037104019458873434
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.1735411916838472,
+       "in_cos_weighted": 0.3438993743558898,
+       "delta_cos_global": 0.05575435875441189
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.28535984043357676,
+       "in_cos_weighted": 0.47227241852690427,
+       "delta_cos_global": 0.1328866052867001
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.22340295270550947,
+       "in_cos_weighted": 0.34243254582477134,
+       "delta_cos_global": 0.10281573244438626
+      }
+     }
+    },
+    "hyper2": {
+     "layers": 278,
+     "out_cos_weighted": 0.20694045923964133,
+     "out_cos_median": 0.17704271525144577,
+     "in_cos_weighted": 0.36137866070338126,
+     "same_sign_share": 0.8093525179856115,
+     "delta_cos_global": 0.07547397342499529,
+     "random_out_cos": 0.025027768049025054,
+     "mismatched_out_cos_weighted": 0.024813509320021326,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.12266088107548395,
+       "in_cos_weighted": 0.317043736737764,
+       "delta_cos_global": 0.03174137859691991
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.16170676626775,
+       "in_cos_weighted": 0.42631166068115933,
+       "delta_cos_global": 0.07691044642068826
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.23595807803616192,
+       "in_cos_weighted": 0.3699619743380108,
+       "delta_cos_global": 0.08865558312093731
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.2524100136528599,
+       "in_cos_weighted": 0.31844543528651537,
+       "delta_cos_global": 0.07659535594055265
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.22706891807185453,
+       "in_cos_weighted": 0.2426563332144353,
+       "delta_cos_global": 0.05548157998133276
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.147999889603195,
+       "in_cos_weighted": 0.3419566981275647,
+       "delta_cos_global": 0.03701598149208687
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.17541793540882258,
+       "in_cos_weighted": 0.3265008725535879,
+       "delta_cos_global": 0.05670293696026556
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.27398492979378714,
+       "in_cos_weighted": 0.47307107036078877,
+       "delta_cos_global": 0.13151984830617178
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.18861442919741453,
+       "in_cos_weighted": 0.3538676676098818,
+       "delta_cos_global": 0.10054726414608275
+      }
+     }
+    },
+    "hyper4": {
+     "layers": 278,
+     "out_cos_weighted": 0.1893007011520647,
+     "out_cos_median": 0.1640293225646019,
+     "in_cos_weighted": 0.3363232086569926,
+     "same_sign_share": 0.8057553956834532,
+     "delta_cos_global": 0.06243341197300197,
+     "random_out_cos": 0.025117821665605257,
+     "mismatched_out_cos_weighted": 0.02488975363318087,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.11592796804916584,
+       "in_cos_weighted": 0.2954892472935036,
+       "delta_cos_global": 0.026024950749496192
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.1401366826931907,
+       "in_cos_weighted": 0.40148708121921434,
+       "delta_cos_global": 0.06135431483846531
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.21631372191794238,
+       "in_cos_weighted": 0.34423965616505836,
+       "delta_cos_global": 0.07404408175470288
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.241190928309385,
+       "in_cos_weighted": 0.29069029516332134,
+       "delta_cos_global": 0.07036784882249182
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.22020849132841344,
+       "in_cos_weighted": 0.22366676486990067,
+       "delta_cos_global": 0.048212040171183565
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.14685128097809896,
+       "in_cos_weighted": 0.34387097831663027,
+       "delta_cos_global": 0.037123839350444617
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.15229856877802644,
+       "in_cos_weighted": 0.3116647598600808,
+       "delta_cos_global": 0.04469835230616211
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.24954194502714527,
+       "in_cos_weighted": 0.4167477945766565,
+       "delta_cos_global": 0.10659466168829108
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.16427286633405364,
+       "in_cos_weighted": 0.35131943638202767,
+       "delta_cos_global": 0.08977703517825475
+      }
+     }
+    },
+    "hyper8": {
+     "layers": 278,
+     "out_cos_weighted": 0.17470673474153395,
+     "out_cos_median": 0.15833979099988937,
+     "in_cos_weighted": 0.31418940602898665,
+     "same_sign_share": 0.7949640287769785,
+     "delta_cos_global": 0.051387826136881073,
+     "random_out_cos": 0.025006657732516414,
+     "mismatched_out_cos_weighted": 0.024583653520031355,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.10773164840378253,
+       "in_cos_weighted": 0.27856998924029563,
+       "delta_cos_global": 0.02101861595874128
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.11620738012226817,
+       "in_cos_weighted": 0.38217317936831025,
+       "delta_cos_global": 0.04628155340900585
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.20147718810523124,
+       "in_cos_weighted": 0.32049824965075013,
+       "delta_cos_global": 0.06181286816815148
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.2415693188287204,
+       "in_cos_weighted": 0.26747226287021675,
+       "delta_cos_global": 0.06734968387345247
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.2099617969002487,
+       "in_cos_weighted": 0.2144589078474681,
+       "delta_cos_global": 0.04480261283008312
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.14604327298024827,
+       "in_cos_weighted": 0.347484109061883,
+       "delta_cos_global": 0.038483614545558945
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.129440725197204,
+       "in_cos_weighted": 0.2967810940272799,
+       "delta_cos_global": 0.031060105663054022
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.23114648707362448,
+       "in_cos_weighted": 0.35769407925028396,
+       "delta_cos_global": 0.08427043810196054
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.14226844733173352,
+       "in_cos_weighted": 0.3552858740699721,
+       "delta_cos_global": 0.0823690537085022
+      }
+     }
+    },
+    "flash": {
+     "layers": 128,
+     "out_cos_weighted": 0.1840104318042317,
+     "out_cos_median": 0.17688383907079697,
+     "in_cos_weighted": 0.2990085333843897,
+     "same_sign_share": 0.828125,
+     "delta_cos_global": 0.048177491428821814,
+     "random_out_cos": 0.03242685808030166,
+     "mismatched_out_cos_weighted": 0.03105110331362235,
+     "by_block": {
+      "down_blocks": {
+       "layers": 48,
+       "out_cos_weighted": 0.17059807387157816,
+       "in_cos_weighted": 0.2676496435689756,
+       "delta_cos_global": 0.03852264042281205
+      },
+      "mid_block": {
+       "layers": 8,
+       "out_cos_weighted": 0.24598171149929227,
+       "in_cos_weighted": 0.40435004921247414,
+       "delta_cos_global": 0.0692857784028624
+      },
+      "up_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.18327624302252415,
+       "in_cos_weighted": 0.2994761776465188,
+       "delta_cos_global": 0.04894687183445266
+      }
+     },
+     "by_kind": {
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.2577323019420181,
+       "in_cos_weighted": 0.3755459331705862,
+       "delta_cos_global": 0.08149149228444677
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.13648234341814827,
+       "in_cos_weighted": 0.24966528835980575,
+       "delta_cos_global": 0.026700136415975358
+      }
+     }
+    },
+    "style_monet_a": {
+     "layers": 192,
+     "out_cos_weighted": 0.04983997244490962,
+     "out_cos_median": 0.0555148683488369,
+     "in_cos_weighted": 0.19366705768073592,
+     "same_sign_share": 0.6614583333333334,
+     "delta_cos_global": 0.005309185631356535,
+     "random_out_cos": 0.020234941090018964,
+     "mismatched_out_cos_weighted": 0.01962945611584646,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.06328410576731025,
+       "in_cos_weighted": 0.19063112434074678,
+       "delta_cos_global": 0.008727074680056391
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.03797203497594432,
+       "in_cos_weighted": 0.3117352612693673,
+       "delta_cos_global": 0.005529879990542053
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.04524091207788673,
+       "in_cos_weighted": 0.17406896531105082,
+       "delta_cos_global": 0.0035608931613507755
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.0622149579504928,
+       "in_cos_weighted": 0.14602389706936542,
+       "delta_cos_global": 0.004489592079325113
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.07314836311748454,
+       "in_cos_weighted": 0.09607537944447783,
+       "delta_cos_global": 0.003988120013864227
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.07554885092868525,
+       "in_cos_weighted": 0.19305296473891598,
+       "delta_cos_global": 0.0077694352304892534
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.02839503232928133,
+       "in_cos_weighted": 0.24013217849296953,
+       "delta_cos_global": 0.00499458100791274
+      }
+     }
+    },
+    "style_monet_b": {
+     "layers": 192,
+     "out_cos_weighted": 0.03446231976783935,
+     "out_cos_median": 0.03144686482846737,
+     "in_cos_weighted": 0.0880705561969769,
+     "same_sign_share": 0.4375,
+     "delta_cos_global": -0.000942393874758925,
+     "random_out_cos": 0.022838702123992777,
+     "mismatched_out_cos_weighted": 0.02358518396636964,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.02983244467051105,
+       "in_cos_weighted": 0.11269511499314043,
+       "delta_cos_global": 0.0006172277473074906
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.019631359753868014,
+       "in_cos_weighted": 0.0898277131819826,
+       "delta_cos_global": 0.0012447542416672433
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.03889318455448325,
+       "in_cos_weighted": 0.07622896123242423,
+       "delta_cos_global": -0.002007971770147727
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.04968728674898221,
+       "in_cos_weighted": 0.08873028441702391,
+       "delta_cos_global": -0.002364066026536905
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.03810499751058304,
+       "in_cos_weighted": 0.08920366657694784,
+       "delta_cos_global": 8.190742800455221e-05
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.030204084172532134,
+       "in_cos_weighted": 0.06223634432985639,
+       "delta_cos_global": -0.0005573903139074595
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.03042481362078749,
+       "in_cos_weighted": 0.10116814122967219,
+       "delta_cos_global": -0.0014597202048383692
+      }
+     }
+    },
+    "style_pixel": {
+     "layers": 192,
+     "out_cos_weighted": 0.042778630375645624,
+     "out_cos_median": 0.042426055297255516,
+     "in_cos_weighted": 0.14613714584298174,
+     "same_sign_share": 0.4895833333333333,
+     "delta_cos_global": 0.00037477754252843696,
+     "random_out_cos": 0.02283002406207467,
+     "mismatched_out_cos_weighted": 0.021847135211370113,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.04353926159893514,
+       "in_cos_weighted": 0.1330894967735878,
+       "delta_cos_global": 0.0007031965863635553
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.04288215463007733,
+       "in_cos_weighted": 0.2172445973962636,
+       "delta_cos_global": 0.0006684906072029924
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.04238684655628532,
+       "in_cos_weighted": 0.14211153440123,
+       "delta_cos_global": 0.00016890086906942722
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.054720976380203595,
+       "in_cos_weighted": 0.10208025745547142,
+       "delta_cos_global": -0.002007768104211395
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.06553020501901718,
+       "in_cos_weighted": 0.09390778344367204,
+       "delta_cos_global": 0.0001086725660204291
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.047180239132466426,
+       "in_cos_weighted": 0.17340203887847666,
+       "delta_cos_global": 0.0002224114698883064
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.0271520539555218,
+       "in_cos_weighted": 0.16615276611211532,
+       "delta_cos_global": 0.0011099989281105511
+      }
+     }
+    },
+    "dmd2_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.13936438579198418,
+     "out_cos_median": 0.11005811393260956,
+     "in_cos_weighted": 0.33496928368332934,
+     "same_sign_share": 0.6834532374100719,
+     "delta_cos_global": 0.03222572942570914,
+     "random_out_cos": 0.026136599043265835,
+     "mismatched_out_cos_weighted": 0.02697468716955075,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.11477175720085683,
+       "in_cos_weighted": 0.3888407825134137,
+       "delta_cos_global": 0.022450246640466975
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.13952151283265332,
+       "in_cos_weighted": 0.4284275174846043,
+       "delta_cos_global": 0.034749191130787546
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.15099146930162594,
+       "in_cos_weighted": 0.2968382597494717,
+       "delta_cos_global": 0.03651527259868748
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.09802431047842929,
+       "in_cos_weighted": 0.1865741598522665,
+       "delta_cos_global": 0.026675280559381224
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.15461517834526917,
+       "in_cos_weighted": 0.1685372552008537,
+       "delta_cos_global": 0.03572251162857822
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.09125228485838979,
+       "in_cos_weighted": 0.21820238253168422,
+       "delta_cos_global": 0.010821093110462053
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.1313709556784084,
+       "in_cos_weighted": 0.3414992840893427,
+       "delta_cos_global": 0.027112781749096742
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.1662108298971518,
+       "in_cos_weighted": 0.5030166959412435,
+       "delta_cos_global": 0.045157258442227254
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.11740579247468892,
+       "in_cos_weighted": 0.12881975288643246,
+       "delta_cos_global": 0.01343366409621162
+      }
+     }
+    },
+    "reflow2_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.09107132725156805,
+     "out_cos_median": 0.058049703016877174,
+     "in_cos_weighted": 0.12220421818469365,
+     "same_sign_share": 0.564748201438849,
+     "delta_cos_global": 0.0037955537548558095,
+     "random_out_cos": 0.028818782548330195,
+     "mismatched_out_cos_weighted": 0.031619048153836905,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.0814823584543054,
+       "in_cos_weighted": 0.19733154985473583,
+       "delta_cos_global": 0.0028657341975729116
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.13896725435614277,
+       "in_cos_weighted": 0.3638471700894321,
+       "delta_cos_global": 0.007210523941674642
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.09112194501754384,
+       "in_cos_weighted": 0.07359020118663528,
+       "delta_cos_global": 0.003896552344901114
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.07177002936780415,
+       "in_cos_weighted": 0.0750597663417388,
+       "delta_cos_global": 0.007483768821192479
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.08826722555507965,
+       "in_cos_weighted": 0.10000679509213839,
+       "delta_cos_global": 0.005455488820511403
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.08955254402896853,
+       "in_cos_weighted": 0.1642569662015869,
+       "delta_cos_global": 0.0023191520218279883
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.08072606872052339,
+       "in_cos_weighted": 0.14254555989952322,
+       "delta_cos_global": -6.994449466505302e-06
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.10913643847698602,
+       "in_cos_weighted": 0.12558996107270554,
+       "delta_cos_global": 0.005122760742729316
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.0585317222435994,
+       "in_cos_weighted": 0.029043666326529712,
+       "delta_cos_global": 0.005985281413269967
+      }
+     }
+    },
+    "lcm_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.12725542834955067,
+     "out_cos_median": 0.09957998618483543,
+     "in_cos_weighted": 0.36644531576766026,
+     "same_sign_share": 0.6870503597122302,
+     "delta_cos_global": 0.023845842225799548,
+     "random_out_cos": 0.025976368856305,
+     "mismatched_out_cos_weighted": 0.024790835707123343,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.0729172224204562,
+       "in_cos_weighted": 0.40475587737670776,
+       "delta_cos_global": 0.010343458943981263
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.08315530202356032,
+       "in_cos_weighted": 0.432651975939141,
+       "delta_cos_global": 0.009117903116363964
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.16186010224390301,
+       "in_cos_weighted": 0.3367572887870674,
+       "delta_cos_global": 0.033012615265694496
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.16060970693591278,
+       "in_cos_weighted": 0.4103252412527846,
+       "delta_cos_global": 0.03079762326295284
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.11653939605422597,
+       "in_cos_weighted": 0.2688285835415844,
+       "delta_cos_global": 0.026678518324086915
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.10472750090394957,
+       "in_cos_weighted": 0.24438987154505953,
+       "delta_cos_global": 0.008865174306200367
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.15362601145797453,
+       "in_cos_weighted": 0.37156807671567893,
+       "delta_cos_global": 0.0242933751355924
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.13446366205650354,
+       "in_cos_weighted": 0.5603781427995889,
+       "delta_cos_global": 0.033777850689090366
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.09400521383019333,
+       "in_cos_weighted": 0.00341015579200008,
+       "delta_cos_global": 0.004524815785103301
+      }
+     }
+    },
+    "plain_loss_gradient": {
+     "layers": 278,
+     "out_cos_weighted": 0.6111269787673064,
+     "out_cos_median": 0.637542337179184,
+     "in_cos_weighted": 0.8581183169337339,
+     "same_sign_share": 0.9712230215827338,
+     "delta_cos_global": 0.5331323268359299,
+     "random_out_cos": 0.030134135875692237,
+     "mismatched_out_cos_weighted": 0.029268075734772938,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.5535551018650837,
+       "in_cos_weighted": 0.8431091456246623,
+       "delta_cos_global": 0.4582820173031537
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.5845382696288864,
+       "in_cos_weighted": 0.9222506355680566,
+       "delta_cos_global": 0.43714346269473436
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.6507078361502203,
+       "in_cos_weighted": 0.8603921820692728,
+       "delta_cos_global": 0.5915454137190312
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.6098064387465871,
+       "in_cos_weighted": 0.8831314267719768,
+       "delta_cos_global": 0.5437899030415851
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5555682443961061,
+       "in_cos_weighted": 0.7259952640021017,
+       "delta_cos_global": 0.44265729785290925
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.63519622538637,
+       "in_cos_weighted": 0.9425569403821966,
+       "delta_cos_global": 0.5747776349651446
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.584936180288209,
+       "in_cos_weighted": 0.8083048628295847,
+       "delta_cos_global": 0.4997362904167118
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.6159096721428189,
+       "in_cos_weighted": 0.8837601259687156,
+       "delta_cos_global": 0.5307328705119974
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.7288359653697046,
+       "in_cos_weighted": 0.9583155346683817,
+       "delta_cos_global": 0.7152367865625721
+      }
+     }
+    },
+    "consistency_loss_gradient": {
+     "layers": 278,
+     "out_cos_weighted": 0.7171825792016713,
+     "out_cos_median": 0.7786782085895538,
+     "in_cos_weighted": 0.9212130624474278,
+     "same_sign_share": 0.9892086330935251,
+     "delta_cos_global": 0.6408815942462154,
+     "random_out_cos": 0.03013413587608624,
+     "mismatched_out_cos_weighted": 0.029950590872721908,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.593519462334411,
+       "in_cos_weighted": 0.9004844516379926,
+       "delta_cos_global": 0.4831595373931027
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.4964674080494357,
+       "in_cos_weighted": 0.9116680581352361,
+       "delta_cos_global": 0.3322357301823209
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.8207225033506285,
+       "in_cos_weighted": 0.9354608597453935,
+       "delta_cos_global": 0.7760108607499271
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.7521917080406979,
+       "in_cos_weighted": 0.9688357426579324,
+       "delta_cos_global": 0.6612877374393514
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.6496657044058235,
+       "in_cos_weighted": 0.7946335818986595,
+       "delta_cos_global": 0.5904587388273614
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.7317598583059788,
+       "in_cos_weighted": 0.9527688478973377,
+       "delta_cos_global": 0.6634272548819121
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.7585447374404821,
+       "in_cos_weighted": 0.9585668498777864,
+       "delta_cos_global": 0.6584721419406602
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.733565779411163,
+       "in_cos_weighted": 0.951026445614468,
+       "delta_cos_global": 0.6278389797211718
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.7124429477687173,
+       "in_cos_weighted": 0.987313652605416,
+       "delta_cos_global": 0.7046531257242388
+      }
+     }
+    },
+    "adversarial": {
+     "layers": 278,
+     "out_cos_weighted": 0.5209153564128943,
+     "out_cos_median": 0.5410919189453125,
+     "in_cos_weighted": 0.9270896116461494,
+     "same_sign_share": 0.960431654676259,
+     "delta_cos_global": 0.43896008276324006,
+     "random_out_cos": 0.030134135926324843,
+     "mismatched_out_cos_weighted": 0.028980037469568988,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.4766812686336965,
+       "in_cos_weighted": 0.933522585206636,
+       "delta_cos_global": 0.35503397370164247
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.42268792257951127,
+       "in_cos_weighted": 0.9179360367698228,
+       "delta_cos_global": 0.3154890156265474
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.560133826257681,
+       "in_cos_weighted": 0.9240395110698003,
+       "delta_cos_global": 0.5062494934307824
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.4877272570770147,
+       "in_cos_weighted": 0.963357949211449,
+       "delta_cos_global": 0.40515241375198524
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5269961112540632,
+       "in_cos_weighted": 0.8337638876621478,
+       "delta_cos_global": 0.44909339837146545
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5168942814471632,
+       "in_cos_weighted": 0.9469378644583395,
+       "delta_cos_global": 0.3900554663252244
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.5489991632066084,
+       "in_cos_weighted": 0.9566531706684763,
+       "delta_cos_global": 0.47306420284352385
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.5119641502491421,
+       "in_cos_weighted": 0.9454331641735509,
+       "delta_cos_global": 0.44209984914669076
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.5483878571336128,
+       "in_cos_weighted": 0.9917237108384228,
+       "delta_cos_global": 0.5421842522070761
+      }
+     }
+    }
+   },
+   "split_half": {
+    "even_vs_odd_images": {
+     "out_cos_weighted": 0.5744391974812032,
+     "out_cos_median": 0.5839578211307526,
+     "in_cos_weighted": 0.8920591960635378
+    },
+    "each_half_vs_shared": [
+     0.30735663881866526,
+     0.2922424795249949
+    ]
+   }
+  },
+  "adversarial": {
+   "loss_at_base": 2.658192557878792,
+   "gradient_top1_energy_share_median": 0.5958582338266665,
+   "pairs": {
+    "shared": {
+     "layers": 278,
+     "out_cos_weighted": 0.3017301833363167,
+     "out_cos_median": 0.2798243761062622,
+     "in_cos_weighted": 0.589645394075335,
+     "same_sign_share": 0.9316546762589928,
+     "delta_cos_global": 0.15615124082168916,
+     "random_out_cos": 0.026395696640243726,
+     "mismatched_out_cos_weighted": 0.027560020373323207,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.1892523618007021,
+       "in_cos_weighted": 0.6272093613894516,
+       "delta_cos_global": 0.09990309279566781
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.24264752711787096,
+       "in_cos_weighted": 0.7301270283934507,
+       "delta_cos_global": 0.14369672193308808
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.3387556987454353,
+       "in_cos_weighted": 0.5684362350716146,
+       "delta_cos_global": 0.17341523108245302
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.3305684859926912,
+       "in_cos_weighted": 0.6393564143169318,
+       "delta_cos_global": 0.1796991799078445
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.32691763916483363,
+       "in_cos_weighted": 0.5516780204189349,
+       "delta_cos_global": 0.14744743494388177
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.17365936449686598,
+       "in_cos_weighted": 0.4237574686608987,
+       "delta_cos_global": 0.06006898720970375
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.2829193584861214,
+       "in_cos_weighted": 0.5462182970924232,
+       "delta_cos_global": 0.12817622718176216
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.34356214426925097,
+       "in_cos_weighted": 0.6687201990322663,
+       "delta_cos_global": 0.19939448816224106
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.31498085274760534,
+       "in_cos_weighted": 0.6533940512155088,
+       "delta_cos_global": 0.20644862093143704
+      }
+     }
+    },
+    "lcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.31236652331697745,
+     "out_cos_median": 0.2751217633485794,
+     "in_cos_weighted": 0.6078433771635876,
+     "same_sign_share": 0.9172661870503597,
+     "delta_cos_global": 0.15897695316361524,
+     "random_out_cos": 0.026732927522043596,
+     "mismatched_out_cos_weighted": 0.02764139523265489,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.17345573814818158,
+       "in_cos_weighted": 0.5617796264887986,
+       "delta_cos_global": 0.07450252793906086
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.21173996350698776,
+       "in_cos_weighted": 0.6477240390845547,
+       "delta_cos_global": 0.1109354995414194
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.36186543019745493,
+       "in_cos_weighted": 0.6189891650234858,
+       "delta_cos_global": 0.1881323119638407
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.3733128261048303,
+       "in_cos_weighted": 0.6198611383484973,
+       "delta_cos_global": 0.19024663483598783
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.3323383506855351,
+       "in_cos_weighted": 0.4420141989680883,
+       "delta_cos_global": 0.12451626130052577
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.20331158306214236,
+       "in_cos_weighted": 0.5055432243449027,
+       "delta_cos_global": 0.07977965168154041
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.3394279041488596,
+       "in_cos_weighted": 0.5733440438875169,
+       "delta_cos_global": 0.1558701684417634
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.31120343327262434,
+       "in_cos_weighted": 0.7343247313353937,
+       "delta_cos_global": 0.19400740107563294
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.30687077477921215,
+       "in_cos_weighted": 0.5741820754841749,
+       "delta_cos_global": 0.16875571124244707
+      }
+     }
+    },
+    "tcd": {
+     "layers": 278,
+     "out_cos_weighted": 0.2902330771810879,
+     "out_cos_median": 0.258344829082489,
+     "in_cos_weighted": 0.4493819330484145,
+     "same_sign_share": 0.935251798561151,
+     "delta_cos_global": 0.1176882632569115,
+     "random_out_cos": 0.026221464067975295,
+     "mismatched_out_cos_weighted": 0.02783931718778106,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.1987531158170956,
+       "in_cos_weighted": 0.5288620756345557,
+       "delta_cos_global": 0.08743066975822433
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.2768694842729921,
+       "in_cos_weighted": 0.6722188721118019,
+       "delta_cos_global": 0.15180431085685855
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.31261838318876556,
+       "in_cos_weighted": 0.4162787610450109,
+       "delta_cos_global": 0.1226012680933501
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.32087998844589116,
+       "in_cos_weighted": 0.48990303323946693,
+       "delta_cos_global": 0.12942085101130452
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.2964837697983886,
+       "in_cos_weighted": 0.4022741637625239,
+       "delta_cos_global": 0.10842331623305936
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.141178679224312,
+       "in_cos_weighted": 0.25510451238232157,
+       "delta_cos_global": 0.02909389002576342
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.31249133265842377,
+       "in_cos_weighted": 0.4220584584485476,
+       "delta_cos_global": 0.1116595915434428
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.3468514623694233,
+       "in_cos_weighted": 0.5888874193498836,
+       "delta_cos_global": 0.17233501329552595
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.2905472324437722,
+       "in_cos_weighted": 0.37419460686766387,
+       "delta_cos_global": 0.10455666492746117
+      }
+     }
+    },
+    "pcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.20273405893902613,
+     "out_cos_median": 0.20460844784975052,
+     "in_cos_weighted": 0.33874737324657744,
+     "same_sign_share": 0.9172661870503597,
+     "delta_cos_global": 0.06939369695085819,
+     "random_out_cos": 0.02721370594321637,
+     "mismatched_out_cos_weighted": 0.02546219433378064,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.17799773914919223,
+       "in_cos_weighted": 0.48322618846262905,
+       "delta_cos_global": 0.07602063502964339
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.22946875817303797,
+       "in_cos_weighted": 0.716464993667811,
+       "delta_cos_global": 0.13276764658758536
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.20591632368504056,
+       "in_cos_weighted": 0.2930798051874321,
+       "delta_cos_global": 0.06496317252447792
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.24369005911973907,
+       "in_cos_weighted": 0.38400549515832466,
+       "delta_cos_global": 0.08096830841045068
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.23554823859521687,
+       "in_cos_weighted": 0.2950139723396321,
+       "delta_cos_global": 0.0753193593087329
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.1220027542502664,
+       "in_cos_weighted": 0.2489513132209341,
+       "delta_cos_global": 0.026130054731230822
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.18670631257998965,
+       "in_cos_weighted": 0.29483532107557464,
+       "delta_cos_global": 0.05364190993065251
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.26290583568298864,
+       "in_cos_weighted": 0.4979361366932454,
+       "delta_cos_global": 0.11513547940242877
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.1272980518855426,
+       "in_cos_weighted": 0.12051057469048373,
+       "delta_cos_global": 0.029694619343874195
+      }
+     }
+    },
+    "pcm_lcmlike": {
+     "layers": 278,
+     "out_cos_weighted": 0.2645381580342091,
+     "out_cos_median": 0.23100998997688293,
+     "in_cos_weighted": 0.39758138595625864,
+     "same_sign_share": 0.9064748201438849,
+     "delta_cos_global": 0.09558568793266194,
+     "random_out_cos": 0.02654325895231884,
+     "mismatched_out_cos_weighted": 0.02874866129223588,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.20445995008248755,
+       "in_cos_weighted": 0.5756729115269488,
+       "delta_cos_global": 0.09689520362557956
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.2629010192770473,
+       "in_cos_weighted": 0.7013374673359686,
+       "delta_cos_global": 0.14785786889128114
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.27602265149717453,
+       "in_cos_weighted": 0.3482148964358515,
+       "delta_cos_global": 0.09265756019036087
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.24637132001990505,
+       "in_cos_weighted": 0.4357311859110646,
+       "delta_cos_global": 0.09614778382572921
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.24082235226264226,
+       "in_cos_weighted": 0.36096742514178753,
+       "delta_cos_global": 0.08487405128589656
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.14427437689106382,
+       "in_cos_weighted": 0.23579947734457604,
+       "delta_cos_global": 0.021958460083030942
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.25640165623431055,
+       "in_cos_weighted": 0.3677209148799828,
+       "delta_cos_global": 0.08409519080783655
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.339188576458896,
+       "in_cos_weighted": 0.526132999415663,
+       "delta_cos_global": 0.1495181943372209
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.33104663337750284,
+       "in_cos_weighted": 0.295645499154184,
+       "delta_cos_global": 0.08586980000346299
+      }
+     }
+    },
+    "hyper1": {
+     "layers": 278,
+     "out_cos_weighted": 0.18395704030704585,
+     "out_cos_median": 0.1588483452796936,
+     "in_cos_weighted": 0.36973672635175653,
+     "same_sign_share": 0.8453237410071942,
+     "delta_cos_global": 0.06672346169572936,
+     "random_out_cos": 0.024996687092301073,
+     "mismatched_out_cos_weighted": 0.023246774366994783,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.10080411916253473,
+       "in_cos_weighted": 0.34578795938959495,
+       "delta_cos_global": 0.03529960078352444
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.13389820336746466,
+       "in_cos_weighted": 0.4641501713342783,
+       "delta_cos_global": 0.05777515083703563
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.20811024341510126,
+       "in_cos_weighted": 0.36951677709979014,
+       "delta_cos_global": 0.07519370164934282
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.22051173842621394,
+       "in_cos_weighted": 0.3316571067756791,
+       "delta_cos_global": 0.0730750329286685
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.17630160778154513,
+       "in_cos_weighted": 0.2800030937695548,
+       "delta_cos_global": 0.04040451004510046
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.09873993205854568,
+       "in_cos_weighted": 0.32911849148433264,
+       "delta_cos_global": 0.022618052793702152
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.15948462506754318,
+       "in_cos_weighted": 0.34508293748458435,
+       "delta_cos_global": 0.05187994245051414
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.25375620808655286,
+       "in_cos_weighted": 0.47756952202162795,
+       "delta_cos_global": 0.11622667638218828
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.2634642253386145,
+       "in_cos_weighted": 0.3373708083826299,
+       "delta_cos_global": 0.11410210791193372
+      }
+     }
+    },
+    "hyper2": {
+     "layers": 278,
+     "out_cos_weighted": 0.17397162813751696,
+     "out_cos_median": 0.1642126962542534,
+     "in_cos_weighted": 0.3618930042535462,
+     "same_sign_share": 0.8453237410071942,
+     "delta_cos_global": 0.06404691191930273,
+     "random_out_cos": 0.025027768182757905,
+     "mismatched_out_cos_weighted": 0.022780913303922647,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.0965735887447961,
+       "in_cos_weighted": 0.3320793819499525,
+       "delta_cos_global": 0.03271865544421847
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.11596588605837087,
+       "in_cos_weighted": 0.4500990510933478,
+       "delta_cos_global": 0.04957520006645294
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.20185977950598513,
+       "in_cos_weighted": 0.3643110018810015,
+       "delta_cos_global": 0.07465689964061364
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.212369180775153,
+       "in_cos_weighted": 0.3124724077504487,
+       "delta_cos_global": 0.06772876166425162
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.19336875099840198,
+       "in_cos_weighted": 0.2395630554351697,
+       "delta_cos_global": 0.05104529194449205
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.10233167284114063,
+       "in_cos_weighted": 0.33284754150514273,
+       "delta_cos_global": 0.021268108958329073
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.15381904283165176,
+       "in_cos_weighted": 0.3323612888330337,
+       "delta_cos_global": 0.050617928901599045
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.23222351526309543,
+       "in_cos_weighted": 0.47876275625313336,
+       "delta_cos_global": 0.11069822834948888
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.21250328104769922,
+       "in_cos_weighted": 0.3537562605176597,
+       "delta_cos_global": 0.11316321476615715
+      }
+     }
+    },
+    "hyper4": {
+     "layers": 278,
+     "out_cos_weighted": 0.1528826785523629,
+     "out_cos_median": 0.14650938659906387,
+     "in_cos_weighted": 0.33722072066923875,
+     "same_sign_share": 0.841726618705036,
+     "delta_cos_global": 0.050645966758377334,
+     "random_out_cos": 0.025117821810136397,
+     "mismatched_out_cos_weighted": 0.022617749367920454,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.0892784869590408,
+       "in_cos_weighted": 0.31103867515575706,
+       "delta_cos_global": 0.0268150924955424
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.09884054558673955,
+       "in_cos_weighted": 0.42560889440545663,
+       "delta_cos_global": 0.03801039567710929
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.17717800414929247,
+       "in_cos_weighted": 0.3387116520396616,
+       "delta_cos_global": 0.059163241426521476
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.1928629166680067,
+       "in_cos_weighted": 0.2871124319585454,
+       "delta_cos_global": 0.05809232477174518
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.1799969762428359,
+       "in_cos_weighted": 0.2199198513207598,
+       "delta_cos_global": 0.04224427325561676
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.09816723984954273,
+       "in_cos_weighted": 0.3338956765328348,
+       "delta_cos_global": 0.01974736306606948
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.1291995724692438,
+       "in_cos_weighted": 0.3181470440313487,
+       "delta_cos_global": 0.03800437715773
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.20483982891041136,
+       "in_cos_weighted": 0.4242582999614678,
+       "delta_cos_global": 0.08770540232785726
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.18125847870039108,
+       "in_cos_weighted": 0.35101398511639187,
+       "delta_cos_global": 0.1021065277112046
+      }
+     }
+    },
+    "hyper8": {
+     "layers": 278,
+     "out_cos_weighted": 0.1264109239816772,
+     "out_cos_median": 0.11669642850756645,
+     "in_cos_weighted": 0.3133416931931524,
+     "same_sign_share": 0.8057553956834532,
+     "delta_cos_global": 0.03427637147654417,
+     "random_out_cos": 0.02500665785739896,
+     "mismatched_out_cos_weighted": 0.022325055634949693,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.07125219945241384,
+       "in_cos_weighted": 0.29299437435795056,
+       "delta_cos_global": 0.017687564227911214
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.07771761177590278,
+       "in_cos_weighted": 0.4074968341823605,
+       "delta_cos_global": 0.022813028970381403
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.14849948754191794,
+       "in_cos_weighted": 0.31251949369558263,
+       "delta_cos_global": 0.04066492638152477
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.16503323185082275,
+       "in_cos_weighted": 0.26041834165644767,
+       "delta_cos_global": 0.04364396725917749
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.16185720114979668,
+       "in_cos_weighted": 0.21258971151433265,
+       "delta_cos_global": 0.034157477851369494
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.09167937550755895,
+       "in_cos_weighted": 0.33723674049481595,
+       "delta_cos_global": 0.018031075202072856
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.1012793844943069,
+       "in_cos_weighted": 0.30035033167080166,
+       "delta_cos_global": 0.02232385378279053
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.16205562685082997,
+       "in_cos_weighted": 0.3627124746991838,
+       "delta_cos_global": 0.055158306987635825
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.1528009165839544,
+       "in_cos_weighted": 0.35612498473139903,
+       "delta_cos_global": 0.0870967250235782
+      }
+     }
+    },
+    "flash": {
+     "layers": 128,
+     "out_cos_weighted": 0.1999366650135323,
+     "out_cos_median": 0.15560106933116913,
+     "in_cos_weighted": 0.2955882750894223,
+     "same_sign_share": 0.796875,
+     "delta_cos_global": 0.05209989049471571,
+     "random_out_cos": 0.03242685804624856,
+     "mismatched_out_cos_weighted": 0.03432360932793421,
+     "by_block": {
+      "down_blocks": {
+       "layers": 48,
+       "out_cos_weighted": 0.13855310359299788,
+       "in_cos_weighted": 0.2733882244482373,
+       "delta_cos_global": 0.027277043406736198
+      },
+      "mid_block": {
+       "layers": 8,
+       "out_cos_weighted": 0.17817440346397903,
+       "in_cos_weighted": 0.4123201240114139,
+       "delta_cos_global": 0.05940807202289749
+      },
+      "up_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.21344142689173545,
+       "in_cos_weighted": 0.2935912036794245,
+       "delta_cos_global": 0.0566714655853708
+      }
+     },
+     "by_kind": {
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.276191313261491,
+       "in_cos_weighted": 0.36395446536938303,
+       "delta_cos_global": 0.08799670696170903
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.15077570803161466,
+       "in_cos_weighted": 0.2515129640547181,
+       "delta_cos_global": 0.028957408158645247
+      }
+     }
+    },
+    "style_monet_a": {
+     "layers": 192,
+     "out_cos_weighted": 0.04081347965867799,
+     "out_cos_median": 0.04772653058171272,
+     "in_cos_weighted": 0.195704559002669,
+     "same_sign_share": 0.375,
+     "delta_cos_global": -0.0008881323390005513,
+     "random_out_cos": 0.020234941317819978,
+     "mismatched_out_cos_weighted": 0.019640716708187192,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.040578067798697444,
+       "in_cos_weighted": 0.19793224121992767,
+       "delta_cos_global": -0.0012494432455103454
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.022175316273061282,
+       "in_cos_weighted": 0.3064768243814325,
+       "delta_cos_global": 0.0019901949917697425
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.0442645261974334,
+       "in_cos_weighted": 0.17477969196677387,
+       "delta_cos_global": -0.0012222652971970215
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.04708251388581455,
+       "in_cos_weighted": 0.1481456918492449,
+       "delta_cos_global": -0.003958915701549935
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.0664007326170565,
+       "in_cos_weighted": 0.0940211756996241,
+       "delta_cos_global": -0.0024908028780913386
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.05135637331835124,
+       "in_cos_weighted": 0.19422640348418196,
+       "delta_cos_global": -0.0011260947889259493
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.025790457335531546,
+       "in_cos_weighted": 0.24402256769638422,
+       "delta_cos_global": 0.00043567697183690215
+      }
+     }
+    },
+    "style_monet_b": {
+     "layers": 192,
+     "out_cos_weighted": 0.033283032930338366,
+     "out_cos_median": 0.028966112062335014,
+     "in_cos_weighted": 0.09624493477595708,
+     "same_sign_share": 0.390625,
+     "delta_cos_global": -0.001696919392020596,
+     "random_out_cos": 0.022838702248770732,
+     "mismatched_out_cos_weighted": 0.022834741593220825,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.027730108873963613,
+       "in_cos_weighted": 0.12453806724014606,
+       "delta_cos_global": -0.0016627376577552995
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.018810293287457813,
+       "in_cos_weighted": 0.11109548084091761,
+       "delta_cos_global": 0.002121432776011203
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.0380933074986252,
+       "in_cos_weighted": 0.08068847391395113,
+       "delta_cos_global": -0.002293464144758376
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.04071983211451114,
+       "in_cos_weighted": 0.09292018919322009,
+       "delta_cos_global": -0.0019426397645726549
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.03329693202625045,
+       "in_cos_weighted": 0.10626450358224288,
+       "delta_cos_global": -0.0011480354746363493
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.03754700576617905,
+       "in_cos_weighted": 0.05813470479427811,
+       "delta_cos_global": -0.00012759779223229316
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.029034860985659626,
+       "in_cos_weighted": 0.11116541275305741,
+       "delta_cos_global": -0.0028472867572236706
+      }
+     }
+    },
+    "style_pixel": {
+     "layers": 192,
+     "out_cos_weighted": 0.03765863359754711,
+     "out_cos_median": 0.045333802700042725,
+     "in_cos_weighted": 0.14327428553978955,
+     "same_sign_share": 0.4427083333333333,
+     "delta_cos_global": -0.0013268891303431435,
+     "random_out_cos": 0.022830024272977083,
+     "mismatched_out_cos_weighted": 0.02143373208096834,
+     "by_block": {
+      "down_blocks": {
+       "layers": 72,
+       "out_cos_weighted": 0.04005696311584225,
+       "in_cos_weighted": 0.13069238198450436,
+       "delta_cos_global": -0.0005572201045119738
+      },
+      "mid_block": {
+       "layers": 12,
+       "out_cos_weighted": 0.02306801028723639,
+       "in_cos_weighted": 0.2068673762114977,
+       "delta_cos_global": -0.0013812759698183334
+      },
+      "up_blocks": {
+       "layers": 108,
+       "out_cos_weighted": 0.038622728323839284,
+       "in_cos_weighted": 0.1401260684014434,
+       "delta_cos_global": -0.0016998637942992648
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.04836430052187264,
+       "in_cos_weighted": 0.0988243329987604,
+       "delta_cos_global": -0.0041197816561737
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.06368692747248425,
+       "in_cos_weighted": 0.09337972232027208,
+       "delta_cos_global": -0.0012701622621358215
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.04031057220216071,
+       "in_cos_weighted": 0.1716547855257834,
+       "delta_cos_global": -5.838956536883289e-05
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.021688045732635233,
+       "in_cos_weighted": 0.16169926966256928,
+       "delta_cos_global": -0.0013954265424758608
+      }
+     }
+    },
+    "dmd2_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.16526496034405272,
+     "out_cos_median": 0.117215596139431,
+     "in_cos_weighted": 0.32875564960432424,
+     "same_sign_share": 0.7482014388489209,
+     "delta_cos_global": 0.031204675124848164,
+     "random_out_cos": 0.02613659916694231,
+     "mismatched_out_cos_weighted": 0.02497249722073388,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.1392611467003015,
+       "in_cos_weighted": 0.3810840212796786,
+       "delta_cos_global": 0.026270106154538828
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.11983469517824152,
+       "in_cos_weighted": 0.41612031894144835,
+       "delta_cos_global": 0.026124425552953415
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.18371374442678529,
+       "in_cos_weighted": 0.29217802513705193,
+       "delta_cos_global": 0.03422765415009096
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.09959180269303988,
+       "in_cos_weighted": 0.18341518792078115,
+       "delta_cos_global": 0.028383396600176917
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.13508864604234003,
+       "in_cos_weighted": 0.15104509381669246,
+       "delta_cos_global": 0.020355157696610632
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.07759977732848357,
+       "in_cos_weighted": 0.20421320946481436,
+       "delta_cos_global": 0.006960866679206422
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.16197519908983765,
+       "in_cos_weighted": 0.33652214483788967,
+       "delta_cos_global": 0.03176834159902891
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.22289491466896438,
+       "in_cos_weighted": 0.5035101222522007,
+       "delta_cos_global": 0.04733986054751232
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.19359776791296673,
+       "in_cos_weighted": 0.1229391234427684,
+       "delta_cos_global": 0.018555037232976145
+      }
+     }
+    },
+    "reflow2_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.08468080321590392,
+     "out_cos_median": 0.06532633304595947,
+     "in_cos_weighted": 0.12190511834058551,
+     "same_sign_share": 0.4892086330935252,
+     "delta_cos_global": 0.0026231693536437066,
+     "random_out_cos": 0.028818782648146826,
+     "mismatched_out_cos_weighted": 0.026366500812945667,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.08046700974484312,
+       "in_cos_weighted": 0.1961836453861184,
+       "delta_cos_global": 0.0032119453752547577
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.11645664040305685,
+       "in_cos_weighted": 0.37521072727969307,
+       "delta_cos_global": -0.0016523131634739409
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.08386450354024504,
+       "in_cos_weighted": 0.07271539466012421,
+       "delta_cos_global": 0.0027243759151988514
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.06952581762699295,
+       "in_cos_weighted": 0.07994420456954568,
+       "delta_cos_global": 0.0011838868650950504
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.08701553141730567,
+       "in_cos_weighted": 0.10720554473417127,
+       "delta_cos_global": 0.003607668486292814
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.0793461037820187,
+       "in_cos_weighted": 0.16073283817626619,
+       "delta_cos_global": 0.0003054582212068779
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.06781408016576179,
+       "in_cos_weighted": 0.14019508608552714,
+       "delta_cos_global": 0.0002482379759036953
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.09786317140286421,
+       "in_cos_weighted": 0.12366031273212084,
+       "delta_cos_global": 0.0043636721136629175
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.09574269128687321,
+       "in_cos_weighted": 0.028924033208328752,
+       "delta_cos_global": 0.00632597539662435
+      }
+     }
+    },
+    "lcm_full": {
+     "layers": 278,
+     "out_cos_weighted": 0.13976531350291946,
+     "out_cos_median": 0.09882915765047073,
+     "in_cos_weighted": 0.36786904296917844,
+     "same_sign_share": 0.7158273381294964,
+     "delta_cos_global": 0.022356330153053435,
+     "random_out_cos": 0.02597636898876423,
+     "mismatched_out_cos_weighted": 0.02748231237328842,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.07560853974102175,
+       "in_cos_weighted": 0.39955849857238857,
+       "delta_cos_global": 0.0086819732502151
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.06851124875129755,
+       "in_cos_weighted": 0.4516403512885805,
+       "delta_cos_global": 0.007977272300294155
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.1835133197565678,
+       "in_cos_weighted": 0.3389416843810131,
+       "delta_cos_global": 0.03155903153296778
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.16435015070633655,
+       "in_cos_weighted": 0.406453147839533,
+       "delta_cos_global": 0.02625810590459516
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.11795138246761111,
+       "in_cos_weighted": 0.2594887443298557,
+       "delta_cos_global": 0.01614745059909942
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.0836495380099248,
+       "in_cos_weighted": 0.23762660916346634,
+       "delta_cos_global": 0.0043250028024871216
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.16123730445038822,
+       "in_cos_weighted": 0.37729226857769615,
+       "delta_cos_global": 0.025620640544323805
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.15641823706790023,
+       "in_cos_weighted": 0.5684057814052895,
+       "delta_cos_global": 0.03531408549797788
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.14075227242980792,
+       "in_cos_weighted": 0.003535206381712672,
+       "delta_cos_global": 0.005344246928404157
+      }
+     }
+    },
+    "plain_loss_gradient": {
+     "layers": 278,
+     "out_cos_weighted": 0.49844281943358304,
+     "out_cos_median": 0.5397123694419861,
+     "in_cos_weighted": 0.8826012991709293,
+     "same_sign_share": 0.9280575539568345,
+     "delta_cos_global": 0.390620632568443,
+     "random_out_cos": 0.030134135920290312,
+     "mismatched_out_cos_weighted": 0.030808555191668037,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.3679689393750603,
+       "in_cos_weighted": 0.8664779515467743,
+       "delta_cos_global": 0.24197244211208593
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.3184168527003352,
+       "in_cos_weighted": 0.9165161777298938,
+       "delta_cos_global": 0.20536969160367244
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.6017027518775098,
+       "in_cos_weighted": 0.8890037539635897,
+       "delta_cos_global": 0.5060167592846728
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.48768868206639937,
+       "in_cos_weighted": 0.9028980765887279,
+       "delta_cos_global": 0.4214792235649688
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.4789858339926188,
+       "in_cos_weighted": 0.7584947261686525,
+       "delta_cos_global": 0.36555847836728816
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.4506582080281701,
+       "in_cos_weighted": 0.9431040143911877,
+       "delta_cos_global": 0.29312264277745553
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.5378310343654227,
+       "in_cos_weighted": 0.8613254497085878,
+       "delta_cos_global": 0.43819465828258264
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.5216150031270772,
+       "in_cos_weighted": 0.9148655977051856,
+       "delta_cos_global": 0.4152808838745237
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.5849951774952658,
+       "in_cos_weighted": 0.9751950342376198,
+       "delta_cos_global": 0.5613365078136002
+      }
+     }
+    },
+    "consistency_loss_gradient": {
+     "layers": 278,
+     "out_cos_weighted": 0.5881479299493372,
+     "out_cos_median": 0.6420344710350037,
+     "in_cos_weighted": 0.9275967961532344,
+     "same_sign_share": 0.9460431654676259,
+     "delta_cos_global": 0.4934625675706506,
+     "random_out_cos": 0.030134135916170417,
+     "mismatched_out_cos_weighted": 0.029634084593541426,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.45693245839864594,
+       "in_cos_weighted": 0.907649708460028,
+       "delta_cos_global": 0.3301697672226243
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.3681277495551142,
+       "in_cos_weighted": 0.8967128189070737,
+       "delta_cos_global": 0.20810435455797124
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.6964065833058805,
+       "in_cos_weighted": 0.9437638870297234,
+       "delta_cos_global": 0.6294941441743371
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.60235859083134,
+       "in_cos_weighted": 0.9703243709875611,
+       "delta_cos_global": 0.5206455641786883
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5560280261009227,
+       "in_cos_weighted": 0.8122319410960804,
+       "delta_cos_global": 0.46740558178923725
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5315118844112334,
+       "in_cos_weighted": 0.9485472465367185,
+       "delta_cos_global": 0.41304025572325087
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.6610937068908864,
+       "in_cos_weighted": 0.9688477330760044,
+       "delta_cos_global": 0.5625142398064666
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.6226479526093973,
+       "in_cos_weighted": 0.9558938062121217,
+       "delta_cos_global": 0.5120908359941911
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.619210351571499,
+       "in_cos_weighted": 0.9977877465310954,
+       "delta_cos_global": 0.6090514955674232
+      }
+     }
+    },
+    "distribution_matching": {
+     "layers": 278,
+     "out_cos_weighted": 0.5209153564128943,
+     "out_cos_median": 0.5410919189453125,
+     "in_cos_weighted": 0.9270896116461494,
+     "same_sign_share": 0.960431654676259,
+     "delta_cos_global": 0.43896007389222463,
+     "random_out_cos": 0.030134135926324843,
+     "mismatched_out_cos_weighted": 0.029609298666953082,
+     "by_block": {
+      "down_blocks": {
+       "layers": 101,
+       "out_cos_weighted": 0.4766812686336965,
+       "in_cos_weighted": 0.933522585206636,
+       "delta_cos_global": 0.3550339646281628
+      },
+      "mid_block": {
+       "layers": 18,
+       "out_cos_weighted": 0.42268792257951127,
+       "in_cos_weighted": 0.9179360367698228,
+       "delta_cos_global": 0.31548902307712845
+      },
+      "up_blocks": {
+       "layers": 159,
+       "out_cos_weighted": 0.560133826257681,
+       "in_cos_weighted": 0.9240395110698003,
+       "delta_cos_global": 0.5062494828406485
+      }
+     },
+     "by_kind": {
+      "attn_proj": {
+       "layers": 32,
+       "out_cos_weighted": 0.4877272570770147,
+       "in_cos_weighted": 0.963357949211449,
+       "delta_cos_global": 0.40515241188934
+      },
+      "self_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5269961112540632,
+       "in_cos_weighted": 0.8337638876621478,
+       "delta_cos_global": 0.4490934004669413
+      },
+      "cross_attn": {
+       "layers": 64,
+       "out_cos_weighted": 0.5168942814471632,
+       "in_cos_weighted": 0.9469378644583395,
+       "delta_cos_global": 0.39005545410161496
+      },
+      "ff": {
+       "layers": 32,
+       "out_cos_weighted": 0.5489991632066084,
+       "in_cos_weighted": 0.9566531706684763,
+       "delta_cos_global": 0.4730641977212495
+      },
+      "conv": {
+       "layers": 64,
+       "out_cos_weighted": 0.5119641502491421,
+       "in_cos_weighted": 0.9454331641735509,
+       "delta_cos_global": 0.4420998377379887
+      },
+      "time": {
+       "layers": 22,
+       "out_cos_weighted": 0.5483878571336128,
+       "in_cos_weighted": 0.9917237108384228,
+       "delta_cos_global": 0.5421842129221945
+      }
+     }
+    }
+   },
+   "split_half": {
+    "even_vs_odd_images": {
+     "out_cos_weighted": 0.663133698357505,
+     "out_cos_median": 0.7648249864578247,
+     "in_cos_weighted": 0.9155463562764823
+    },
+    "each_half_vs_shared": [
+     0.27948852654218054,
+     0.29308345291602483
+    ]
+   },
+   "discriminator_heads": [
+    {
+     "stopped": {
+      "loss": 0.4766165018081665,
+      "pass": 2,
+      "accuracy": 0.7666666507720947
+     },
+     "accuracy_on_held_out_images": 0.7237499952316284,
+     "accuracy_on_training_images": 0.8364583253860474,
+     "held_out_accuracy_by_student_timestep": {
+      "999": 0.8660130500793457,
+      "749": 0.8120567798614502,
+      "499": 0.7195122241973877,
+      "249": 0.5396174788475037
+     }
+    },
+    {
+     "stopped": {
+      "loss": 0.6101334691047668,
+      "pass": 1,
+      "accuracy": 0.6333333253860474
+     },
+     "accuracy_on_held_out_images": 0.71916663646698,
+     "accuracy_on_training_images": 0.7536458373069763,
+     "held_out_accuracy_by_student_timestep": {
+      "999": 0.8227273225784302,
+      "749": 0.8354166746139526,
+      "499": 0.7211538553237915,
+      "249": 0.5220125913619995
+     }
+    }
+   ]
+  }
+ }
+}
