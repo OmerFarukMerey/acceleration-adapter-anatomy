@@ -21,8 +21,11 @@ What is trained, on the layers the LCM-LoRA touches:
 
   strength_lr, random_lr, gradient_lr   as strength, random and gradient, with the learning rate
              chosen as below
+  strength_block   as strength_lr, with one number per block and step in place of one per layer and
+             step: every layer of a block (down_blocks.0 to up_blocks.3 and mid_block) gets the same
+             strength on its own direction
 
-For the last six the learning rate is the one, of a short list, that gives the lowest training
+For the last seven the learning rate is the one, of a short list, that gives the lowest training
 loss after one pass over the first 100 training captions. While the best value is at an end of the
 list, the list is extended on that side. S10_GRID=a,b,c replaces the starting list.
 
@@ -31,11 +34,20 @@ are written for captions 0-99, the same captions and seeds as study 7.
 
     [S10_EPOCHS=8] python scripts/study/s10_train_shift.py [variant ...]
 
+Longer runs: S10_TRAIN=2000 takes training captions 1000-2999, S10_EVAL=500 evaluates on 500
+captions, S10_SEED=k changes the order of the training captions, and S10_DECAY=cosine lets the
+learning rate fall to zero along a half cosine. A run with any setting other than the default is
+stored under <variant>_n<captions>_e<epochs>_cos_s<seed>. With S10_EVAL other than 100 the images go
+to runs/study/quality_long/, next to links to study 7's reference arms, and are scored by
+`s7_score.py --no-fid --long`.
+
 For the free vector, its agreement with the adapters' shared direction is recorded after every epoch.
 """
 from __future__ import annotations
 
+import fcntl
 import json
+import math
 import os
 import sys
 import time
@@ -47,7 +59,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import SAMPLERS, bench, load_factors  # noqa: E402
-from s2_function import HOSTS, consensus, random_direction  # noqa: E402
+from s2_function import HOSTS, random_direction, shared_direction  # noqa: E402
 from s3_mechanism import coefficient, shaped  # noqa: E402
 from s7_quality import coco_items  # noqa: E402
 
@@ -55,14 +67,33 @@ from wspd import config  # noqa: E402
 from wspd.store import device_lock  # noqa: E402
 
 STEPS, TEACHER_STEPS, GUIDANCE = 4, 20, 7.5
-N_TRAIN, N_EVAL = 200, 100
+N_TRAIN, N_EVAL = int(os.environ.get("S10_TRAIN", 200)), int(os.environ.get("S10_EVAL", 100))
 EPOCHS = int(os.environ.get("S10_EPOCHS", 2))  # runs with another length are stored under <variant>_e<epochs>
-TAG = "" if EPOCHS == 2 else f"_e{EPOCHS}"
+SEED, DECAY = int(os.environ.get("S10_SEED", 0)), os.environ.get("S10_DECAY", "")
+assert DECAY in ("", "cosine")
+TAG = ("" if N_TRAIN == 200 else f"_n{N_TRAIN}") + ("" if EPOCHS == 2 else f"_e{EPOCHS}") + ("_cos" if DECAY else "") + (f"_s{SEED}" if SEED else "")
 LR = {"strength": 3e-2, "random": 3e-2, "bias": 1e-3, "rank1": 3e-2, "gradient": 3e-2, "gradrank1": 3e-2}
 GRID = {"bias_adam": (3e-4, 1e-3, 3e-3), "bias_row": (1e-4, 3e-4, 1e-3), "bias_sgd": (3.0, 10.0, 30.0, 100.0, 300.0)}
-GRID |= {f"{v}_lr": (1e-2, 3e-2, 1e-1) for v in ("strength", "random", "gradient")}
+GRID |= {f"{v}_lr": (1e-2, 3e-2, 1e-1) for v in ("strength", "random", "gradient")} | {"strength_block": (1e-2, 3e-2, 1e-1)}
 SEARCH_CAPTIONS = 100
-OUT = config.RUNS / "study" / "quality_trained"
+OUT = config.RUNS / "study" / ("quality_trained" if N_EVAL == 100 else "quality_long")
+REFERENCES = [f"{h}_full" for h in ("lcm", "tcd", "pcm", "hyper4", "flash")] + ["none_ddim", "base4_guided", "ref_base25"]
+
+
+def part(name: str) -> str:
+    """The block of a layer: down_blocks.0 to up_blocks.3, mid_block, or the layer itself outside them."""
+    return ".".join(name.split(".")[:2]) if name.startswith(("down_blocks", "up_blocks")) else name.split(".")[0]
+
+
+def record(key: str, value: dict) -> None:
+    """Adds one run to the results file. Runs on several GPUs finish at different times, so the file is
+    read again under a lock."""
+    path = config.RESULTS / "study" / "s10_train.json"
+    with open(config.RUNS / ".s10_results.lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        results = json.loads(path.read_text()) if path.exists() else {}
+        results[key] = value
+        path.write_text(json.dumps(results, indent=1))
 
 
 def teacher_data(b, items) -> list[dict]:
@@ -158,14 +189,22 @@ def main() -> None:
     train, evaluation = teacher_data(b, items[1000:]), items[:N_EVAL]
     factors = {h: load_factors(h) for h in HOSTS}
     layers = sorted(factors["lcm"])
-    agreed = consensus([factors[h] for h in HOSTS], factors["lcm"])  # unit directions; the strength is not used
+    agreed = shared_direction(factors)  # unit directions; the strength is not used
     rand = random_direction(factors["lcm"])
     mods = {n: b.unet.get_submodule(n) for n in layers}
     timesteps, move = stepper(b)
     grad = torch.load(config.RUNS / "study" / "factors_gradient.pt")["sum"] if any(v.startswith("grad") for v in variants) else None
 
-    path = config.RESULTS / "study" / "s10_train.json"
-    results = json.loads(path.read_text()) if path.exists() else {}
+    if N_EVAL != 100:  # study 7's images of the same captions and seeds, as reference arms
+        for name in REFERENCES:
+            (OUT / name).mkdir(parents=True, exist_ok=True)
+            for i in range(N_EVAL):
+                link = OUT / name / f"{i:05d}.png"
+                if not link.is_symlink() and not link.exists():
+                    try:
+                        link.symlink_to(config.RUNS / "study" / "quality" / name / f"{i:05d}.png")
+                    except FileExistsError:  # another run made it first
+                        pass
     state = {"step": 0}
     for variant in variants:
         torch.manual_seed(0)
@@ -174,6 +213,10 @@ def main() -> None:
             u = {n: shaped(mods[n], source[n][0][:, 0].to(device)) for n in layers}
             params = {n: torch.zeros(STEPS, device=device, requires_grad=True) for n in layers}
             hook = lambda n: (lambda m, a, out: out + u[n] * params[n][state["step"]])  # noqa: E731
+        elif variant == "strength_block":
+            u = {n: shaped(mods[n], agreed[n][0][:, 0].to(device)) for n in layers}
+            params = {blk: torch.zeros(STEPS, device=device, requires_grad=True) for blk in sorted({part(n) for n in layers})}
+            hook = lambda n: (lambda m, a, out: out + u[n] * params[part(n)][state["step"]])  # noqa: E731
         elif variant.startswith("bias"):
             params = {n: torch.zeros(STEPS, mods[n].weight.shape[0], device=device, requires_grad=True) for n in layers}
             hook = lambda n: (lambda m, a, out: out + shaped(m, params[n][state["step"]]))  # noqa: E731
@@ -201,10 +244,12 @@ def main() -> None:
             return num / max(den, 1e-30)
 
         def fit(lr: float, examples: list, epochs: int, log: bool) -> list:
-            """Trains from zero and returns the loss per caption."""
+            """Trains from zero and returns the loss per caption. The learning-rate search (log off) always
+            uses the same order of captions and a constant rate, so every seed gets the same rate."""
             for q in params.values():
                 q.zero_()
-            opt, order, losses = optimizer(variant, params.values(), lr), np.random.default_rng(0), []
+            opt, order, losses = optimizer(variant, params.values(), lr), np.random.default_rng(SEED if log else 0), []
+            updates, total_updates = 0, epochs * len(examples) * STEPS
             for epoch in range(epochs):
                 for count, j in enumerate(order.permutation(len(examples))):
                     ex = examples[j]
@@ -217,7 +262,11 @@ def main() -> None:
                             loss = (move(z, b.unet(z, timesteps[k], encoder_hidden_states=cond).sample, k) - target).pow(2).mean()
                             opt.zero_grad()
                             loss.backward()
+                        if DECAY and log:
+                            for g in opt.param_groups:
+                                g["lr"] = lr * 0.5 * (1 + math.cos(math.pi * updates / total_updates))
                         opt.step()
+                        updates += 1
                         total += float(loss)
                     losses.append(total / STEPS)
                     if log and (count + 1) % 50 == 0:
@@ -268,17 +317,17 @@ def main() -> None:
                 energy = {n: float(learned[n][k].pow(2).sum()) for n in layers}
                 cosine = {n: float(torch.nn.functional.cosine_similarity(learned[n][k], -g[n], dim=0)) for n in layers}
                 with_gradient.append(sum(cosine[n] * energy[n] for n in layers) / max(sum(energy.values()), 1e-30))
-        results[variant + TAG] = {
+        r = {
             "parameters": int(sum(p.numel() for p in learned.values())),
-            "train_captions": len(train), "epochs": EPOCHS, "lr": lr, "lr_search": search, "seconds": time.time() - t0,
+            "train_captions": len(train), "epochs": EPOCHS, "seed": SEED, "decay": DECAY or "constant", "eval_captions": N_EVAL,
+            "lr": lr, "lr_search": search, "seconds": time.time() - t0,
             "cosine_with_minus_loss_gradient_per_step": with_gradient,
             "loss_first_50": float(np.mean(losses[:50] or [0])), "loss_last_50": float(np.mean(losses[-50:] or [0])),
             "loss_curve": [float(np.mean(losses[i : i + 25])) for i in range(0, len(losses), 25)],
             "agreement_with_shared_direction_per_epoch": alignment,
         }
-        r = results[variant + TAG]
+        record(variant + TAG, r)
         print(f"{variant:9s} done | {r['parameters']} parameters | loss {r['loss_first_50']:.5f} -> {r['loss_last_50']:.5f}", flush=True)
-        path.write_text(json.dumps(results, indent=1))
 
 
 if __name__ == "__main__":
