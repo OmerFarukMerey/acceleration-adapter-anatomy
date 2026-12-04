@@ -6,11 +6,12 @@ paper. Written 11 November 2026 and rewritten 24 November 2026 for the current p
 through everything that was done, and the reading those runs call for. The lines that
 quote results follow [`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November. The same
 papers are discussed in context in
-[`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md).
+[`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md). On 4 December 2026 a pass of
+seven readings was added for the [paper plan](paper-plan.md).
 
 **How far to trust the citations.** Every arXiv number here was checked against the arXiv
-listing, on 24 November 2026 or, for those added later, on 1 December 2026, and opens the
-paper named. The descriptions are less certain: most come from abstracts, search summaries
+listing, on 24 November 2026 or, for those added later, on 1 or 4 December 2026, and opens
+the paper named. The descriptions are less certain: most come from abstracts, search summaries
 or memory, and a few from an automated reader. The "Known from" columns say which. No
 paper had been read in full by the author when this was written.
 
@@ -90,6 +91,24 @@ those first.
 - **Reading 8 gives the first answer to the shared-data question.** The results list
   "shared training data is not ruled out" as a limit. The papers say what each method
   trained on.
+
+## Added on 4 December 2026: seven readings for the paper plan
+
+A search on 3 and 4 December found the work closest to a paper built on these results
+(section 11 of the literature review). These decide how the paper is placed, so they come
+before the rest of the list below. The first two were read by an automated reader and
+their main figures were checked against the papers' text; the others were read by the
+automated reader only.
+
+| # | Read | Question to answer | Affects |
+|---|---|---|---|
+| 1 | RL post-training is activation steering, [2611.26627](https://arxiv.org/abs/2611.26627), in full | What are its training-free vectors, and why do they recover only 12% to 79% when fitted ones recover 90% to 96%? What does its limitations section decline to claim? How does it compute intervals for a share? | The contrast the paper plan rests on; the evaluation format |
+| 2 | On Potentiality and Actuality of Foundation Models, [2611.32991](https://arxiv.org/abs/2611.32991), sections 2 and 3 | How is the shared part of a LoRA's output defined? What do the "remove the shared part" arm (61% kept) and the random-LoRA control (cosine 0.66) show? | Whether "an adapter is a bias" is specific to few-step adapters |
+| 3 | Decoupled DMD, [2511.22677](https://arxiv.org/abs/2511.22677) | Which term of the distribution-matching gradient is called the engine? Is it the guidance direction that section 18 measured at the base weights? | The objection "this is distilled guidance" |
+| 4 | Guidance Matters, [2602.22570](https://arxiv.org/abs/2602.22570) | How is the effective guidance scale of a method computed, and which scorers rise with guidance? | How section 7's gains have to be compared with a guided base |
+| 5 | ReSeed, [2610.37110](https://arxiv.org/abs/2610.37110), again, and ReDiverse, [2611.18550](https://arxiv.org/abs/2611.18550) | How is same-prompt diversity measured (prompts, seeds, features)? Where do they place the loss? | The diversity observation in the paper plan |
+| 6 | LoRA-One, [2502.01235](https://arxiv.org/abs/2502.01235), the assumptions; then section 2 of [2512.04299](https://arxiv.org/abs/2512.04299) | Are the inputs assumed centred? What exactly is proved about a mean-induced spike, and for which matrix (activations or gradient)? | The mechanism: a LoRA writes a bias through the mean input |
+| 7 | The ICLR 2027 review threads of ReSeed and of 2611.32991 on OpenReview | What do reviewers ask of a paper whose claim is "it is a bias"? The pages ask for a browser check, so the automated reader could not open them | Which experiments a reviewer will expect |
 
 ## Background
 
@@ -272,3 +291,8 @@ Every script starts with a description of what it asks and how to run it. Read t
   captions, the transfer test at 1,000, SD3 Medium and FLUX.1-dev in function, and two
   more loss gradients (sections 7 to 18). The main results held; the constant stays a
   claim about four of five methods, and trained strengths stay below the public adapters.
+- **3 and 4 December.** A plan for a paper ([paper-plan.md](paper-plan.md)) and a search
+  for the closest work. Two papers of November 2026 make the same kind of claim for RL
+  post-training and for language-model LoRAs, so the plan now rests on what they do not
+  have: agreement between independent methods, a constant read off without training, the
+  gradient account, and tests of necessity, of guidance and of other kinds of LoRA.

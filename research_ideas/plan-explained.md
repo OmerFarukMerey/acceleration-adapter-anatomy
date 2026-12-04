@@ -3,7 +3,7 @@
 A plain-language companion to [proposal.md](proposal.md), written for someone new to
 generative AI. It explains what the project asks, what has been found so far, what is
 left, and what each result would mean. Updated 30 November 2026, after the runs on a rented
-GPU machine. The numbers are from the
+GPU machine; one row of the risk table was updated on 4 December. The numbers are from the
 studies in this repository; the full tables are in
 [`docs/RESULTS.md`](../docs/RESULTS.md).
 
@@ -293,7 +293,7 @@ project started with, without the claim that an LLM can read weights.
 | The results fade on thousands of captions | Tested on 5,000 captions with three seeds. They did not fade: the differences are the same as on 500 captions, with much narrower margins of error |
 | It only works in images on Stable Diffusion 1.5 and SDXL | It also works on SD3 Medium. On FLUX the test could not tell, so for the newest model we still have only the weights, which is weaker evidence |
 | We set the pass mark after seeing the results | The pass marks for the 5,000-caption test were meant to be agreed with the advisor beforehand. That did not happen in time. The ones we used were written down before any result was read, and the advisor still has to confirm them |
-| Someone has already shown the constant-push result | We would confirm and extend it, not discover it. The closest papers are on the reading list |
+| Someone has already shown the constant-push result | We would confirm and extend it, not discover it. A search on 3 and 4 December found it shown in November 2026 for two other kinds of fine-tuning (models tuned with a reward, and language models), not for fast-sampling adapters. So the idea of a constant push is no longer new by itself; what is still ours is that separate groups arrive at the same push and that it can be read off without any training. The closest papers are on the reading list |
 | The gradient result is already expected | Theory says a LoRA follows its first gradient. What would be new is that different training recipes share that gradient |
 | The groups agree because they trained on the same images | The shared direction would say something about the data, not about speed. Hard to rule out without training our own |
 | No further access to a GPU | The runs of 29 and 30 November cover what the plan needed a GPU for. Anything new, such as the FLUX test at fewer steps, needs another rental |

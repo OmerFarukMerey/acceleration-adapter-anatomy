@@ -3,7 +3,8 @@
 **What do distillation methods agree on?** Background and related work for the
 [project proposal](../research_ideas/proposal.md). Written 15 November 2026. The papers
 were last looked at on 24 November 2026; the columns that quote this project's
-[results](RESULTS.md) were brought up to section 18 on 30 November 2026.
+[results](RESULTS.md) were brought up to section 18 on 30 November 2026. A further search
+on 3 and 4 December 2026 added section 11 and changed one row of section 10.
 
 The project asks whether few-step "acceleration" adapters trained with different
 distillation methods make the same change to a diffusion model, what that change is, and
@@ -25,10 +26,15 @@ for how it is known:
 | **[R]** | Read in full or in main text by an automated reader on 19 November 2026 |
 | **[S]** | Confirmed by a web search (abstract, summary or snippet) on 10-15 November 2026 |
 | **[M]** | Description written from memory and unverified |
+| **[D]** | Read in full or in part by an automated reader on 3 or 4 December 2026 |
 
 Every arXiv number in this review, whatever its mark, was checked against the arXiv
 listing on 24 November 2026 and opens the paper named. Citations without a mark (LoRA-GA
-and LoRA-One) are known from a web search on 21 November.
+and LoRA-One) are known from a web search on 21 November. The arXiv numbers of section 11
+were checked against the arXiv listing on 4 December 2026 and open the papers named. The
+figures quoted there from 2611.26627 and 2611.32991 were also checked against the text of
+those two papers; the other descriptions and figures marked [D] come from the automated
+reader alone.
 
 Open each paper before citing it. Claims about what a paper does **not** do are the least
 reliable kind and matter most for positioning, so check those first.
@@ -371,7 +377,7 @@ Putting the sections together, with what the first study adds:
 | Do many LoRAs share a subspace? | Claimed for style LoRAs, without a random control | Style adapters: no shared output direction |
 | **Do adapters from different distillation methods share directions?** | **No paper found** | **Yes, partly: 0.29 to 0.76 against 0.02 random; also on SDXL, SD3 Medium and FLUX.1-dev** |
 | **Is the agreement specific to distillation, and functional?** | **No paper found** | **Specific: yes. Functional: an adapter built from the other four methods, with one scale chosen on other prompts, keeps 93% to 105% of the host's gain on three of five methods and 71% and 78% on two (1,000 captions); the same split at 2 and 8 steps** |
-| **What does the shared direction do?** | **No paper found; MTEO, ReSeed and bias tuning are adjacent** | **Close to a constant per layer on four of five methods: 96% to 101% of the gain at 5,000 captions and three seeds, with FID equal or lower; also on SDXL and SD3 Medium. Flash Diffusion keeps 80%, and 89% with a second constant for the start token where a layer reads the prompt. Partly guidance. A strength per layer on the direction can be trained; a free vector with a thousand times more numbers ends 0.08 points higher** |
+| **What does the shared direction do?** | **No paper found for few-step adapters; MTEO, ReSeed and bias tuning are adjacent. The same form is shown for RL post-training and for language-model LoRAs (section 11)** | **Close to a constant per layer on four of five methods: 96% to 101% of the gain at 5,000 captions and three seeds, with FID equal or lower; also on SDXL and SD3 Medium. Flash Diffusion keeps 80%, and 89% with a second constant for the start token where a layer reads the prompt. Partly guidance. A strength per layer on the direction can be trained; a free vector with a thousand times more numbers ends 0.08 points higher** |
 | **Where does the shared direction come from?** | **LoRA-GA and LoRA-One: a LoRA follows the top directions of its first gradient (language models, one task)** | **The gradients at the base weights of four losses (plain few-step, LCM's consistency, distribution matching, adversarial) agree with it at 0.30 to 0.44 and with each other at 0.50 to 0.72; strengths trained on the gradient direction work with no adapter** |
 
 The project's contribution is the last four rows. The larger tests of 29 and 30 November
@@ -388,15 +394,100 @@ Results from this review that could undercut it, and the control for each:
    direction is specific to the LoRAs, the direction itself is not.
 4. An effect that is mostly built-in guidance (section 3): partly true at the first step.
    At 5,000 captions the base model with guidance at 4 steps scores 20.42 PickScore and
-   33.9 FID, against 21.13 to 21.71 and 21.0 to 33.0 for the adapters.
-5. A constant-shift result that is already known (section 6): MTEO and ReSeed are the
-   nearest and were read in full; neither reports it for existing adapters.
+   33.9 FID, against 21.13 to 21.71 and 21.0 to 33.0 for the adapters. That guided base
+   uses a plain DDIM sampler and twice the network evaluations; stronger samplers and a
+   comparison at matched guidance have not been run (section 11).
+5. A constant-shift result that is already known (sections 6 and 11): MTEO and ReSeed
+   were read in full, and neither reports it for existing adapters. Two papers of November
+   2026 report the same form for RL post-training and for language-model LoRAs, so the
+   form is no longer new; for few-step adapters no paper was found.
 6. Agreement that comes from shared training data: cannot be settled with public adapters.
 7. A gradient result that LoRA theory already predicts (section 4): the new part would be
    that different distillation losses share the top gradient direction. Shown for a plain
    loss and for LCM's consistency loss (section 13 of the results), and for a
    distribution-matching and an adversarial loss with their second networks in the starting
    state (section 18).
+
+## 11. Added on 4 December 2026: the closest work, found after the results
+
+A search on 3 and 4 December 2026 (nine automated readers, about 250 queries) looked for
+work that overlaps the results at scale. It found no paper that compares distillation
+adapters from different methods in weight space, none that reduces few-step adapters to a
+bias, and no bias-only training with a consistency or distribution-matching loss. That is
+absence in a search, not proof. It did find the work below, which changes how the results
+have to be placed. What it asks of the project is in the
+[paper plan](../research_ideas/paper-plan.md).
+
+**The same form of claim, for other kinds of fine-tuning.**
+
+- **RL post-training** ([2611.26627](https://arxiv.org/abs/2611.26627), 19 November 2026
+  [D]). Fixed, prompt-independent vectors added to block outputs and fitted to match the
+  RL-tuned model's output recover 90.0% to 96.3% of the reward gain on six image models,
+  at up to 17 H100 GPU-hours per model. Its training-free vectors, the mean difference of
+  block outputs, recover 12.2% to 79.0%, and the RL LoRA cut to rank 1 keeps 43.1% and
+  62.8%. It states "no claim of necessity", gives an attention identity for how a shared
+  shift becomes prompt-specific, and backs its shares with paired bootstrap intervals,
+  scorers outside the reward and a rater study. It does not cover step distillation and
+  does not compare weights.
+- **Language-model LoRAs** ([2611.32991](https://arxiv.org/abs/2611.32991), 24 November
+  2026 [D]). Keeping only the part of a LoRA's output that is shared by all inputs keeps
+  85% of its gain over 18 models; removing that part still keeps 61%; one trained constant
+  vector per layer matches a rank-8 LoRA (0.746 against 0.745 mean accuracy). For a LoRA
+  with random weights the change of each input already has a cosine of 0.84 (tasks) and
+  0.66 (behaviours) with that LoRA's own shared part, against 0.91 and 0.84 for trained
+  ones, so a large shared part is not by itself a sign of what was learned. "An adapter is
+  mostly a constant" is therefore now a general claim. What is left to this project is
+  the object (step distillation), the agreement between independent methods, a constant
+  read off the adapter without training, and the gradient account.
+- **Earlier.** [2507.08218](https://arxiv.org/abs/2507.08218) [D] says a LoRA "essentially
+  adds a constant steering vector" for one language-model task;
+  [2603.00425](https://arxiv.org/abs/2603.00425) [D] turns weight updates into activation
+  shifts to first order.
+- **Which counts as prior work.** ICML 2027 treats work made public less than two months
+  before the full-paper deadline as concurrent (read on icml.cc, 4 December 2026). With
+  the deadline on 22 January 2027, 2611.26627 is prior work by three days and 2611.32991
+  is concurrent.
+
+**Diversity of distilled models.** ReSeed (section 6), ReDiverse
+([2611.18550](https://arxiv.org/abs/2611.18550), 13 November 2026 [D]), Gandikota and Bau
+([2503.10637](https://arxiv.org/abs/2503.10637) [D]) and DP-DMD
+([2602.03139](https://arxiv.org/abs/2602.03139) [D]) all place the loss of diversity at
+the first, high-noise step. TWIST ([2611.33895](https://arxiv.org/abs/2611.33895), 25
+November 2026 [D]) and Naeem et al. ([2002.09797](https://arxiv.org/abs/2002.09797) [D])
+show that recall-type scores can rise while fidelity falls. The measure these papers use
+is the distance between images of one prompt over 8 to 10 seeds in DINO features.
+
+**Guidance.** Decoupled DMD ([2511.22677](https://arxiv.org/abs/2511.22677), 27 November
+2025 [D]) splits the distribution-matching gradient into a guidance term and a matching
+term and calls the first the engine of few-step conversion. Guidance Matters (section 3;
+26 February 2026) compares methods at a matched effective guidance scale. As far as their
+training scripts and papers say, all five SD 1.5 adapters used here were distilled from a
+guided teacher (the settings of TCD's SD 1.5 adapter and of Hyper-SD are not fully
+documented); they are run without guidance. Public pairs of one
+method with and without built-in guidance exist (PCM's "normalcfg" and "smallcfg"
+adapters, Hyper-SD's "CFG" adapters; both on the model hub on 4 December) and have not
+been compared in weights.
+
+**Samplers.** S-Finish ([2612.05142](https://arxiv.org/abs/2612.05142), 3 December 2026
+[D]) reports guided DPM-Solver++ on SD 1.5 at PickScore 20.46 with 4 steps and 21.14 with
+8, that is 8 and 16 network evaluations, and describes a distilled student's contribution
+as a learned shift. Learned solvers with 4 to 20 numbers (PAS,
+[2411.06503](https://arxiv.org/abs/2411.06503); LD3,
+[2405.15506](https://arxiv.org/abs/2405.15506); S4S,
+[2502.17423](https://arxiv.org/abs/2502.17423); DyWeight,
+[2603.11607](https://arxiv.org/abs/2603.11607) [D]) improve guided few-step FID. No
+training-free result without guidance at 4 evaluations was found. Glance
+([2512.02899](https://arxiv.org/abs/2512.02899), 2 December 2025 [D]) trains acceleration
+LoRAs from a single sample.
+
+**Why a LoRA would write a bias.** The split of a gradient into (mean error) times (mean
+input) plus a covariance term is written out for diffusion transformers in
+[2605.06169](https://arxiv.org/abs/2605.06169) [D] and for classifiers by Papyan
+([2008.11865](https://arxiv.org/abs/2008.11865) [D]). The spike that a non-zero mean
+puts into activation statistics is in 2512.04299 (section 4) and in MAC
+([2506.08464](https://arxiv.org/abs/2506.08464) [D]). LoRA-One assumes centred inputs,
+which removes exactly this term. No paper was found that states the mechanism for LoRA,
+or that tests it by centring a LoRA's input or by giving the LoRA a bias.
 
 ## What to read first
 

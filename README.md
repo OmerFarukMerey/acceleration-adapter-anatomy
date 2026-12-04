@@ -9,7 +9,8 @@ It is an individual term project for Generative Models for Multimedia at METU. T
 one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
 version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
-far are in [`docs/RESULTS.md`](docs/RESULTS.md). Last updated 30 November 2026.
+far are in [`docs/RESULTS.md`](docs/RESULTS.md). Results last updated 30 November 2026;
+the plan and the related work on 4 December 2026.
 
 ## Current direction
 
@@ -137,7 +138,10 @@ Last row: the base model at 28 steps.*
 and are still to be confirmed with the advisor; a FLUX.1-dev test at fewer steps; training
 the strengths with a full distillation loss. The current step is reading the closest
 papers ([study guide](research_ideas/study-guide.md)). A decision point is set for 6
-December 2026.
+December 2026. A search on 3 and 4 December found two papers of November 2026 that make
+the same kind of claim for RL post-training and for language-model LoRAs; what that asks
+of this project is in the [paper plan](research_ideas/paper-plan.md) and in section 11 of
+the [literature review](docs/LITERATURE_REVIEW.md).
 
 | Read | For |
 |---|---|
@@ -147,7 +151,7 @@ December 2026.
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
 | [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
-| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, in Turkish): the thesis, the gap in the literature, the missing experiments and the open decisions |
+| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
 
 ## Reproduce
 

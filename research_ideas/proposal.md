@@ -6,7 +6,7 @@
 |---|---|
 | Author | Ömer Faruk Merey (individual project) |
 | Course | Generative Models for Multimedia, METU |
-| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November) |
+| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November). Two rows of the risk table and the related work were updated on 4 December after a search for the closest work |
 | Status | Long version of the [one-page course proposal](proposal-one-page.pdf), which was due on 22 November 2026. Same hypotheses, with the plan, timeline and risks |
 
 Supporting documents: the [study results](../docs/RESULTS.md) behind every number here,
@@ -276,10 +276,10 @@ loss used.
 | Results weaken on FID at 5,000 captions and several seeds | Tested | They did not weaken: the 500-caption differences repeat at 5,000 captions and three seeds. The two exceptions were already visible: Flash Diffusion with constants, and a 2-point FID rise for Hyper-SD at rank 1 |
 | Samples are small | Medium | The main test now has 5,000 captions and three seeds; the other larger runs have 500 to 1,000 captions and one seed; SD3 Medium and FLUX.1-dev have 100. Intervals are reported |
 | The thresholds for the 5,000-caption run were not fixed with the advisor beforehand | Happened | The values used were written down before any score was read and are stated with the results. The advisor can still change them, and the report will then say they were set afterwards |
-| The constant shift is already known under another name | Medium | MTEO and ReSeed were read by an automated reader and do not report it for existing adapters. BitFit and DiffFit are in the reading plan |
+| The constant shift is already known under another name | High since 4 December | MTEO and ReSeed were read by an automated reader and do not report it for existing adapters. A search on 3 and 4 December found two papers of November 2026 that show the same form for other kinds of fine-tuning: RL post-training of diffusion transformers ([2611.26627](https://arxiv.org/abs/2611.26627)) and language-model LoRAs ([2611.32991](https://arxiv.org/abs/2611.32991)). Neither covers step distillation, compares methods in weights, or reads the constant off without training. What is left to this project, and the tests it now needs (necessity, other kinds of LoRA, the same read-off on RL adapters), are in the [paper plan](paper-plan.md) |
 | The gradient result is what LoRA theory predicts | Medium | LoRA-GA and LoRA-One say a LoRA follows its first gradient. The new part is that different distillation losses share that direction: shown for four losses, two of them with their second network in its starting state |
 | Agreement comes from shared training data, not from the task | Medium | Cannot be ruled out with public adapters. The gradient at the base weights uses no adapter and agrees with the shared direction at 0.44, which overlap in the adapters' training images cannot explain; the rest of the agreement could still come from data. Record each method's training data from its paper |
-| The effect is mostly built-in guidance | Medium | Partly, at the first step. B3 |
+| The effect is mostly built-in guidance | Medium to high | Partly, at the first step. B3. A re-reading of section 7's scores on 4 December: the base model with guidance at 4 steps already reaches 57% to 79% of the adapters' gain, and measured against it one constant keeps 83% to 102% on four methods and 30% on Flash Diffusion. A stronger guided sampler and adapters that leave guidance to the sampler have not been tested (paper plan, experiments 1.2 to 1.4) |
 | Results on SD 1.5 look dated | Medium | Weights on SDXL, SD3 and FLUX; function on SDXL and SD3 Medium. On FLUX.1-dev the function test was undecided and needs a setting with fewer steps |
 | "LoRA ranks can be cut" is seen as known | High | It is known, including rank-1 resizes on model hubs. The claims are agreement, mechanism and use |
 | No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan |
@@ -326,6 +326,18 @@ had been read in full by the author on 24 November; the reading plan is in the
 Searches on 15, 16, 19 and 21 November found no paper that compares acceleration adapters
 across methods or reduces them to a per-layer constant. Rank-1 versions of such adapters
 circulate on model hubs without measurement. That is a handful of searches, not proof.
+
+A wider search on 3 and 4 December again found none for acceleration adapters. It did find
+the same kind of claim for two other kinds of fine-tuning:
+
+- **RL post-training is activation steering** ([2611.26627](https://arxiv.org/abs/2611.26627),
+  19 November 2026): fitted, prompt-independent vectors recover 90% to 96% of the gain of
+  RL-tuned diffusion transformers; its vectors that need no training recover 12% to 79%.
+- **On Potentiality and Actuality of Foundation Models**
+  ([2611.32991](https://arxiv.org/abs/2611.32991), 24 November 2026): in language models,
+  the part of a LoRA's output shared by all inputs keeps 85% of its gain.
+
+Both are in section 11 of the literature review.
 
 ## Update of 30 November
 
