@@ -90,12 +90,13 @@ def unet_layer_names() -> dict[str, str]:
     return {n.replace(".", "_"): n for n, m in unet.named_modules() if hasattr(m, "weight") and m.weight is not None and m.weight.dim() >= 2}
 
 
-def load_factors(key: str, names: dict[str, str] | None = None) -> Factors:
-    """The UNet part of an adapter, factorized per layer. Cached under runs/."""
+def load_factors(key: str, names: dict[str, str] | None = None, adapter: Adapter | None = None) -> Factors:
+    """The UNet part of an adapter, factorized per layer. Cached under runs/. A file that is not in
+    ADAPTERS, the list the first studies loop over, is given as `adapter`; `key` then names its cache."""
     cache = config.RUNS / "study" / f"factors_{key}.pt"
     if cache.exists():
         return torch.load(cache)
-    a = ADAPTERS[key]
+    a = adapter or ADAPTERS[key]
     raw = load_file(hf_hub_download(a.repo, a.file, revision=a.rev))
     names = names or unet_layer_names()
     out: Factors = {}

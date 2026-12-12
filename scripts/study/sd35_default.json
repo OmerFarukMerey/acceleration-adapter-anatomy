@@ -1,0 +1,20 @@
+{
+ "about": "Stable Diffusion 3.5 Medium and the adapters of studies 8 and 20 on it (plan 0.4, 1.7, 2.2). A proposal: runs/study/sd35.json, if it exists, is read instead. Settings are the ones each model card states (read 9 December 2026); where a card states none, `note` says so. `run` marks the files that load in the stock diffusers pipeline; the others are compared in weights only. The base model is gated: its licence has to be accepted on Hugging Face.",
+ "repo": "stabilityai/stable-diffusion-3.5-medium",
+ "reference": {"steps": 40, "guidance": 4.5, "size": 1024},
+ "hosts": {
+  "stepx4": {"repo": "ShimaRinC/StepX-OPD-SD3.5", "file": "pytorch_lora_weights.safetensors", "family": "few-step", "run": true, "steps": 4, "guidance": 1.0, "sigmas": [1.0, 0.75, 0.5, 0.25], "size": 512, "scale": 1.0},
+  "turbo8": {"repo": "tensorart/stable-diffusion-3.5-medium-turbo", "file": "lora_sd3.5m_turbo_8steps.safetensors", "family": "few-step", "run": true, "steps": 8, "guidance": 1.5, "size": 1024, "scale": 1.0, "note": "the card's example is 1024 x 768"},
+  "turbo4": {"repo": "tensorart/stable-diffusion-3.5-medium-turbo", "file": "lora_sd3.5m_4steps.safetensors", "family": "few-step", "run": true, "steps": 4, "guidance": 1.0, "size": 1024, "scale": 1.0, "note": "the card states no setting for this file; 4 steps without guidance is assumed from its name"},
+  "grpo_pick": {"repo": "jieliu/SD3.5M-FlowGRPO-PickScore", "file": "lora/adapter_model.safetensors", "family": "reward", "run": true, "steps": 40, "guidance": 4.5, "size": 512, "note": "the scale is the adapter's alpha over its rank, read from adapter_config.json"},
+  "grpo_text": {"repo": "jieliu/SD3.5M-FlowGRPO-Text", "file": "lora/adapter_model.safetensors", "family": "reward", "run": false},
+  "grpo_geneval": {"repo": "jieliu/SD3.5M-FlowGRPO-GenEval", "file": "adapter_model.safetensors", "family": "reward", "run": false},
+  "turbo8s": {"repo": "tensorart/stable-diffusion-3.5-medium-turbo", "file": "lora-s-8step-final.safetensors", "family": "few-step", "run": false},
+  "shortcut": {"repo": "suchotino/sd3.5-medium-shortcut-lora", "file": "lora.safetensors", "family": "few-step", "run": false, "note": "needs its own sampler and a step-size embedder"},
+  "swd4": {"repo": "yresearch/swd-medium-4-steps", "file": "adapter_model.safetensors", "family": "few-step", "run": false, "note": "samples scale by scale with its own pipeline"},
+  "style_trpfrog": {"repo": "Prgckwb/trpfrog-sd3.5-medium-lora", "file": "*.safetensors", "family": "style", "run": false},
+  "style_mspaint": {"repo": "Clybius/mspaint-style-sd3.5medium", "file": "*.safetensors", "family": "style", "run": false},
+  "style_posters": {"repo": "AlekseyCalvin/Mayakovsky_Posters_SD3.5-M_rank16", "file": "*.safetensors", "family": "style", "run": false},
+  "style_foto": {"repo": "AdamLucek/sd3.5M-jareklfoto-LoRA-DreamBooth", "file": "*.safetensors", "family": "style", "run": false}
+ }
+}

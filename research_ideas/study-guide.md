@@ -4,15 +4,20 @@ What to study to understand the project, in what order, and what to look for in 
 paper. Written 11 November 2026 and rewritten 24 November 2026 for the current plan
 ([proposal.md](proposal.md)). Extended on 1 December 2026, after the GPU runs: a route
 through everything that was done, and the reading those runs call for. The lines that
-quote results follow [`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November. The same
+quote results follow [`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November, and as of
+5 December for its sections 19 to 23. The same
 papers are discussed in context in
 [`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md). On 4 December 2026 a pass of
-seven readings was added for the [paper plan](paper-plan.md).
+seven readings was added for the [paper plan](paper-plan.md). On 10 December 2026 a pass
+for the studies of the December run (prepared, not run) followed, with the few statistical
+ideas their [analysis plan](../docs/ANALYSIS_PLAN.md) uses (under "Background").
 
 **How far to trust the citations.** Every arXiv number here was checked against the arXiv
 listing, on 24 November 2026 or, for those added later, on 1 or 4 December 2026, and opens
-the paper named. The descriptions are less certain: most come from abstracts, search summaries
-or memory, and a few from an automated reader. The "Known from" columns say which. No
+the paper named. Those added on 10 December were checked on their arXiv pages (title,
+authors, date and abstract) by an automated reader on 10 to 12 December 2026. The
+descriptions are less certain: most come from abstracts, search summaries or memory, and a
+few from an automated reader. The "Known from" columns say which. No
 paper had been read in full by the author when this was written.
 
 **Two jobs, two parts.** "A route through everything that was done" is for understanding
@@ -25,9 +30,16 @@ trained.
 1. **Rank 1.** Each few-step adapter is close to one direction per layer (results,
    sections 1 and 7; at 5,000 captions and on SDXL and SD3 Medium in sections 7, 9, 17).
 2. **Agreement.** Independent methods partly agree on that direction, on four base models
-   and in function (sections 2, 5, 6 and 11).
+   and in function (sections 2, 5, 6 and 11). Against directions that follow the base
+   model's activations the margin is smaller, and clear layer by layer only for the
+   three closest methods (section 26).
 3. **A constant.** The direction acts almost like one fixed vector added to each layer's
-   output, for four of five methods (sections 4, 7, 9, 15 and 17).
+   output, for four of five methods (sections 4, 7, 9, 15 and 17). With one vector per
+   layer and step it holds for all five and for a sixth method held back, and the adapter
+   without that vector keeps almost none of its gain (sections 20 and 21). A style LoRA
+   is mostly such a vector too. Without it a style LoRA keeps 17% to 38% of its effect
+   and a few-step adapter 3% to 12%, with guidance, without it and at 4 steps on top of
+   LCM-LoRA: a difference of degree, large on one style LoRA of three (section 24).
 4. **Use.** With the direction fixed, about a thousand trained strengths give few-step
    sampling, 0.2 to 0.8 PickScore points below the public adapters (section 8).
 5. **Origin.** The gradients of four few-step losses at the base weights already point
@@ -38,23 +50,24 @@ adapter was trained.
 
 ## A route through everything that was done
 
-Eleven stages, about one sitting each. Start every stage with the matching part of
+Twelve stages, about one sitting each. Start every stage with the matching part of
 [plan-explained.md](plan-explained.md), which uses no jargon, then the results section,
 then the script. A stage is done when its questions can be answered without looking.
 
 | # | Stage | Results sections | Code in `scripts/study/` | Questions to be able to answer |
 |---|---|---|---|---|
 | 1 | What an adapter's change is: LoRA, the singular value decomposition, rank 1 | 1; plan-explained 3 to 5 | `adapters.py` (`factorize`, `rank1`, `bench`) | What are `u`, `v` and `s` of one direction? Why is the top direction the best rank-1 copy of a layer's change? What does "93% to 98% of the energy" count? |
-| 2 | Agreement between methods, and its controls | 2, 5, 6 | `s1_weights.py`, `s5_lineage.py`, `s8_other_models.py`, `s9_full_models.py` | Why do two unrelated directions give a cosine of about 0.02 and not 0? What would it mean if style adapters agreed at 0.5? How is "one adapter was trained from another" ruled out? |
+| 2 | Agreement between methods, and its controls | 2, 5, 6, 26 | `s1_weights.py`, `s5_lineage.py`, `s8_other_models.py`, `s9_full_models.py`, `s27_nulls.py` (`null`, `against_null`, `signed`) | Why do two unrelated directions give a cosine of about 0.02 and not 0? What would it mean if style adapters agreed at 0.5? How is "one adapter was trained from another" ruled out? Why is a random vector a weak reference when a layer's outputs have an effective rank of 27? Why is one layer a hard test for a number that is a mean over a hundred layers? What does it say that style LoRAs agree with the methods less than directions drawn from the activations do? |
 | 3 | Testing a reduced adapter by its images | 1, 3 | `s2_function.py`, `s6_strength.py` | What does recovery measure, and what can it not see? Which single number is tuned when a direction is borrowed, and on which prompts? |
 | 4 | The constant: from `s · u · (v · x)` to a fixed vector | 4, 15 | `s3_mechanism.py`, `s17_layer_types.py` | Why can `v · x` be replaced by its mean? In which layers does that fail, and why does the start token matter there? What do "two constants" add, and are they still the same for every prompt? |
 | 5 | Measuring quality at scale | 7, both parts | `s7_quality.py`, `s7_score.py`, `s7_seeds.py` | What do PickScore, CMMD, FID and KID each measure? Why are differences paired by caption, and what does the bootstrap interval say? What is "gain kept" divided by? Why is FID at 500 images not comparable with FID at 5,000? Why must a threshold be fixed before the results are read? |
 | 6 | Where in the network the effect sits | 10 | `s12_ablation.py` | What is removed in an ablation, and what is the difference between "removing the up blocks loses it" and "keeping only them keeps it"? |
-| 7 | An adapter built from other methods, and other step counts | 11, 14 | `s13_transfer.py`, `s16_steps.py`, `s19_steps_transfer.py` | What exactly comes from the other four methods and what from the host? Why do PCM and Hyper-SD keep less? What does section 14 show about Hyper-SD alone, and what about independent methods? |
+| 7 | An adapter built from other methods, and other step counts | 11, 14, 28 | `s13_transfer.py`, `s16_steps.py`, `s19_steps_transfer.py`, `s25_step_counts.py` | What exactly comes from the other four methods and what from the host? Why do PCM and Hyper-SD keep less? What does section 14 show about Hyper-SD alone, and what about independent methods? Why is the bias read again at each step count and not carried over from 4 steps, and why does one step leave nothing to average? |
 | 8 | Training the strengths | 8, both parts | `s10_train_shift.py` (`teacher_data`, `stepper`, `optimizer`) | What is the teacher, what is the loss, and which numbers are trained? Why is a random direction the control? Why did the comparison with the free vector change twice (learning rate, then training length)? |
 | 9 | Where the direction comes from: four loss gradients | 12, 13, 18 | `s14_gradient.py`, `s15_loss_gradient.py`, `s21_other_losses.py` (`distribution_matching`, `adversarial`, `fit_head`) | What is a gradient "at the base weights", and why is no adapter involved? What is the second network of a distribution-matching loss and of an adversarial loss, and what does "in its starting state" mean for each? Why does the distribution-matching gradient at the start equal the guidance term? |
 | 10 | Other models: SDXL, fine-tunes, SD3 Medium, FLUX.1-dev | 9, 16, 17 | `s11_sdxl.py`, `s18_finetunes.py`, `s20_transformers.py` (`HOSTS`, `load_factors`) | Why is "constants fitted on the base model, used on a fine-tune" a harder test than fitting them again? What differs between a flow-matching model's sampler and DDIM? Why does the FLUX.1-dev test decide nothing, and what test would? |
 | 11 | How the GPU run was organised | [gpu-plan.md](gpu-plan.md) | `src/wspd/store.py` (`claim`); the queue scripts in `runs/pod/queue/` | How do several copies of one command share the work? What is deleted after scoring and what is kept? Which files came back to the laptop, and what can no longer be recomputed without the pod's volume? |
+| 12 | The two parts of an adapter, and what the gain is measured from | 19, 20, 21, 22, 23, 24, 25, 27, 29; plan-explained 9 | `s29_margins.py`, `s22_necessity.py` (`measure`, `bias_hooks`, `fit`), `s36_yoso.py`, `s23_solvers.py` (`guided`, `table`), `s38_by_caption.py` (`repeatable`, `by_kind`), `s24_specificity.py` (`consistent`, `along`, `fit_stacked`, `moments`), `s41_diversity.py` (`between_seeds`, `set_measures`), `s26_fidelity.py` (`path_of`, `replay`), `s39_with_guidance.py` | What is the bias of an adapter, and why is it one vector per layer and step? Why must the mean of the remainder be measured again on its own sampling path? What do the sign-flipped, random and layer-shuffled controls each rule out? What changes when the gain is measured from the base model with guidance? Why is the cost counted in network evaluations, and what does the base model reach at 4, 8 and 16 of them? Why is a method that was held back worth more than a sixth method that was not? Why does a correlation between two seeds tell whether a loss belongs to the caption? Why does an image that has nothing to do with a LoRA score about 50% when its move is projected on the LoRA's move of the same caption, and zero on the mean move of the other captions? Why does a style LoRA have to be split without guidance and on top of LCM-LoRA at 4 steps before its rest can be compared with a few-step adapter's, and what does a mean taken per image settle that a fitted bias cannot? Why can two forms score the same and still be different functions, and what does replaying the adapter's own inputs settle? Why does a fixed offset at the network's output explain nothing when a fixed vector at every layer explains over 90%? With guidance, why is the gain measured from the base model at the same guidance, and why can the remainder's share rise while its points stay the same? |
 
 Three things to keep apart while going through it:
 
@@ -63,9 +76,13 @@ Three things to keep apart while going through it:
   explanation, supported by section 15's test and its repeat on fresh captions.
 - **Which definitions are our own.** The teacher-matching loss of section 8 and the two
   second networks of section 18 are choices made here, not any method's training.
-- **Where the claim stops.** One constant per layer is a result for four of five methods.
+- **Where the claim stops.** One constant per layer is a result for four of five methods;
+  one bias per layer and step is a result for all five, at 500 captions and one seed
+  (two seeds on 200 of them).
   The transfer is full on three hosts and partial on two. Trained strengths stay 0.2 to
-  0.8 points below the public adapters. FLUX.1-dev is undecided.
+  0.8 points below the public adapters. FLUX.1-dev is undecided. With guidance and a
+  better solver the base model reaches LCM-LoRA and TCD at four times their cost (section
+  22).
 
 ## First pass: eight readings
 
@@ -110,6 +127,23 @@ automated reader only.
 | 6 | LoRA-One, [2502.01235](https://arxiv.org/abs/2502.01235), the assumptions; then section 2 of [2512.04299](https://arxiv.org/abs/2512.04299) | Are the inputs assumed centred? What exactly is proved about a mean-induced spike, and for which matrix (activations or gradient)? | The mechanism: a LoRA writes a bias through the mean input |
 | 7 | The ICLR 2027 review threads of ReSeed and of 2611.32991 on OpenReview | What do reviewers ask of a paper whose claim is "it is a bias"? The pages ask for a browser check, so the automated reader could not open them | Which experiments a reviewer will expect |
 
+## Added on 10 December 2026: seven readings for the December run
+
+A search on 10 December looked for the work that the new studies answer to (section 12 of
+the literature review). These come before the second pass, after the readings of 4
+December. All seven are known only from their arXiv pages, and for WaDi's journal version
+also from its appendix B-B, read by an automated reader on 12 December.
+
+| # | Read | Question to answer | Affects |
+|---|---|---|---|
+| 1 | One Offset, Many Models, [2611.39674](https://arxiv.org/abs/2611.39674) | How is its offset read from a weight update, and what is left of the gain without it? Is its "shared offset" the same across groups? | Study 22's and study 40's split; whether the design is still the project's own (concurrent work) |
+| 2 | Towards Understanding the Mechanisms of Classifier-Free Guidance, [2505.19210](https://arxiv.org/abs/2505.19210) | What is its mean-shift term, does it depend on the sample, and at which noise levels does the linear picture hold? | Study 55 (b); the reading "mostly guidance" |
+| 3 | WaDi's journal version, [2612.12549](https://arxiv.org/abs/2612.12549), appendix B-B | How are the norm change and the direction change of a layer defined, and how are layers averaged? | Study 58's WaDi reading |
+| 4 | Visualizing Distribution Coverage, [2609.38853](https://arxiv.org/abs/2609.38853) | How is pass@k computed from many images of one prompt, and which distillation objectives lose coverage? | Study 47's coverage reading |
+| 5 | Crowded in B-Space, [2604.16826](https://arxiv.org/abs/2604.16826); LoRASpace, [2610.27444](https://arxiv.org/abs/2610.27444) | How much do unrelated LoRAs on one base share output directions, and against what reference? | Study 58's pool of 29 LoRAs; "agreement is specific to distillation" |
+| 6 | Align Your Steps, [2404.14507](https://arxiv.org/abs/2404.14507); guidance in a limited interval, [2404.07724](https://arxiv.org/abs/2404.07724) | Which timesteps and which guidance interval do they give for Stable Diffusion at few steps? | Study 53 and rule 1.2: the base model at its best without training |
+| 7 | Optimal ablation, [2409.09951](https://arxiv.org/abs/2409.09951) | How do zero, mean, optimal and resample ablation differ, and why can a mean put back be off-distribution? | The names of studies 22, 40 and 57's arms |
+
 ## Background
 
 Read these first only if a point is shaky.
@@ -132,6 +166,22 @@ Read these first only if a point is shaky.
 - **Statistics.** The paired bootstrap: the same captions under two versions, the
   difference per caption, and an interval from resampling the captions. Any introductory
   text covers it. It is behind every interval in the results.
+- **Statistics of the December run** (the [analysis plan](../docs/ANALYSIS_PLAN.md)).
+  *Non-inferiority:* a form is "not worse" than the full adapter when the lower end of the
+  95% bootstrap interval of the paired difference (form minus adapter, over captions) is
+  above −0.1 PickScore points. It does not show that the two are equal: a form that
+  passes may be worse by less than the margin, or better. *Holm's correction:* with
+  several one-sided p-values in one family (here HPS v2.1 and ImageReward within a
+  method), sort them, test the smallest at the level α divided by their number, the next
+  at α divided by one fewer, and stop at the first that fails; the chance of any false
+  claim in the family stays at most α. *pass@k:* for a prompt with m images of which c
+  are correct, 1 − C(m − c, k) / C(m, k), the chance that at least one of k images drawn
+  from them is correct; at k = 1 it is the plain share, and a larger k asks how much of
+  what the prompt allows a model covers. *A distance against a seed-to-seed floor:* the
+  cosine distance in DINOv2's image embedding between a form's image and the full
+  adapter's image of the same caption and noise, its median over captions divided by the
+  median distance between the adapter's own images of two seeds. 0 is the same image, 1 is
+  as far as another seed; study 59's rule asks for 0.5 or less.
 - **Flow matching.** SD3 Medium and FLUX.1-dev are trained with it
   ([2210.02747](https://arxiv.org/abs/2210.02747); rectified flow,
   [2209.03003](https://arxiv.org/abs/2209.03003)) and sampled with Euler steps on a shifted
@@ -146,7 +196,8 @@ Read these first only if a point is shaky.
 
 "Known from": **reader** = read in full or in main text by an automated reader,
 **search** = abstract, summary or snippet from a web search, **memory** = description
-written from memory.
+written from memory, **arXiv page** = title, authors, date and abstract checked on the
+arXiv page by an automated reader on 10 to 12 December 2026.
 
 ### The methods behind the adapters
 
@@ -180,6 +231,7 @@ written from memory.
 | Zheng and Yang, [2405.20750](https://arxiv.org/abs/2405.20750) | One-step distillation with most convolutions frozen. Compare with section 10, where convolutions matter most | search |
 | B-LoRA, [2403.14572](https://arxiv.org/abs/2403.14572) | The precedent for block-level analysis | search |
 | FreeU, [2309.11497](https://arxiv.org/abs/2309.11497) | Backbone against skip features; context for "the up blocks carry it" | memory |
+| StudentProbe, [2612.10628](https://arxiv.org/abs/2612.10628) | Distilled video students keep their teachers' attention and features; concurrent | arXiv page |
 
 ### Constants and few trained numbers
 
@@ -187,6 +239,12 @@ written from memory.
 |---|---|---|
 | ReSeed, [2610.37110](https://arxiv.org/abs/2610.37110) | Adds a constant bias per block to a distilled student, for diversity | reader |
 | Epsilon Scaling, [2308.15321](https://arxiv.org/abs/2308.15321); Time-Shift Sampler, [2305.15583](https://arxiv.org/abs/2305.15583) | Step-dependent corrections in the sampler; related to a constant per step | search |
+| Bias-only adaptation, [2505.18706](https://arxiv.org/abs/2505.18706); RED, [2402.15179](https://arxiv.org/abs/2402.15179); ReFT, [2404.03592](https://arxiv.org/abs/2404.03592) | A trained vector per layer, or a trained edit of the hidden states, stands in for a fine-tune of a language model. The form of studies 28 and 50 is known | arXiv page |
+| Prefix-tuning theory, [2310.19698](https://arxiv.org/abs/2310.19698); learned biases on random weights, [2407.00957](https://arxiv.org/abs/2407.00957) | What a fixed bias at a layer's output can do, and why a trained bias that works proves little alone | arXiv page |
+| Subliminal learning, [2606.00995](https://arxiv.org/abs/2606.00995) | A student of a steered teacher learns the steering vector: a reason a distilled LoRA could write a bias | arXiv page |
+| Bespoke solvers, [2310.19075](https://arxiv.org/abs/2310.19075), and their non-stationary form, [2403.01329](https://arxiv.org/abs/2403.01329); DPM-Solver-v3, [2310.13268](https://arxiv.org/abs/2310.13268); the timestep tuner, [2310.09469](https://arxiv.org/abs/2310.09469) | A few numbers shared by all inputs, on the sampler side; what studies 53 and 55 (a) set the bias against | arXiv page |
+| DICE, [2502.03726](https://arxiv.org/abs/2502.03726); A Noise is Worth Diffusion Guidance, [2412.03895](https://arxiv.org/abs/2412.03895) | Guidance moved into the text embedding or the start noise; study 55's text shift and moved start latent | arXiv page |
+| Common noise schedules are flawed, [2305.08891](https://arxiv.org/abs/2305.08891); One More Step, [2311.15744](https://arxiv.org/abs/2311.15744) | Brightness fixed by prompt-independent changes; why study 54 asks whether the gain is colour and tone | arXiv page |
 
 ### Shared structure across separately trained networks
 
@@ -195,6 +253,8 @@ written from memory.
 | EigenLoRAx, [2502.04700](https://arxiv.org/abs/2502.04700); the Universal Weight Subspace Hypothesis, [2512.05117](https://arxiv.org/abs/2512.05117); Share, [2602.06043](https://arxiv.org/abs/2602.06043) | The competing general claim that LoRAs share a subspace (see below) | search; the second reader |
 | SVCCA, [1706.05806](https://arxiv.org/abs/1706.05806); CKA, [1905.00414](https://arxiv.org/abs/1905.00414) | Similarity measures and how they mislead without baselines | memory |
 | Platonic Representation Hypothesis, [2405.07987](https://arxiv.org/abs/2405.07987); Git Re-Basin, [2209.04836](https://arxiv.org/abs/2209.04836) | Convergence of separately trained models; why a shared frozen base makes our comparison easier | memory |
+| Backbone-specific LoRA geometry, [2611.27201](https://arxiv.org/abs/2611.27201); emergent misalignment, [2506.11618](https://arxiv.org/abs/2506.11618) | LoRA directions carry their backbone's signature; different fine-tunes for one behaviour share a direction. What agreement between methods has to exceed | arXiv page |
+| On Task Vectors and Gradients, [2508.16082](https://arxiv.org/abs/2508.16082); LoRA-Squeeze, [2602.10993](https://arxiv.org/abs/2602.10993) | A weight change follows the first gradient; a LoRA cut to a low rank can beat one trained there. Sections 12 and 8, and study 35's rank ladder | arXiv page |
 
 ### Evaluation
 
@@ -204,6 +264,9 @@ written from memory.
 | Guidance Matters, [2602.22570](https://arxiv.org/abs/2602.22570); AGD, [2503.07274](https://arxiv.org/abs/2503.07274) | Few-step evaluation is confounded by built-in guidance | search |
 | Effectively unbiased FID, [1911.07023](https://arxiv.org/abs/1911.07023) | How FID depends on the number of images; why section 7's 500-image and 5,000-image values differ so much | memory |
 | Improved precision and recall, [1904.06991](https://arxiv.org/abs/1904.06991) | Separates fidelity from diversity. A way to ask why a constant gives a lower FID than the full adapter on three methods (section 7) | memory |
+| Exposing flaws of evaluation metrics, [2306.04675](https://arxiv.org/abs/2306.04675) | FID misses diffusion models' quality; DINOv2's embedding instead. Studies 46 and 59 | arXiv page |
+| GenEval 2, [2512.16853](https://arxiv.org/abs/2512.16853); HPSv3, [2508.03789](https://arxiv.org/abs/2508.03789) | GenEval has drifted and saturated; a newer preference score. Neither is in the December run | arXiv page |
+| Follow-Your-Preference++, nine reward models compared, [2606.03216](https://arxiv.org/abs/2606.03216); Inconsistencies in consistency models, [2411.08954](https://arxiv.org/abs/2411.08954) | Preference scores have biases of their own; closeness to a teacher is not quality. Why study 59 reads images apart from scores | arXiv page |
 
 ### How the shared-subspace papers relate to this project
 
@@ -240,7 +303,9 @@ Three checks, each against a claim the results now make. Do them after the first
   with three seeds, function tests on SD3 and FLUX, and the gradients of adversarial and
   distribution-matching losses (results sections 7, 17 and 18).
 - **The thresholds.** What counts as "holds" at 5,000 captions was proposed before the run
-  and is the advisor's to confirm. No paper settles it.
+  and was not agreed in time. For the December run it is settled: the advisor agreed on
+  10 December 2026 to the [analysis plan](../docs/ANALYSIS_PLAN.md), with a margin of
+  0.1 PickScore points and a test on captions that nothing has used.
 - **The shared-data question in full.** The papers say what each method trained on. Only
   training our own adapters on separate data would settle it.
 - **Writing.** Read two recent analysis papers from the target venue for structure. The
@@ -296,3 +361,26 @@ Every script starts with a description of what it asks and how to run it. Read t
   post-training and for language-model LoRAs, so the plan now rests on what they do not
   have: agreement between independent methods, a constant read off without training, the
   gradient account, and tests of necessity, of guidance and of other kinds of LoRA.
+- **From 5 December.** The laptop tests of that plan, stopped on 6 December; the rest is
+  left for a rented GPU, and its scripts (studies 43 to 52) were written by 9 December
+  without results so far. The first results: the scores of
+  the run at scale read against a margin and against the base model with guidance; the
+  bias alone and the adapter without it, where the bias keeps 97% to 101% of the gain and
+  the rest 0% to 12% (500 captions; 2% to 19% once the mean is read from COCO captions);
+  a sixth method, YOSO, that behaves the same; the base model with guidance and three
+  solvers at equal cost, which is 0.69 to 1.29 points below the adapters at twice their
+  cost and level with two of them at four times; and the scores read caption by caption,
+  where the constants lose a little on captions with people and the bias does not in
+  PickScore (sections 19 to 23). On 6 December the same split was made for two style
+  LoRAs: the bias alone keeps 77% and 81% of the shift they give every image, and the
+  LoRA without it still 43% and 67%, where a few-step adapter keeps 0% to 5% (section
+  24). The stored embeddings of the run at scale were read for how varied each form's
+  images are: the constants give more varied images than the adapter they came from, at
+  equal score (section 25).
+- **10 to 12 December.** The advisor agreed to the
+  [analysis plan](../docs/ANALYSIS_PLAN.md) on 10 December. Studies 53 to 59 were written
+  for the December run: the base model under more samplers, a colour and tone null,
+  guidance and timestep readings of the bias, its geometry, an exchange of the adapter's
+  output between images, a pool of 29 unrelated LoRAs, and image-level readings. They are
+  prepared, not run. A search of 10 December placed the work they answer to (section 12 of
+  the literature review, and the seven readings of 10 December above).

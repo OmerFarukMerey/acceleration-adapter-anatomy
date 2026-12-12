@@ -142,13 +142,23 @@ def summarize(per_image: dict[str, np.ndarray]) -> dict[str, float]:
     return out
 
 
-def paired_bootstrap(delta: np.ndarray, n: int = 10_000, seed: int = 0) -> dict[str, float]:
-    """Mean of a per-prompt difference with a 95% percentile interval."""
+def paired_bootstrap(delta: np.ndarray, n: int = 10_000, seed: int = 0, at_or_below: float | None = None) -> dict[str, float]:
+    """Mean of a per-prompt difference with a 95% percentile interval.
+
+    With `at_or_below`, also the share of the bootstrap means at or below that value, under the
+    key "share_at_or_below": the one-sided bootstrap p-value of "the mean is that low or lower",
+    from the same draws as the interval.
+    """
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(delta), size=(n, len(delta)))
     means = delta[idx].mean(axis=1)
     lo, hi = np.percentile(means, [2.5, 97.5])
-    return {"mean": float(delta.mean()), "lo": float(lo), "hi": float(hi)}
+    out = {"mean": float(delta.mean()), "lo": float(lo), "hi": float(hi)}
+    if at_or_below is not None:
+        # Compared in double precision: against single-precision means the value would first be rounded to single, and a mean a
+        # hair above it counted. Counted as "not above", so that a mean that is not a number (a broken score) counts as low.
+        out["share_at_or_below"] = float((~(means.astype(np.float64) > at_or_below)).mean())
+    return out
 
 
 def step_equivalent(value: float, steps: list[int], curve: list[float]) -> float:

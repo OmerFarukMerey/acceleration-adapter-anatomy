@@ -15,6 +15,23 @@ cards, 41 hours in all. They are reported where they belong: a subsection "at la
 scale" in sections 7, 8, 9, 11, 14 and 16, and two new sections, 17 (SD3 Medium and
 FLUX.1-dev in function) and 18 (two more losses). Findings 19 to 25 summarise them.
 
+On 4 December the experiment plan for the paper was written
+([paper-plan.md](../research_ideas/paper-plan.md)). Sections 19 onwards carry out the parts
+of it that fit on the laptop, from 5 December on. Sections 19, 23 and 25 read the scores
+and embeddings of the larger runs again. Section 26 compares weights with the base
+model's activations, and section 27 compares network outputs on 100 captions; neither
+makes an image. The others are new runs with 50 to 500 captions
+and one seed, with a second seed for three arms of section 20. Findings 26 onwards
+summarise them. The laptop runs were stopped on 6 December. The tests of the plan that
+they did not reach are left for a rented GPU, where they can run at the plan's sizes;
+section 30 checks that the two machines give the same scores. The scripts of those
+tests (studies 43 to 52) were written by 9 December and studies 53 to 59 by 12 December.
+Together they make the December GPU run, which is prepared and has not run
+([GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started));
+this document has no result of theirs yet. How their results will be read was fixed
+before the run in the [analysis plan](ANALYSIS_PLAN.md), agreed with the advisor on 10
+December 2026.
+
 ## Findings
 
 1. **Every acceleration adapter is close to one direction per layer.** The strongest of
@@ -22,6 +39,7 @@ FLUX.1-dev in function) and 18 (two more losses). Findings 19 to 25 summarise th
    the full adapter's prompt alignment in all five methods tested.
 2. **Independent methods partly agree on the direction.** The cosine between two
    methods' top output directions is 0.29 to 0.76. Random directions give 0.02 to 0.03.
+   Finding 33 holds it against a harder reference.
 3. **The agreement is specific to acceleration.** Style adapters agree with the
    acceleration adapters at 0.02 to 0.07, and with each other at 0.02 to 0.03.
 4. **The agreement is not inherited.** Adapters from different methods did not start from
@@ -129,23 +147,183 @@ From the larger runs of 29 and 30 November:
     0.50 to 0.72. The methods trained with these losses are not closer to them than
     LCM-LoRA and TCD are.
 
+From the laptop runs that began on 5 December:
+
+26. **Read as a test of "not worse by more than a margin", the main result holds for two
+    constants on four methods.** At 5,000 captions two constants are 0.05 to 0.17
+    PickScore points above the full adapter on LCM-LoRA, TCD, PCM and Hyper-SD. One
+    constant passes a 0.1-point margin on three of them and misses it on LCM-LoRA (−0.12).
+    Flash Diffusion fails every reduced form of section 7. Against the base model with
+    guidance at the same number of steps, which is twice the network evaluations, the
+    adapters lead by 0.70 to 1.29 points; of that lead one constant keeps 83% to 102% on
+    four methods and 30% on Flash Diffusion.
+27. **The constant part is needed, not only enough.** The bias is the mean of what an
+    adapter adds, one vector per layer and step. Alone on the base weights it keeps 97% to
+    101% of the PickScore gain on all five methods, Flash Diffusion included (97%), and
+    gives nearly the full adapter's image. The adapter with its bias subtracted keeps 0%
+    to 12% (500 captions; the same on the 300 of them that the first run did not have,
+    and with a second noise seed on 200).
+    With both means read from 64 COCO captions and not from the 16 development prompts,
+    the bias alone keeps the same (95% to 100%) and the adapter without it 2% to 19%, and
+    up to 27% in CLIP score: taking the mean out more exactly leaves three methods'
+    remainders more, not less (500 captions). What they keep is not a constant that
+    follows the caption. With the mean over positions taken out of every image they keep
+    2% to 16%, so it lies in the part that varies over positions (200 captions).
+    Sign-flipped, random and layer-shuffled constants stay below 8% (200 captions).
+28. **A sixth method, not looked at while the tests were designed, behaves the same.** YOSO
+    is 99% one direction per layer and agrees with the five at 0.17 to 0.34 (mismatched
+    layers 0.03). At its model card's setting its bias alone scores what the full LoRA
+    scores and the LoRA without its bias keeps 3% of the gain (200 captions).
+29. **With guidance and a better solver the base model needs four times the cost to reach
+    the first adapters.** Counted in network evaluations, its best setting at the adapters'
+    cost of 4 is 2.1 to 2.7 PickScore points below them, and at 8 still 0.69 to 1.29 below
+    (0.64 to 1.20 on captions that had no part in choosing the setting). At 16 it is level
+    with LCM-LoRA and TCD; at 50 only Hyper-SD is above it. The bias alone keeps 86% to
+    106% of the lead over the 8-evaluation setting, and 88% to 101% on the other captions
+    (200 captions for the grid, 300 more for the chosen settings, three solvers).
+30. **What the constants lose, they lose on captions with people.** Read per caption at
+    5,000 captions and three seeds, the top direction's losses are noise of the seed. The
+    constants have a small part that comes back with every seed and is shared between
+    methods: captions that mention people are 0.07 to 0.18 PickScore points behind the
+    other captions, on all five methods and on CLIP score too. Two constants are still not
+    below the full adapter on those captions; one constant is, by 0.07 to 0.23. The bias,
+    read at 500 captions and one seed, shows no such gap in PickScore (−0.03 [−0.07,
+    +0.02]); in CLIP score that run is too small to tell. What the bias loses on a
+    caption does not come back with a second seed (correlation −0.03 to +0.12 at 200
+    captions, every interval including zero).
+31. **A style LoRA is mostly its bias too. What is left without the bias is where it
+    differs from a few-step adapter, and it differs by degree.** The same split on three
+    public style LoRAs, two of them in most runs, on 50 captions. One fixed bias alone
+    keeps 70% to 108% of the shift the LoRA gives every image; a few-step adapter's
+    keeps 96% to 100%. Without its bias a style LoRA keeps 17% to 38% with the bias read
+    from COCO captions, and a few-step adapter 3% to 12%. The difference is not one of
+    setting: it is there at 25 steps with guidance (28% and 19%), at 25 steps without
+    (38% and 26%), and on top of LCM-LoRA at the adapters' own 4 steps (29%, 26% and
+    17%). With the mean over positions taken again for every image, the few-step
+    adapters keep 3% to 10%. The pixel-art LoRA is above that in every run (21% to 38%).
+    Monet A is above it without guidance (17% and 18%) and not with it (3%), and Monet B
+    is inside it in its one run (8%). By size a style LoRA is a fixed bias as much as a
+    few-step adapter is: 95% and 97% of what it adds, against 77% to 90%. So few-step
+    adapters are the LoRAs that come closest to being their bias, not the only ones
+    that mostly are (one seed; a shift of CLIP embeddings, not a rated quality).
+32. **A constant that is the same at every step samples more variedly than the adapter it
+    was read from.** Between the three seeds of a caption, images with one constant per
+    layer are 1.16 to 1.28 times as far apart as the full adapter's and with two constants
+    1.08 to 1.14 times; recall against the photos rises by 0.08 to 0.10 on four methods.
+    One constant pays for it in precision and density, two constants on LCM-LoRA do not.
+    The top direction samples as the full adapter does (5,000 captions, three seeds, read
+    from stored CLIP embeddings). So does the bias of finding 27, which differs by step:
+    1.01 to 1.03 times the full adapter's distance on four methods and 1.09 on Flash
+    Diffusion (200 captions, two seeds).
+33. **Against directions that follow the activations, the methods still agree, by less
+    than the first controls suggested.** A layer's outputs are far from even: two
+    directions drawn with a layer's output covariance have an absolute cosine of 0.16 to
+    0.21 on average, where random vectors give 0.02 to 0.03. The rule written beforehand
+    (every pair above that null's 99th percentile in the layers that hold 90% of its
+    weight) fails. Only the three pairs among LCM-LoRA, TCD and PCM are above it in most
+    of those layers (77% to 94%); pairs with Hyper-SD are in 39% to 63% and pairs with
+    Flash Diffusion in 14% to 36%. As a weighted mean over layers all ten pairs are
+    above the null, by 4.4 to 32.6 of its standard deviations. Three style LoRAs agree
+    with the methods at 0.02 to 0.07, below that null, so it is a harsher reference than
+    unrelated trained LoRAs are. The biases agree with their sign: cosine +0.22 to +0.79
+    between methods, with the same sign in 87% to 99% of the layers, against −0.02 to
+    +0.04 and chance for a style LoRA and a method (weights and activations on 16
+    prompts; no image).
+34. **At the network's output the bias does what the adapter does.** On the adapter's
+    own sampling path the bias, one vector per layer and step, explains 91% to 96% of
+    the adapter's change of the output on all five methods, and at least 87% at every
+    step; the rule written beforehand asked for 70%. A random direction explains −8% to
+    −3%, and the adapter without its bias 9% on LCM-LoRA and less than nothing on the
+    other four. One constant per layer, the same at every step, explains 71% to 86%, and
+    45% to 64% at the first step. A fixed offset added to the output itself explains
+    nothing: the bias is a constant inside the network, and what it does to the output
+    differs for every caption (100 captions, one seed; no image).
+35. **The bias also serves at 2 and 8 steps, and less well at 1.** Read at the step count
+    it is run at, the bias of the top direction keeps 92% to 103% of the gain at 2 steps
+    (LCM-LoRA, TCD, Hyper-SD) and 97% to 103% at 8; the rule written beforehand asked for
+    85% at 2 steps on three of four methods. What Hyper-SD loses at 2 steps (8%) its top
+    direction loses too. On Hyper-SD's 1-step adapter the bias keeps 86%, 0.52 points
+    below the full adapter. Without its bias the top direction keeps −8% to +4% at every
+    step count (200 captions, 100 at 1 step; one seed).
+36. **With guidance an adapter is still its bias, and guidance does not help it.**
+    LCM-LoRA and PCM at 4 steps with guidance 1.5 and 2, the range their releases name:
+    the bias alone keeps 100% to 122% of the adapter's gain over the base model in the
+    same setting, and the bias read without guidance serves there too (92% to 101%).
+    Without its bias LCM-LoRA keeps 2% and 8%, and PCM 20% and 26%, a larger share of a
+    smaller gain. With guidance the two adapters score 0.18 to 0.75 points below
+    themselves without it, at twice the network evaluations (100 captions, one seed).
+37. **The laptop and the rented machine give the same scores.** The same arms, captions
+    and seeds on both: on 500 captions no arm differs by more than 0.003 PickScore
+    points, and over five sets 5 of 127 intervals exclude zero. The two machines' images
+    of a caption have CLIP embeddings with a cosine of 0.99 or more, where two noise seeds
+    give 0.76 to 0.86. So results from the two machines can be compared and paired
+    (stored scores of 127 arms; no image).
+
 ## How far to trust this
 
+- **Two machines.** Sections 1 to 16 and 19 to 29 ran on a laptop, the runs at larger
+  scale on a rented machine with RTX 4090 cards. The same arms on both differ by at most
+  0.003 PickScore points on 500 captions (section 30). The laptop runs of December are
+  small, 50 to 500 captions and one seed, and are to be repeated at the plan's sizes;
+  the December GPU run, prepared and not run, is where that happens.
 - **Sample sizes differ by section.** Sections 1 to 4 use 16 prompts and one seed, with no
   intervals. Sections 10, 12, 13 and 15 use 50 to 400 COCO captions and one seed. The
   larger runs use 5,000 captions and three seeds (section 7), 1,000 (section 11), 500
   (sections 8, 9, 14, 16), 200 (SDXL fine-tunes) and 100 (section 17). Only section 7 has
-  more than one sampling seed.
+  more than one sampling seed. Sections 19, 23 and 25 read that run again. The other
+  sections from 20 on are laptop runs with 50 to 500 captions and one seed; three arms
+  of section 20 have a second seed on 200 captions. There the first seed turned out to
+  be a favourable draw for PCM's full adapter: every reduced form is 0.10 to 0.19 points
+  lower against it on that seed than on the next. A difference of that size at 200
+  captions and one seed can be the seed.
 - **The thresholds were not fixed with the advisor before the 5,000-caption run.** The
   proposal asked for that. The values used in section 7 were proposed on 29 November,
-  before any score of the run was read, and are still to be confirmed.
+  before any score of the run was read, and were not agreed in time. The margins of
+  section 19 and the rules that sections 20 onwards quote from the paper plan of 4
+  December were written before those runs and were proposals when the runs were read.
+  The advisor agreed to them on 10 December 2026, after these pilots: they are now the
+  [analysis plan](ANALYSIS_PLAN.md), with a margin of 0.1 PickScore points deciding,
+  and the test that counts is the one on captions 5,000 to 9,999, which is still to run.
+  The plan leaves the thresholds of 29 November as they were: proposed, not agreed. Its
+  section "Added on 12 December 2026" holds the rules of the studies added since and
+  reads rule 0.9a on the means read from COCO captions, the stricter reading.
+- **The bias of sections 20 onwards is read from 16 prompts,** the development prompts,
+  which are photos of textures and scenes and not COCO captions. The adapter without its
+  bias needs the mean to be measured again on its own sampling path. Section 20's first
+  table stops after three rounds, when two methods' means were still moving by 6% to 7%;
+  the runs after it go on until a round moves the mean by less than 1% or 2%.
+- **How much the adapter without its bias keeps depends on where the mean is read.** With
+  the development prompts' means it is 0% to 12% of the gain on COCO captions, with means
+  read from 64 COCO captions 2% to 19%, and in CLIP score up to 27% (section 20, the
+  means read from COCO captions; 500 captions). The bias alone scores the same either
+  way. Every other section that runs an adapter without its bias uses the development
+  prompts' means, so its remainder may be understated by as much: by 12 points of the
+  gain on PCM, 8 on TCD and 3 on Hyper-SD. In the December run every study that splits
+  an adapter reads both means from COCO items 10,000 to 10,063, as section 20's second
+  reading does ([analysis plan](ANALYSIS_PLAN.md)).
+- **Only three LoRAs of another kind were split,** all of them styles, on 50 captions
+  and one seed, and one of the three in a single run (section 24). The measure there is
+  a shift of CLIP embeddings, not a rated quality. A subject LoRA or one trained for a
+  preference score may split differently. What the split shows is a difference of
+  degree: without its bias a style LoRA keeps 17% to 38% of its effect and a few-step
+  adapter 3% to 12%. With the mean taken per image, one of the three style LoRAs is
+  inside the few-step adapters' range and a second is under guidance. That few-step
+  adapters are the only LoRAs that act as a bias is not supported; that they are the
+  ones that do so most nearly is, on these three. The December run adds two subject
+  LoRAs trained for it on the DreamBooth data set's dog and backpack (study 51) and 29
+  unrelated public LoRAs, weights only (study 58); prepared, not run.
+- **A sixth method was held back, the other five were not.** The tests were designed while
+  looking at LCM-LoRA, TCD, PCM, Hyper-SD and Flash Diffusion. Only YOSO (section 21) was
+  first opened after the tests were fixed.
 - **FID is against 5,000 photos.** Section 7 at scale scores each seed against the 5,000
   real photos of its captions. Published numbers often use 30,000 images and other
   reference sets, so the FID values compare within the table. The 500-caption FID of the
   first table is biased upward and only its differences mean anything.
 - **Function was tested on four base models, unevenly.** SD 1.5 (5,000 captions), SDXL
   (500), SD3 Medium (100) and FLUX.1-dev (100). The FLUX.1-dev test has little room: at 8
-  steps the base model is 0.4 points below the adapters, so it decides nothing.
+  steps the base model is 0.4 points below the adapters, so it decides nothing. The
+  December run covers FLUX.1-dev by its weights only (study 58): one RTX 4090 cannot
+  hold it for these tests.
 - **Training uses one simple loss.** The longer runs have 2,000 training captions, 4
   epochs, three orders of the training captions and 500 evaluation captions. The teacher
   is still guided 20-step sampling of the base model. Learning rates come from a short
@@ -165,10 +343,23 @@ From the larger runs of 29 and 30 November:
   fifth, Openjourney v4, is nearly the base model in the layers compared) and section 9
   has two SDXL fine-tunes, each with one seed. PickScore favours some of their styles, so
   scores compare within a model.
+- **How far the methods agree depends on the reference.** Against random vectors and
+  unrelated trained LoRAs (0.02 to 0.07) every pair is far above. Against directions
+  that follow the base model's activations (0.16 to 0.21 on average) the pairs across
+  method families are above only as a mean over layers, not layer by layer, and the
+  rule written for that test failed (section 26). LCM-LoRA, TCD, PCM and Hyper-SD also
+  change the same 278 layers at rank 64 and are consistency methods of one kind or
+  another, so "independent methods" overstates how separate they are.
 - **Shared training data is not ruled out.** The methods are independent in starting
   point, but all were trained from the same base model, possibly on overlapping images.
-- **The baseline has no guidance.** "None" is the base model at 4 steps without
-  guidance, so an adapter's measured effect mixes step-skipping and built-in guidance.
+- **The baseline of sections 1 to 18 has no guidance.** "None" is the base model at 4
+  steps without guidance, so an adapter's measured effect mixes step-skipping and built-in
+  guidance, and nobody uses that setting. Section 19 adds the base model with guidance at
+  the same number of steps, and section 22 its best setting among three solvers at 4, 8
+  and 16 network evaluations. At 8 evaluations, twice the adapters' cost, their lead is
+  0.69 to 1.29 points, not 2.7 to 3.6; at 16 the base model is level with two of them.
+  The solvers are general-purpose ones at library settings; a solver built or tuned for
+  very few steps was not run.
 
 ## Setup
 
@@ -180,9 +371,9 @@ From the larger runs of 29 and 30 November:
 | PCM (LCM-like) | `wangfuyun/PCM_Weights` | Phased consistency, adversarial | 278 | 64 | weights only |
 | Hyper-SD 1, 2, 4, 8-step | `ByteDance/Hyper-SD` | Segmented consistency, adversarial, preference | 278 | 64 | DDIM, trailing (4-step) |
 | Flash Diffusion | `jasperai/flash-sd` | Distribution matching, adversarial | 128 | 128 | LCM |
-| Style: Monet A | `neonforestmist/sd15-monet-lora` | Style (control) | 192 | 32 | weights only |
-| Style: Monet B | `J-YOON/lora-monet-sd1.5` | Style (control) | 192 | 8 | weights only |
-| Style: pixel art | `artificialguybr/pixelartredmond-1-5v-pixel-art-loras-for-sd-1-5` | Style (control) | 192 | 32 | weights only |
+| Style: Monet A | `neonforestmist/sd15-monet-lora` | Style (control) | 192 | 32 | weights; in section 24 DDIM at 25 steps, with guidance 7.5 and without, and LCM at 4 steps on top of LCM-LoRA |
+| Style: Monet B | `J-YOON/lora-monet-sd1.5` | Style (control) | 192 | 8 | weights; in section 24 LCM at 4 steps on top of LCM-LoRA |
+| Style: pixel art | `artificialguybr/pixelartredmond-1-5v-pixel-art-loras-for-sd-1-5` | Style (control) | 192 | 32 | weights; in section 24 as Monet A |
 
 Flash Diffusion and the style adapters change attention layers only, so comparisons with
 them cover those layers. Exact file names and revisions are in
@@ -271,7 +462,8 @@ The independent methods are LCM-LoRA, TCD, PCM, Hyper-SD 4-step and Flash Diffus
 
 - **The closest pair is LCM-LoRA and TCD** (0.76), both consistency methods. **The
   furthest is Hyper-SD and Flash Diffusion** (0.29). Agreement falls as the training
-  objectives differ more, and stays more than ten times the random value.
+  objectives differ more, and stays more than ten times the random value. Section 26
+  holds it against directions that follow the activations, a harder reference.
 - **The sign agrees too.** In 90% to 100% of layers, two acceleration adapters push in
   the same direction and not the opposite one. For pairs involving a style adapter it is
   38% to 64%, around chance.
@@ -579,9 +771,11 @@ the first 100 of these captions. On the other 4,900 (PickScore, three seeds):
 
 **Against the thresholds.** The proposal left the numeric thresholds for this run to be
 agreed with the advisor before it. That did not happen in time. The values used here were
-proposed on 29 November, before any score of this run was read, and are still to be
-confirmed: a reduced form holds if it keeps at least 90% of the full adapter's PickScore
-gain and raises FID by at most 2 points.
+proposed on 29 November, before any score of this run was read, and stay proposals, not
+agreed: a reduced form holds if it keeps at least 90% of the full adapter's PickScore
+gain and raises FID by at most 2 points. The [analysis plan](ANALYSIS_PLAN.md) of 10
+December 2026 does not make them agreed after the fact; it fixes how the tests are read
+from the December run on.
 
 - **Rank 1 holds on four methods and sits on the limit for Hyper-SD.** It keeps 95% to
   101% of the gain on all five. FID moves by -1.7 to +0.2 points on four methods. On
@@ -1711,6 +1905,2041 @@ gradient is compared as in section 12.
   guidance term, so it also restates section 4's link to guidance. 400 images, one base
   model.
 
+## 19. The main test read as a non-inferiority test, with two references
+
+Sections 7 to 18 report how much of an adapter's PickScore gain a reduced form keeps. That
+share depends on what the gain is measured from. This section reads the scores of the run
+at scale again, with no new image (study 29; 5,000 captions, seeds 0 to 2, scored on the
+rented machine).
+
+- **Primary reading:** the PickScore difference between a reduced form and the same
+  adapter's full version, per caption, seeds averaged, with a bootstrap interval over
+  captions. A form is "not worse by more than a margin" when the lower end of the interval
+  is above minus the margin. Two margins are shown, 0.1 and 0.2 points. Both were
+  proposals when this section was read. Since 10 December 2026 the
+  [analysis plan](ANALYSIS_PLAN.md) makes 0.1 the margin that decides and 0.2 a
+  sensitivity reading.
+- **Secondary reading:** the share of the gain kept, against two floors. A: the base model
+  at 4 DDIM steps without guidance, the same floor for every method (18.71). B: the base
+  model at 4 DDIM steps with guidance 7.5, which costs 8 network evaluations (20.42). The
+  base model at 25 guided steps scores 21.51.
+
+Difference from the full adapter in PickScore points, with 95% intervals. "Step" is one
+constant per layer and step (one seed); the other forms have three seeds.
+
+| Method (full) | Rank 1 | One constant per layer | Two constants | One per layer and step | Full minus guided base (B) |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA (21.13) | −0.01 [−0.01, 0.00] | −0.12 [−0.13, −0.10] | +0.17 [+0.15, +0.18] | −0.21 [−0.23, −0.19] | +0.70 |
+| TCD (21.26) | −0.02 [−0.02, −0.01] | +0.01 [0.00, +0.02] | +0.11 [+0.10, +0.12] | −0.07 [−0.09, −0.05] | +0.84 |
+| PCM (21.41) | +0.03 [+0.03, +0.04] | +0.02 [+0.01, +0.03] | +0.13 [+0.12, +0.14] | −0.05 [−0.07, −0.04] | +0.98 |
+| Hyper-SD (21.71) | −0.04 [−0.05, −0.04] | −0.03 [−0.04, −0.01] | +0.05 [+0.04, +0.06] | −0.16 [−0.17, −0.14] | +1.29 |
+| Flash Diffusion (21.45) | −0.20 [−0.20, −0.19] | −0.72 [−0.74, −0.71] | −0.39 [−0.40, −0.38] | −0.57 [−0.59, −0.55] | +1.03 |
+
+Share of the gain kept against floor A and against floor B:
+
+| Method | Rank 1 (A / B) | One constant (A / B) | Two constants (A / B) | One per layer and step (A / B) |
+|---|---:|---:|---:|---:|
+| LCM-LoRA | 100% / 99% | 95% / 83% | 107% / 124% | 92% / 71% |
+| TCD | 99% / 98% | 100% / 101% | 104% / 113% | 97% / 92% |
+| PCM | 101% / 103% | 101% / 102% | 105% / 113% | 98% / 95% |
+| Hyper-SD | 99% / 97% | 99% / 98% | 102% / 104% | 95% / 88% |
+| Flash Diffusion | 93% / 81% | 74% / 30% | 86% / 62% | 79% / 45% |
+
+- **At a margin of 0.1 points, two constants pass on four methods and one constant on
+  three.** Two constants are above the full adapter on LCM-LoRA, TCD, PCM and Hyper-SD.
+  One constant passes on TCD, PCM and Hyper-SD and fails on LCM-LoRA (−0.12); at 0.2 it
+  passes there too. Rank 1 passes on those four at either margin.
+- **Flash Diffusion fails every form at either margin,** rank 1 included (−0.20, lower end
+  −0.205).
+- **How large is 0.1.** Two public adapters differ by more: LCM-LoRA is 0.14 below TCD,
+  TCD 0.14 below PCM, PCM 0.31 below Hyper-SD. Two seeds of the same adapter differ by at
+  most 0.016 in the mean. A margin of 0.2 would call LCM-LoRA and TCD equivalent.
+- **Against the guided base the picture of the four methods stays and Flash Diffusion's
+  gets worse.** The full adapters are 0.70 to 1.29 points above the base model with
+  guidance at 8 evaluations, not the 2.7 to 3.6 of section 7. Of that smaller gain, one
+  constant keeps 83% on LCM-LoRA and 98% to 102% on TCD, PCM and Hyper-SD; on Flash
+  Diffusion it keeps 30% and two constants 62%.
+- **The floor of section 7 was not the same for every method.** There the adapter-free arm
+  used each method's own sampler; with the LCM sampler the base model scores 17.85, with
+  DDIM 18.71. That made the gain of LCM-LoRA and Flash Diffusion 0.86 points larger. With
+  the common floor Flash Diffusion's one-constant share is 74%, not 80%.
+- **The adapter built from the other four methods (section 11, 1,000 captions, one seed)**
+  is above the host's own adapter on LCM-LoRA (+0.09 [+0.04, +0.14]) and TCD (+0.15
+  [+0.12, +0.18]) and fails either margin on PCM (−0.62), Hyper-SD (−0.88) and Flash
+  Diffusion (−0.25). Against floor B it keeps 112%, 117%, 40%, 34% and 76%.
+- **The trained forms of section 8 (500 captions) are above the guided base and below
+  every public adapter.** The free vector scores 21.10: 0.65 [0.59, 0.72] above the base
+  model with guidance at twice the cost, and 0.10 [0.03, 0.17] below LCM-LoRA, 0.70 below
+  Hyper-SD. The 1,112 strengths are 0.57 above the guided base, a random direction 0.53
+  below it.
+- **For planning:** with 1,000 captions and one seed the interval of such a difference is
+  about ±0.02 to ±0.05 points wide on each side.
+- **Limits.** The margins were proposals when this was read; the choice between 0.1 and
+  0.2 changes what is said about one constant on LCM-LoRA and about nothing else.
+  PickScore is one learned score. Floor B uses plain DDIM with guidance 7.5; section 22
+  looks for a better setting of the base model at the same cost.
+
+## 20. The constant part alone, and the adapter without it
+
+Sections 4, 7 and 15 kept the mean of an adapter's coefficient, dropped the rest, and the
+images stayed as good. That shows the constant part is enough. It does not show that the
+rest does nothing. Here the two parts are separated exactly and each runs alone (study
+22).
+
+A change of rank r adds `U (s * (V x))` to a layer's output. The mean of the coefficient
+`V x` over the 16 development prompts and over positions is a fixed vector per layer and
+step. In the 32 key and value layers of cross-attention it is taken separately for the
+start token and for the other 76 tokens (section 15).
+
+- **The bias:** that mean times `U s`, added to the layer's output on the base weights. No
+  weight changes. It is the same for every prompt and every position: one vector per layer
+  and step. In the adapter's own basis that is 64 numbers per layer and step, about 79,000
+  in all for a rank-64 adapter on 278 layers; LCM-LoRA has 67 million.
+- **The remainder:** the adapter, with that vector subtracted from each layer's output.
+  Without the bias the later layers and steps receive something else, so the mean was
+  measured again on the remainder's own sampling path and subtracted again, three rounds
+  over.
+- **The bias of the other four methods:** the plain average of their four biases, on the
+  base weights, with the host's sampler. Nothing of the host's adapter is used and no
+  number is fitted to it.
+- **Three controls** on the two-constant form of section 15, on the base weights: every
+  constant with its sign flipped; a random unit direction per layer, same size; every
+  layer given the constant of another layer of the same shape.
+
+200 COCO captions (the first 200 of section 7, same seeds), one seed, 4 steps without
+guidance, generated and scored on the laptop. "Gain kept" is the share of the full
+adapter's PickScore gain over the base model without an adapter at the same sampler, with
+a bootstrap 95% interval over captions.
+
+![Two captions. Rows: LCM-LoRA, TCD, PCM, Hyper-SD, Flash Diffusion. In each group of six: no adapter, full adapter, the bias alone, the adapter without its bias, the bias of the other four methods, the constants with their sign flipped](../results/study/s22_necessity.jpg)
+
+*Two captions. Rows: LCM-LoRA, TCD, PCM, Hyper-SD, Flash Diffusion. In each group of six:
+no adapter, full adapter, the bias alone, the adapter without its bias, the bias of the
+other four methods, the constants with their sign flipped.*
+
+| Method | No adapter | Full adapter | Bias alone, gain kept | Adapter without its bias, gain kept | Bias alone minus full adapter |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | 17.83 | 21.25 | 101% [99, 103] | 0% [−1, 1] | +0.04 [−0.03, +0.12] |
+| TCD | 18.30 | 21.37 | 98% [96, 99] | 0% [−1, 2] | −0.07 [−0.12, −0.02] |
+| PCM | 18.77 | 21.61 | 95% [94, 97] | 7% [5, 9] | −0.13 [−0.19, −0.08] |
+| Hyper-SD | 18.77 | 21.86 | 99% [97, 101] | 12% [10, 15] | −0.04 [−0.10, +0.02] |
+| Flash Diffusion | 17.83 | 21.55 | 96% [95, 98] | 1% [1, 2] | −0.14 [−0.20, −0.07] |
+
+LPIPS distance to the full adapter's image of the same caption and seed (lower is closer),
+and the CLIP score of four arms:
+
+| Method | Bias alone | Adapter without its bias | Rank 1 | One constant per layer (section 7) | CLIP: no adapter / remainder / bias / full |
+|---|---:|---:|---:|---:|---|
+| LCM-LoRA | 0.25 | 0.95 | 0.13 | 0.51 | 0.202 / 0.205 / 0.307 / 0.306 |
+| TCD | 0.16 | 0.90 | 0.07 | 0.41 | 0.235 / 0.234 / 0.308 / 0.309 |
+| PCM | 0.20 | 0.78 | 0.16 | 0.43 | 0.247 / 0.250 / 0.306 / 0.306 |
+| Hyper-SD | 0.24 | 0.82 | 0.35 | 0.50 | 0.247 / 0.258 / 0.314 / 0.316 |
+| Flash Diffusion | 0.27 | 0.93 | 0.23 | 0.49 | 0.202 / 0.205 / 0.310 / 0.313 |
+
+CMMD, the CLIP-MMD distance between the 200 images and the real COCO photos of the same
+captions (lower is better; it is not a learned preference score), and the share of
+captions on which the bias alone has the higher PickScore of the two:
+
+| Method | No adapter | Full adapter | Bias alone | Adapter without its bias | Bias of the other four | Captions where the bias beats the full adapter |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 3.61 | 0.51 | 0.49 | 3.57 | 0.54 | 51% |
+| TCD | 2.83 | 0.42 | 0.44 | 2.86 | 0.59 | 42% |
+| PCM | 2.39 | 0.46 | 0.48 | 2.25 | 0.70 | 35% |
+| Hyper-SD | 2.39 | 0.69 | 0.64 | 2.17 | 0.64 | 46% |
+| Flash Diffusion | 3.61 | 0.53 | 0.47 | 3.48 | 0.55 | 39% |
+
+Gain kept by the controls, by the two parts of the top direction alone, and by the adapter
+with the bias subtracted only once (the mean measured with the adapter running, not again
+on the remainder's own path):
+
+| Method | Sign flipped | Random direction | Layers shuffled | Bias of the top direction | Top direction without its bias | Bias subtracted once |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | −6% [−8, −5] | −1% [−1, 0] | 1% [0, 3] | 100% [98, 103] | 0% [−1, 0] | 6% [4, 8] |
+| TCD | −30% [−35, −26] | −1% [−2, 0] | 8% [6, 9] | 98% [96, 100] | −4% [−5, −2] | 7% [5, 9] |
+| PCM | −50% [−56, −43] | −3% [−5, −2] | 3% [2, 5] | 97% [95, 99] | −1% [−3, 1] | 12% [9, 14] |
+| Hyper-SD | −47% [−53, −41] | −2% [−4, −1] | 1% [−1, 3] | 97% [94, 99] | 3% [2, 5] | −42% [−47, −37] |
+| Flash Diffusion | −12% [−14, −10] | −1% [−2, 0] | −7% [−9, −6] | 93% [91, 95] | 1% [0, 1] | −8% [−9, −6] |
+
+The bias of the other four methods on each host. "Against the guided base" is the share of
+the full adapter's lead over the base model at 4 DDIM steps with guidance 7.5 (20.46 on
+these captions, 8 network evaluations).
+
+| Host | PickScore | Minus the host's full adapter | Gain kept | Against the guided base | LPIPS to the full adapter |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | 21.47 | +0.22 [+0.11, +0.32] | 106% [103, 110] | 127% | 0.49 |
+| TCD | 21.46 | +0.09 [0.00, +0.18] | 103% [100, 106] | 110% | 0.40 |
+| PCM | 21.06 | −0.55 [−0.64, −0.45] | 81% [78, 84] | 52% | 0.50 |
+| Hyper-SD | 20.99 | −0.87 [−0.97, −0.77] | 72% [69, 75] | 38% | 0.46 |
+| Flash Diffusion | 21.28 | −0.26 [−0.38, −0.14] | 93% [90, 96] | 76% | 0.58 |
+
+- **The bias alone keeps 95% to 101% of the gain; the adapter without it keeps 0% to
+  12%.** On LCM-LoRA, TCD and Flash Diffusion the remainder scores like the base model
+  without an adapter, and its CLIP score is the base model's (0.20 to 0.24, against 0.31
+  for the full adapter). On PCM and Hyper-SD it keeps 7% and 12%.
+- **The rule written down before the run holds on all five methods.** The plan asked that
+  the remainder keep at most 25% of the gain and that every control stay below 10%. The
+  largest remainder is 12% [10, 15], the largest control 8% [6, 9]. The two numbers of the
+  rule were a proposal when this was read, like the margins of section 19. The analysis
+  plan agreed them on 10 December 2026; its section added on 12 December reads the rule
+  on the means read from COCO captions (the subsection on them below), not on these.
+- **The bias gives nearly the full adapter's image, not only its score.** LPIPS 0.16 to
+  0.27, against 0.41 to 0.51 for the one constant per layer of section 7 and 0.78 to 0.95
+  for the remainder. On Hyper-SD the bias is closer to the full adapter's image than the
+  adapter's own top direction is (0.24 against 0.35).
+- **A second measure says the same.** CMMD of the bias alone is within 0.06 of the full
+  adapter's on every method (the two halves of the captions differ by up to 0.06), and
+  the remainder's is the base model's: 2.2 to 3.6 against 0.4 to 0.7. For comparison, the
+  base model with guidance scores 0.87 at 4 steps and 0.48 at 25.
+- **Against the guided base** (section 19's floor B) the bias keeps 105%, 93%, 89%, 97%
+  and 88% of the full adapter's lead.
+- **Against a margin of 0.1 points 200 captions are too few to decide.** The bias is
+  between 0.04 above and 0.14 below the full adapter, and the intervals are about ±0.06
+  wide. LCM-LoRA and Hyper-SD pass (lower ends −0.03 and −0.10); TCD, PCM and Flash
+  Diffusion do not (−0.12, −0.19, −0.20). At 0.2 four pass and Flash Diffusion sits on
+  the line. The subsection below reads it at 500 captions, and the last one with a
+  second seed.
+- **Flash Diffusion is a bias as well, once the bias may differ by step and by token
+  group.** One constant per layer keeps 79% on these captions and two constants 90%. The
+  bias keeps 96% and is level with Flash Diffusion's top direction (+0.02 [−0.04, +0.09]).
+  The exception of sections 7 and 15 came from the form of the constant.
+- **Sign, direction and layer all matter.** A random direction of the same size does
+  nothing (−3% to 0%). The constants of other layers do little (−7% to +8%). Flipping the
+  sign makes the images worse than without an adapter, on PCM and Hyper-SD by half of the
+  gain.
+- **A bias made from the other four methods works on LCM-LoRA and TCD with nothing fitted
+  to the host:** 0.22 and 0.09 points above the host's own full adapter. On Flash
+  Diffusion it keeps 93%, on PCM 81%, on Hyper-SD 72%. Section 11 found the same order
+  with the re-scaled rank-1 direction (+0.09, +0.15, −0.62, −0.88 and −0.25 at 1,000
+  captions). The image is a different one (LPIPS 0.40 to 0.58).
+- **The top direction splits the same way:** its bias keeps 93% to 100%, the top direction
+  without its bias −4% to 3%.
+- **Subtracting the bias once is not enough.** With the mean measured only on the
+  adapter's own path the remainder keeps 6% to 12% on LCM-LoRA, TCD and PCM and falls far
+  below the base model on Hyper-SD (−42%). The mean on the remainder's own path differs
+  from the first one by 35% to 59% of its size, so the test needs the re-measured version.
+- **How far the re-measuring had settled.** In the third round the remainder's mean moved
+  by 0.3% to 0.5% of its size on LCM-LoRA, TCD and Flash Diffusion, and still by 6% and 7%
+  on PCM and Hyper-SD. Those are the two methods whose remainder keeps something. The
+  subsection below goes on until the mean has settled, and the two remainders keep the
+  same.
+- **On other captions part of the mean is left.** The means come from 16 prompts. On 32
+  other captions the remainder's coefficient averages to 15% to 22% of the size of the
+  mean that was subtracted, not to zero. The running adapter's own mean differs between
+  the two prompt sets by about as much (11% to 25%), so this is the prompt set and not
+  the subtraction. The 200 scored captions are other captions too, so the remainder arms
+  carry this leftover. A later subsection reads the means from COCO captions, which
+  removes it.
+- **Limits.** 200 captions and one seed, on the laptop in single precision; the last
+  subsection adds a second seed for three arms. PickScore is one learned score; CMMD at
+  200 images is the only other measure here. The means were read from 16 prompts on the
+  adapter's own sampling path. The bias has one vector per layer and step (two where the
+  layer reads the prompt), not one per layer. The remainder was tested at 4 steps without
+  guidance only.
+
+### At 500 captions, with the remainder's mean settled
+
+The same test on the first 500 captions of section 7: the 200 above and 300 more. Three
+arms were generated for the new captions: the bias alone, the bias of the other four
+methods, and the adapter without its bias. Two things differ from the run above.
+
+- **The remainder's mean was re-measured until it stopped moving:** until a round moved it
+  by less than 1% of its size, not for three rounds whatever happened. LCM-LoRA, TCD and
+  Flash Diffusion needed one more round (it moved by 0.02% to 0.05%), PCM and Hyper-SD two
+  (1.4% then 0.2%, and 2.3% then 0.6%). The settled mean is 1.2% away from the three-round
+  one on PCM and 2.0% on Hyper-SD. This arm was generated for all 500 captions.
+- **The 300 new captions are also read on their own.** The forms, the measures and the
+  rule were fixed on the first 200. For the bias alone and the bias of the other methods
+  the first 200 rows are the images of the tables above, so only the 300 are a new sample.
+
+| Method | No adapter | Full adapter | Bias alone, gain kept | Bias alone minus full adapter | Adapter without its bias, gain kept | New captions: bias alone | New captions: adapter without its bias |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 17.85 | 21.21 | 101% [99, 102] | +0.02 [−0.03, +0.06] | 1% [0, 1] | 100% [99, 102] | 1% [0, 2] |
+| TCD | 18.28 | 21.32 | 98% [97, 99] | −0.06 [−0.09, −0.02] | 0% [−1, 1] | 98% [97, 100] | 0% [−1, 2] |
+| PCM | 18.71 | 21.49 | 97% [96, 99] | −0.08 [−0.11, −0.04] | 7% [6, 9] | 99% [97, 100] | 8% [5, 10] |
+| Hyper-SD | 18.71 | 21.79 | 99% [98, 101] | −0.02 [−0.06, +0.02] | 12% [11, 14] | 100% [98, 101] | 12% [10, 14] |
+| Flash Diffusion | 17.85 | 21.50 | 97% [96, 98] | −0.12 [−0.16, −0.08] | 1% [1, 2] | 97% [95, 98] | 1% [0, 2] |
+
+The other measures on the 500 captions, and the bias against the two constants per layer
+of section 15 (same captions and seed; those images come from the rented machine):
+
+| Method | LPIPS to the full adapter: bias alone / adapter without its bias | CMMD: no adapter / full adapter / bias alone / adapter without its bias | Captions where the bias beats the full adapter | Bias alone minus two constants |
+|---|---|---|---:|---:|
+| LCM-LoRA | 0.25 / 0.95 | 3.59 / 0.51 / 0.50 / 3.51 | 51% | −0.09 [−0.15, −0.03] |
+| TCD | 0.16 / 0.90 | 2.83 / 0.44 / 0.43 / 2.84 | 44% | −0.11 [−0.17, −0.05] |
+| PCM | 0.20 / 0.78 | 2.39 / 0.47 / 0.48 / 2.22 | 42% | −0.17 [−0.23, −0.12] |
+| Hyper-SD | 0.23 / 0.82 | 2.39 / 0.69 / 0.64 / 2.12 | 50% | −0.05 [−0.11, 0.00] |
+| Flash Diffusion | 0.26 / 0.92 | 3.59 / 0.52 / 0.48 / 3.46 | 39% | +0.25 [+0.20, +0.30] |
+
+The bias of the other four methods on each host (the base model at 4 DDIM steps with
+guidance 7.5 scores 20.43 on these captions):
+
+| Host | PickScore | Minus the host's full adapter | Gain kept | Against the guided base | LPIPS to the full adapter | CMMD | Minus the full adapter on the new captions |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 21.46 | +0.25 [+0.19, +0.32] | 107% [105, 110] | 132% | 0.49 | 0.56 | +0.27 [+0.19, +0.36] |
+| TCD | 21.43 | +0.11 [+0.06, +0.16] | 104% [102, 105] | 112% | 0.40 | 0.58 | +0.12 [+0.06, +0.19] |
+| PCM | 20.98 | −0.51 [−0.57, −0.44] | 82% [80, 84] | 52% | 0.50 | 0.68 | −0.48 [−0.57, −0.40] |
+| Hyper-SD | 20.92 | −0.87 [−0.93, −0.81] | 72% [70, 74] | 36% | 0.46 | 0.62 | −0.87 [−0.94, −0.79] |
+| Flash Diffusion | 21.29 | −0.21 [−0.29, −0.14] | 94% [92, 96] | 80% | 0.57 | 0.57 | −0.18 [−0.28, −0.09] |
+
+- **The result holds at two and a half times the captions.** The bias alone keeps 97% to
+  101% of the gain (95% to 101% at 200), the adapter without its bias 0% to 12%. On the
+  300 new captions alone the two ranges are 97% to 100% and 0% to 12%.
+- **Settling the mean changes nothing on PCM and Hyper-SD.** Their remainders keep 7%
+  [6, 9] and 12% [11, 14], as after three rounds. So what is left there is not an
+  unsettled mean. It is at most half of what the rule allowed (25%). This run does not
+  say what it is. One candidate is the part of the mean that 16 prompts do not capture
+  (the bullet "On other captions part of the mean is left" above); the other is a part
+  that depends on the prompt and helps a little. The next subsection tests the first and
+  rules it out, and finds what is kept in the part of the adapter that varies over
+  positions.
+- **Against a margin of 0.1 points three methods pass; against 0.2 all five do.** The
+  lower ends are −0.03 (LCM-LoRA), −0.09 (TCD), −0.11 (PCM), −0.06 (Hyper-SD) and −0.16
+  (Flash Diffusion). PCM misses 0.1 narrowly. Flash Diffusion's bias is 0.12 below its
+  full adapter, which is past that margin at any number of captions.
+- **A bias made from the other four methods is above the host's own adapter on LCM-LoRA
+  and TCD,** by 0.25 and 0.11 points, and by 0.27 and 0.12 on the new captions alone. On
+  Flash Diffusion it keeps 94%, on PCM 82%, on Hyper-SD 72%. Nothing in it was fitted to
+  the host.
+- **CMMD and LPIPS read as before.** The bias alone is within 0.05 of the full adapter's
+  CMMD on every method, and the remainder's is the base model's. The base model with
+  guidance scores 0.87 at 4 steps and 0.48 at 25 on these captions.
+- **The bias is not the highest-scoring constant on four methods.** Two constants per
+  layer, the same at every step, score 0.05 to 0.17 points above the bias on LCM-LoRA,
+  TCD, PCM and Hyper-SD (and at or above the full adapter, sections 7 and 19). On Flash
+  Diffusion the bias is 0.25 above them. What the bias has is that it is the adapter's
+  own mean: the adapter splits exactly into it and a remainder, and its image is close to
+  the adapter's (LPIPS 0.16 to 0.26, against 0.41 to 0.51 for one constant per layer).
+- **Limits.** One seed; the last subsection adds a second on the first 200 captions. The
+  remainder was still tested at 4 steps without guidance only.
+
+### The means read from COCO captions
+
+The means above come from the 16 development prompts, and on other captions the
+remainder's coefficient still averaged to 15% to 22% of the mean that was subtracted. The
+subsection above left two candidates for what the remainders of PCM and Hyper-SD keep.
+This run tests the first: is it the part of the mean that 16 prompts miss? Two more arms
+then test whether it is a constant that follows the caption. (Study 40.)
+
+- **Both means are read from 64 COCO captions that no table scores** (items 10,000 to
+  10,063 of the fixed order): the bias with the adapter running, and the remainder's own
+  mean, re-measured from the settled one above until a round moves it by less than 1% of
+  its size.
+- **64 further captions** (items 10,064 to 10,127) only check how much mean is left.
+- **Both parts then run on the first 500 captions of section 7,** same seed, and are
+  compared with the same part from the subsection above on the same captions. The first
+  200 were run and read first; the 300 after them are also read on their own.
+- **Two more arms take the mean again for every image.** A mean over captions is one
+  vector for all of them. Here the mean of the coefficient over positions is taken while
+  the image is made, for each image, layer and step (in the layers that read the prompt
+  separately for the start token and the other tokens, as above). Nothing is read
+  beforehand and nothing is left over. *The mean per image alone* adds that mean on the
+  base weights: it is constant over positions, but it follows the caption and the noise.
+  *The adapter without its mean per image* keeps only what differs from position to
+  position. Both run on the first 200 captions.
+
+![Two captions. Rows: LCM-LoRA, TCD, PCM, Hyper-SD, Flash Diffusion. In each group of seven: no adapter, full adapter, the bias alone with its mean from COCO captions, the adapter without its bias with the development prompts' means, the adapter without its bias with the means from COCO captions, the mean per image alone, the adapter without its mean per image](../results/study/s40_caption_means.jpg)
+
+*Two captions. Rows: LCM-LoRA, TCD, PCM, Hyper-SD, Flash Diffusion. In each group of
+seven: no adapter, full adapter, the bias alone with its mean from COCO captions, the
+adapter without its bias with the development prompts' means, the adapter without its
+bias with the means from COCO captions, the mean per image alone, the adapter without its
+mean per image.*
+
+Sizes are those of a difference against the size of the second mean, over layers and
+steps:
+
+| Method | Rounds until settled (moved per round) | Bias, against the development prompts' | Remainder's mean, against the development prompts' | Mean left on the 64 other captions | Left there with the development prompts' means |
+|---|---|---:|---:|---:|---:|
+| LCM-LoRA | 3 (14.6%, 1.4%, 0.1%) | 19% | 15% | 2.1% | 13.5% |
+| TCD | 3 (14.4%, 2.3%, 0.2%) | 19% | 15% | 2.6% | 12.9% |
+| PCM | 4 (20.8%, 6.4%, 2.0%, 0.4%) | 21% | 20% | 3.4% | 19.1% |
+| Hyper-SD | 3 (14.5%, 3.0%, 0.9%) | 11% | 14% | 4.4% | 13.7% |
+| Flash Diffusion | 2 (16.6%, 0.7%) | 14% | 17% | 3.2% | 15.8% |
+
+Gain kept on the 500 captions, and the difference in PickScore between the two readings
+of the same part (COCO captions minus development prompts, paired by caption):
+
+| Method | Bias alone: means from COCO captions | From the development prompts | Difference | Adapter without its bias: means from COCO captions | From the development prompts | Difference |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 99% [98, 100] | 101% [99, 102] | −0.05 [−0.08, −0.02] | 2% [1, 3] | 1% [0, 1] | +0.04 [+0.02, +0.05] |
+| TCD | 98% [97, 99] | 98% [97, 99] | −0.01 [−0.04, +0.01] | 8% [7, 9] | 0% [−1, 1] | +0.24 [+0.21, +0.26] |
+| PCM | 98% [96, 99] | 97% [96, 99] | +0.01 [−0.02, +0.04] | 19% [17, 21] | 7% [6, 9] | +0.33 [+0.30, +0.36] |
+| Hyper-SD | 100% [98, 101] | 99% [98, 101] | +0.01 [−0.02, +0.03] | 15% [14, 17] | 12% [11, 14] | +0.09 [+0.08, +0.10] |
+| Flash Diffusion | 95% [93, 96] | 97% [96, 98] | −0.07 [−0.10, −0.05] | 2% [1, 3] | 1% [1, 2] | +0.02 [+0.01, +0.04] |
+
+The same two arms on the 300 captions that the first run did not have:
+
+| Method | Bias alone, gain kept | Bias alone minus full adapter | Adapter without its bias, gain kept |
+|---|---:|---:|---:|
+| LCM-LoRA | 99% [97, 101] | −0.03 [−0.09, +0.03] | 2% [1, 3] |
+| TCD | 97% [96, 99] | −0.09 [−0.13, −0.04] | 8% [6, 10] |
+| PCM | 99% [97, 100] | −0.04 [−0.09, +0.01] | 20% [17, 23] |
+| Hyper-SD | 100% [98, 101] | −0.01 [−0.06, +0.03] | 15% [13, 18] |
+| Flash Diffusion | 95% [93, 96] | −0.20 [−0.25, −0.14] | 2% [1, 3] |
+
+The other measures of the two arms on the 500 captions:
+
+| Method | Bias alone minus full adapter | LPIPS to the full adapter: bias alone / adapter without its bias | CMMD: no adapter / full adapter / bias alone / adapter without its bias | CLIP: no adapter / remainder / bias / full |
+|---|---:|---|---|---|
+| LCM-LoRA | −0.03 [−0.08, +0.01] | 0.26 / 0.94 | 3.59 / 0.51 / 0.49 / 3.42 | 0.204 / 0.209 / 0.305 / 0.305 |
+| TCD | −0.07 [−0.10, −0.04] | 0.15 / 0.88 | 2.83 / 0.44 / 0.42 / 2.58 | 0.236 / 0.244 / 0.308 / 0.308 |
+| PCM | −0.07 [−0.10, −0.03] | 0.19 / 0.75 | 2.39 / 0.47 / 0.46 / 1.91 | 0.249 / 0.264 / 0.305 / 0.304 |
+| Hyper-SD | −0.01 [−0.05, +0.02] | 0.21 / 0.82 | 2.39 / 0.69 / 0.65 / 2.04 | 0.249 / 0.263 / 0.313 / 0.314 |
+| Flash Diffusion | −0.20 [−0.24, −0.15] | 0.26 / 0.92 | 3.59 / 0.52 / 0.48 / 3.43 | 0.204 / 0.209 / 0.308 / 0.310 |
+
+The share of the full adapter's gain that each part keeps, by measure. For CMMD the gain
+is the fall in the distance to the real photos; it is one number per set of images and has
+no interval. The last column is the adapter without its bias with the development prompts'
+means, on the same captions:
+
+| Method | Bias alone: PickScore / CLIP score / CMMD | Adapter without its bias: PickScore | CLIP score | CMMD | With the development prompts' means: PickScore / CLIP score / CMMD |
+|---|---|---:|---:|---:|---|
+| LCM-LoRA | 99% / 100% / 101% | 2% [1, 3] | 6% [4, 7] | 5% | 1% / 3% / 2% |
+| TCD | 98% / 100% / 100% | 8% [7, 9] | 12% [9, 14] | 10% | 0% / −2% / 0% |
+| PCM | 98% / 102% / 100% | 19% [17, 21] | 27% [24, 30] | 25% | 7% / 6% / 9% |
+| Hyper-SD | 100% / 98% / 103% | 15% [14, 17] | 21% [19, 24] | 21% | 12% / 16% / 16% |
+| Flash Diffusion | 95% / 98% / 101% | 2% [1, 3] | 5% [4, 6] | 5% | 1% / 4% / 4% |
+
+The two arms with the mean per image, on the first 200 captions. Each stands next to the
+same part with one mean for all captions (the arms above, same captions and seed), with
+the paired difference in PickScore. The last column is the share of the gain in CLIP score
+and in CMMD:
+
+| Method | Mean per image alone, gain kept | Bias alone, one mean | Difference | Adapter without its mean per image, gain kept | Adapter without its bias, one mean | Difference | Adapter without its mean per image: CLIP score / CMMD |
+|---|---:|---:|---:|---:|---:|---:|---|
+| LCM-LoRA | 102% [100, 104] | 99% [97, 101] | +0.11 [+0.06, +0.16] | 2% [1, 3] | 1% [0, 2] | +0.01 [−0.01, +0.04] | 6% [4, 8] / 5% |
+| TCD | 98% [97, 100] | 99% [97, 100] | 0.00 [−0.04, +0.03] | 6% [5, 7] | 8% [6, 10] | −0.06 [−0.12, −0.01] | 11% [9, 14] / 9% |
+| PCM | 95% [93, 97] | 96% [94, 98] | −0.03 [−0.07, +0.02] | 16% [14, 18] | 18% [15, 21] | −0.06 [−0.13, 0.00] | 24% [20, 29] / 21% |
+| Hyper-SD | 98% [96, 100] | 100% [98, 101] | −0.06 [−0.09, −0.02] | 15% [13, 17] | 15% [13, 18] | −0.02 [−0.05, +0.02] | 19% [16, 23] / 19% |
+| Flash Diffusion | 95% [94, 97] | 95% [93, 96] | +0.02 [−0.04, +0.07] | 2% [1, 3] | 2% [1, 3] | +0.01 [−0.01, +0.03] | 5% [3, 6] / 5% |
+
+- **For the bias alone it does not matter where the mean is read.** It keeps 95% to 100%
+  of the gain with the mean from COCO captions and 97% to 101% with the mean from the
+  development prompts. The two biases differ by 11% to 21% of their size and the scores by
+  0.07 points at most. On LCM-LoRA and Flash Diffusion the COCO reading is 0.05 and 0.07
+  lower; on the other three the two are within 0.01.
+- **The leftover mean is gone.** On the 64 other captions the remainder's coefficient
+  averages to 2% to 4% of the mean that was subtracted. With the development prompts'
+  means it is 13% to 19% there.
+- **The remainders keep more, not less.** With the mean taken out that exactly, the
+  remainders of TCD, PCM and Hyper-SD keep 8% [7, 9], 19% [17, 21] and 15% [14, 17] of
+  the gain; with the development prompts' means they keep 0%, 7% and 12% on the same
+  captions. LCM-LoRA and Flash Diffusion stay at 2%. So the first candidate is ruled out:
+  what these remainders keep is not a part of the mean that 16 prompts miss.
+- **The 300 new captions say the same.** Read alone they give 95% to 100% for the bias and
+  2%, 8%, 20%, 15% and 2% for the five remainders. The first 200 alone gave 95% to 100%
+  and 1%, 8%, 18%, 15% and 2%.
+- **What the development prompts' means left in the remainder was costing it.** On COCO
+  captions that leftover is one more constant per layer and step, 11% to 21% of the bias
+  in size. It is not a piece of the bias with the wrong sign: its cosine with the bias is
+  −0.12 to +0.18 and its projection on it −2% to +2%. It is nearly the difference of the
+  two biases (cosine 0.77 to 0.97), so it is what separates the two prompt sets. With it
+  the three remainders score 0.09 to 0.33 points lower.
+- **The rule still holds in PickScore, with less room.** The largest remainder is 19%
+  [17, 21]; the plan allowed 25% of the PickScore gain. By the two other measures PCM's
+  remainder is at that line: 27% [24, 30] of the gain in CLIP score and 25% in CMMD.
+- **The two parts do not add up.** On PCM the bias alone keeps 98% and the remainder alone
+  19%; on Hyper-SD 100% and 15%; on TCD 98% and 8%. What the remainder can do alone, the
+  bias alone does not miss.
+- **The other measures give these remainders a little more.** On TCD, PCM and Hyper-SD
+  they keep 12%, 27% and 21% of the gain in CLIP score and 10%, 25% and 21% in CMMD, and
+  5% to 6% on LCM-LoRA and Flash Diffusion. The bias alone keeps 98% to 103% in both. The
+  remainders' images stay blurred like the base model's and far from the full adapter's
+  (LPIPS 0.75 to 0.88).
+- **The remainder's own mean is close to the bias.** Taken on the remainder's sampling
+  path, where the images stay blurred, the mean of the coefficient has 0.80 to 1.29 times
+  the bias's size and a cosine of 0.79 to 0.96 with it. The adapter reads nearly the same
+  constant off the network's activations on either path.
+- **What the three remainders keep is spread over most captions.** They score above the
+  base model without an adapter on 72% (TCD), 85% (PCM) and 84% (Hyper-SD) of the 500
+  captions, with a median gain of 0.14, 0.38 and 0.36 points; the bias alone gains 2.6 to
+  3.0. Caption by caption their gain has little to do with the full adapter's (correlation
+  0.18 to 0.22, against 0.95 for the bias alone).
+- **It is not a constant that follows the caption either.** That was the second candidate:
+  a part that is the same at every position of an image but changes with the caption. The
+  adapter without its mean per image has no such part left, and it keeps 6% [5, 7] on TCD,
+  16% [14, 18] on PCM and 15% [13, 17] on Hyper-SD. With one mean for all captions the
+  same three keep 8%, 18% and 15% on these captions. The two differ by 0.06 PickScore
+  points at most, which is about two points of the gain, and on PCM and Hyper-SD the
+  interval includes zero. So what these remainders keep lies in the part of the adapter
+  that differs from position to position. CLIP score and CMMD agree: 11%, 24% and 19%
+  against 12%, 27% and 21%, and 9%, 21% and 19% against 10%, 24% and 18%.
+- **The mean per image alone does what the bias does.** It keeps 95% to 102% of the gain.
+  Against the bias with one mean it is level on TCD, PCM and Flash Diffusion, 0.11 points
+  higher on LCM-LoRA and 0.06 lower on Hyper-SD. Its images are a little closer to the
+  full adapter's: LPIPS 0.11 to 0.21, against 0.16 to 0.27 for the bias with one mean on
+  the same captions. So letting the constant follow the caption and the noise buys
+  closeness to the adapter's image, not score.
+- **Split by position alone, the picture is the same.** This split needs no mean read
+  beforehand and leaves nothing over. The part that is constant over positions keeps 95%
+  to 102% of the gain, the part that varies over positions 2% to 16%.
+- **Limits.** One seed. The arms with the mean per image have 200 captions. The means were
+  read from 64 captions; the check on 64 others says how much is left on average, not
+  caption by caption. Where in the image the part that varies over positions acts was not
+  looked at. All of it is at 4 steps without guidance.
+
+### A second noise seed
+
+The tables above have one noise seed per caption. Three arms were generated again on the
+first 200 captions with a second seed, the one section 7 calls seed 1: the bias alone, the
+adapter without its bias (settled mean) and the bias of the other four methods. The base
+model and the full adapter were made for that seed as well. The means are the ones read
+before, from the development prompts; nothing was fitted again. For this seed the laptop's
+scores of the full adapters and of the base model agree with those of the run at scale to
+0.004 points per arm.
+
+The second seed alone, 200 captions:
+
+| Method | No adapter | Full adapter | Bias alone, gain kept | Bias alone minus full adapter | Adapter without its bias, gain kept | Bias of the other four, gain kept | Bias of the other four minus full adapter |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 17.88 | 21.21 | 101% [99, 102] | +0.02 [−0.03, +0.08] | 1% [0, 1] | 104% [101, 108] | +0.15 [+0.05, +0.25] |
+| TCD | 18.34 | 21.38 | 99% [98, 101] | −0.02 [−0.07, +0.03] | 0% [−2, 2] | 104% [101, 106] | +0.11 [+0.03, +0.18] |
+| PCM | 18.71 | 21.46 | 101% [99, 103] | +0.03 [−0.03, +0.08] | 7% [5, 9] | 84% [80, 87] | −0.45 [−0.55, −0.35] |
+| Hyper-SD | 18.71 | 21.82 | 101% [99, 103] | +0.03 [−0.03, +0.09] | 11% [9, 13] | 72% [70, 75] | −0.86 [−0.96, −0.77] |
+| Flash Diffusion | 17.88 | 21.63 | 95% [93, 97] | −0.18 [−0.25, −0.12] | 2% [1, 3] | 90% [87, 93] | −0.37 [−0.48, −0.26] |
+
+Both seeds on the same 200 captions. The two scores of a caption are averaged before the
+interval is taken:
+
+| Method | Bias alone minus full adapter: first seed | Second seed | Both seeds | Bias alone, gain kept | Adapter without its bias, gain kept | Bias of the other four minus full adapter | Bias of the other four, gain kept |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | +0.04 | +0.02 | +0.03 [−0.01, +0.08] | 101% [100, 102] | 0% [0, 1] | +0.18 [+0.11, +0.26] | 105% [103, 108] |
+| TCD | −0.07 | −0.02 | −0.04 [−0.08, −0.01] | 99% [97, 100] | 0% [−1, 1] | +0.10 [+0.04, +0.16] | 103% [101, 105] |
+| PCM | −0.13 | +0.03 | −0.05 [−0.09, −0.01] | 98% [97, 99] | 7% [5, 9] | −0.50 [−0.58, −0.42] | 82% [80, 85] |
+| Hyper-SD | −0.04 | +0.03 | 0.00 [−0.05, +0.04] | 100% [98, 101] | 12% [10, 14] | −0.86 [−0.95, −0.78] | 72% [70, 74] |
+| Flash Diffusion | −0.14 | −0.18 | −0.16 [−0.21, −0.11] | 96% [94, 97] | 2% [1, 2] | −0.32 [−0.41, −0.22] | 92% [89, 94] |
+
+The other measures on the second seed:
+
+| Method | LPIPS to the full adapter: bias alone / adapter without its bias | CMMD: no adapter / full adapter / bias alone / adapter without its bias | CLIP: no adapter / remainder / bias / full | Captions where the bias beats the full adapter |
+|---|---|---|---|---:|
+| LCM-LoRA | 0.25 / 0.94 | 3.60 / 0.55 / 0.52 / 3.53 | 0.204 / 0.208 / 0.304 / 0.305 | 55% |
+| TCD | 0.15 / 0.89 | 2.79 / 0.46 / 0.44 / 2.84 | 0.237 / 0.234 / 0.310 / 0.308 | 44% |
+| PCM | 0.19 / 0.78 | 2.41 / 0.48 / 0.49 / 2.27 | 0.248 / 0.252 / 0.306 / 0.305 | 51% |
+| Hyper-SD | 0.22 / 0.82 | 2.41 / 0.71 / 0.68 / 2.16 | 0.248 / 0.259 / 0.316 / 0.316 | 50% |
+| Flash Diffusion | 0.26 / 0.91 | 3.60 / 0.55 / 0.48 / 3.48 | 0.204 / 0.208 / 0.311 / 0.310 | 28% |
+
+- **The second seed gives the same split.** The bias alone keeps 95% to 101% of the gain
+  and the adapter without its bias 0% to 11%. On the first seed and the same captions the
+  two ranges were 95% to 101% and 0% to 12%; with both seeds averaged they are 96% to 101%
+  and 0% to 12%. LPIPS, CMMD and CLIP score read as on the first seed: the bias alone is
+  within 0.07 of the full adapter's CMMD, and the remainder's is the base model's.
+- **At 200 captions one seed moves the difference to the full adapter by up to 0.16
+  points.** PCM's bias is 0.13 below its full adapter on the first seed and 0.03 above it
+  on the second. The bias scores 21.48 on both; the full adapter scores 21.61 and 21.46.
+  The run at scale has the same on these 200 captions: its three seeds give PCM's full
+  adapter 21.61, 21.46 and 21.42, and each form of section 7 is 0.10 to 0.19 points lower
+  against it on the first seed than on the second. On all 5,000 captions the seeds agree
+  within 0.02. So on these captions the first seed was a favourable draw for PCM's full
+  adapter, and the first table of this section understated PCM's bias.
+- **Against a margin of 0.1 points four methods pass with two seeds; Flash Diffusion does
+  not.** The lower ends are −0.01 (LCM-LoRA), −0.08 (TCD), −0.09 (PCM), −0.05 (Hyper-SD)
+  and −0.21 (Flash Diffusion). PCM is at the line either way: −0.11 at 500 captions and
+  one seed, −0.09 here. Flash Diffusion's bias is 0.16 below its full adapter here and
+  0.12 at 500 captions, past that margin both times, and at the margin of 0.2 its lower
+  end is −0.21 here and −0.16 there.
+- **A bias made from the other four methods keeps its order.** On the second seed it is
+  0.15 and 0.11 points above the host's own adapter on LCM-LoRA and TCD, and keeps 90% on
+  Flash Diffusion, 84% on PCM and 72% on Hyper-SD. With both seeds LCM-LoRA and TCD are at
+  +0.18 [+0.11, +0.26] and +0.10 [+0.04, +0.16].
+- **Caption by caption, what the bias loses does not come back with the other seed**
+  (correlation −0.03 to +0.12, section 23), and the bias's images differ between the two
+  seeds as much as the full adapter's do (1.01 to 1.09 times its distance, section 25).
+- **Limits.** Two seeds on 200 captions. The controls and the arms of the subsection above
+  have one seed. The means are the development prompts', so the remainders carry the
+  leftover that the subsection above removes.
+
+## 21. A sixth method: YOSO
+
+Sections 1 to 20 use five methods, and their tests were designed while looking at those
+five. YOSO (Luo et al., [2403.12931](https://arxiv.org/abs/2403.12931)) is a sixth: a
+few-step LoRA for Stable Diffusion 1.5 from another group, trained, by its paper's title,
+as a self-cooperative diffusion GAN. Its file was first opened on 5 December, after the
+tests of section 20 were fixed. It has LCM-LoRA's shape, rank 64 on the same 278 layers,
+and was read without running any code from it (study 36).
+
+**Weights.** Agreement is the absolute cosine between top output directions, as in section
+2. The bias is section 20's, at 4 steps, each method's read on its own sampling path.
+
+| Method | Top direction's share of the energy | Agreement with YOSO | The same with layers mismatched | Signed cosine of its bias with YOSO's | The same with layers mismatched | Layers where the two biases have the same sign |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 94% | 0.31 | 0.04 | +0.23 | +0.07 | 95% |
+| TCD | 98% | 0.34 | 0.03 | +0.27 | +0.06 | 95% |
+| PCM | 97% | 0.27 | 0.03 | +0.24 | +0.04 | 95% |
+| Hyper-SD | 96% | 0.17 | 0.03 | +0.10 | +0.02 | 92% |
+| Flash Diffusion | 93% | 0.26 | 0.03 | +0.16 | 0.00 | 84% |
+| YOSO | 99% | | | | | |
+
+**Function.** Two settings, both with the LCM sampler that the model card names: the
+card's own (2 steps with guidance 1.5, which is 4 network evaluations) and the setting of
+the other sections (4 steps without guidance). 200 COCO captions, the first 200 of section
+7 with the same seeds. Bias and remainder are section 20's, with one change: the
+remainder's mean was measured again until a round moved it by less than 1% of its size,
+which took five rounds in both settings. With guidance the bias is the mean over both
+passes of a step.
+
+![Two captions. Top row: 2 steps with guidance 1.5. Bottom row: 4 steps without guidance. In each group of five: base model, full LoRA, its top direction, its bias alone, the LoRA without its bias](../results/study/s36_yoso.jpg)
+
+*Two captions. Top row: 2 steps with guidance 1.5. Bottom row: 4 steps without guidance.
+In each group of five: base model, full LoRA, its top direction, its bias alone, the LoRA
+without its bias.*
+
+Share of the full LoRA's PickScore gain over the base model at the same setting, and the
+difference to the full LoRA in points:
+
+| Setting | Base model | Full LoRA | Rank 1 | Bias alone | LoRA without its bias | Rank 1 minus full | Bias alone minus full |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2 steps, guidance 1.5 | 18.03 | 21.04 | 97% [96, 98] | 100% [98, 102] | 3% [2, 5] | −0.09 [−0.13, −0.06] | 0.00 [−0.06, +0.06] |
+| 4 steps, no guidance | 17.83 | 21.06 | 100% [98, 101] | 96% [94, 99] | 1% [0, 1] | −0.01 [−0.07, +0.04] | −0.12 [−0.21, −0.04] |
+
+| Setting | LPIPS to the full LoRA: rank 1 / bias / remainder | CLIP: base / remainder / bias / full | CMMD: base / remainder / bias / full |
+|---|---|---|---|
+| 2 steps, guidance 1.5 | 0.11 / 0.19 / 0.92 | 0.220 / 0.227 / 0.307 / 0.306 | 3.49 / 3.34 / 0.71 / 0.69 |
+| 4 steps, no guidance | 0.16 / 0.23 / 0.90 | 0.202 / 0.203 / 0.299 / 0.300 | 3.61 / 3.61 / 0.81 / 0.76 |
+
+- **YOSO is close to one direction per layer as well:** 99% of the energy in the top
+  direction (98% in the median layer), the highest of the six.
+- **It shares the direction, less than the five share it among themselves.** 0.17 to 0.34
+  against 0.03 to 0.04 with layers mismatched; the five agree at 0.29 to 0.76. Its bias
+  has the same sign as each of theirs in 84% to 95% of the layers, with a signed cosine of
+  +0.10 to +0.27.
+- **It splits the same way.** At the card's setting the bias alone scores what the full
+  LoRA scores (0.00 [−0.06, +0.06]) and the LoRA without its bias keeps 3% of the gain.
+  At 4 steps without guidance the bias keeps 96% and the remainder 1%.
+- **Both parts move with the full LoRA on the other measures too:** CLIP and CMMD of the
+  bias alone are the full LoRA's, and those of the remainder are the base model's.
+- **On these captions it is below the five methods:** 21.04 and 21.06, against 21.25 to
+  21.86 for their full adapters and 20.46 for the base model with guidance at 4 steps.
+  The model card calls the file an old version and shows it on a fine-tuned model; here
+  it runs on the base model.
+- **Limits.** One further method, 200 captions, one seed. Guidance 1.5 is weak, so this is
+  not a test of the bias under the guidance scales the base model is normally used with.
+  The card shows no example at 4 steps.
+
+## 22. Against the base model with guidance, at equal cost
+
+Section 7 measured each adapter's gain from the base model at 4 steps without guidance, a
+setting nobody uses. Section 19 added one guided arm. Here the base model, with no
+adapter, gets a grid of solvers, step counts and guidance scales, and the cost is counted
+in network evaluations (study 23). A step with guidance is two evaluations, one with the
+prompt and one without. An adapter at 4 steps without guidance costs 4.
+
+- **Solvers:** DDIM, DPM-Solver++ (2M) and UniPC (order 2), as diffusers 0.42.1 ships
+  them, all with trailing timestep spacing.
+- **Grid:** 2, 4 and 8 steps with guidance 3, 5 and 7.5; 4 and 8 steps without guidance;
+  8 steps with guidance 10, added after the first table because at 8 steps the score was
+  still rising with the scale.
+- **Captions:** the first 200 COCO captions of section 7 with the same seeds, one seed,
+  generated and scored on the laptop. The three DDIM arms that section 7 already had (4
+  steps with guidance 7.5 and without, 25 steps with 7.5) are its images.
+- **The best arm at each cost is chosen on the 200 captions it is reported on,** which
+  favours the base model. The best arm at 4 evaluations and the best two at 8 and at 16
+  were then run on captions 200 to 499, which had no part in the choice.
+
+PickScore of the base model on the first 200 captions. The cost with guidance is in
+brackets; without guidance it is the step count.
+
+| Solver | Steps (evaluations) | No guidance | Guidance 3 | Guidance 5 | Guidance 7.5 | Guidance 10 |
+|---|---|---:|---:|---:|---:|---:|
+| DDIM | 2 (4) | | 18.91 | 19.09 | 18.79 | |
+| DDIM | 4 (8) | 18.77 | 20.19 | 20.46 | 20.46 | |
+| DDIM | 8 (16) | 19.38 | 20.81 | 21.16 | 21.30 | 21.24 |
+| DPM-Solver++ | 2 (4) | | 18.87 | 19.03 | 18.75 | |
+| DPM-Solver++ | 4 (8) | 19.03 | 20.34 | 20.54 | 20.50 | |
+| DPM-Solver++ | 8 (16) | 19.63 | 21.01 | 21.22 | 21.33 | 21.17 |
+| UniPC | 2 (4) | | 18.87 | 19.03 | 18.75 | |
+| UniPC | 4 (8) | 19.14 | 20.39 | 20.56 | 20.47 | |
+| UniPC | 8 (16) | 19.73 | 21.06 | 21.29 | 21.32 | 21.12 |
+| DDIM | 25 (50) | | | | 21.61 | |
+
+The best arm at each cost. CLIP score and CMMD are on the first 200 captions; the five
+full adapters have CLIP 0.306 to 0.316 and CMMD 0.42 to 0.69 there.
+
+| Cost | Best arm | PickScore, first 200 | PickScore, captions 200 to 499 | CLIP | CMMD |
+|---:|---|---:|---:|---:|---:|
+| 4 | UniPC, 4 steps, no guidance | 19.14 | 19.00 | 0.262 | 1.86 |
+| 8 | UniPC, 4 steps, guidance 5 | 20.56 | 20.54 | 0.307 | 0.78 |
+| 16 | DPM-Solver++, 8 steps, guidance 7.5 | 21.33 | 21.26 | 0.313 | 0.50 |
+| 50 | DDIM, 25 steps, guidance 7.5 (the reference; not chosen) | 21.61 | 21.50 | 0.315 | 0.48 |
+
+![Three captions. Columns: base model at 4 evaluations (UniPC, no guidance), at 8 (UniPC, 4 steps, guidance 5), at 16 (DPM-Solver++, 8 steps, guidance 7.5), at 50 (25 steps), then LCM-LoRA and Hyper-SD at 4 steps without guidance](../results/study/s23_solvers.jpg)
+
+*Three captions. Columns: the base model at 4 evaluations (UniPC, no guidance), at 8
+(UniPC, 4 steps, guidance 5), at 16 (DPM-Solver++, 8 steps, guidance 7.5) and at 50 (25
+steps); then LCM-LoRA and Hyper-SD at 4 steps without guidance.*
+
+The full adapter (4 evaluations) minus the best base arm at each cost, in PickScore
+points with 95% intervals, on the first 200 captions:
+
+| Method (full) | Base at 4 evaluations | Base at 8 | Base at 16 | Base at 50 |
+|---|---:|---:|---:|---:|
+| LCM-LoRA (21.25) | +2.12 [+1.96, +2.28] | +0.69 [+0.57, +0.81] | −0.08 [−0.20, +0.03] | −0.36 [−0.47, −0.24] |
+| TCD (21.37) | +2.24 [+2.09, +2.38] | +0.81 [+0.71, +0.92] | +0.04 [−0.07, +0.14] | −0.24 [−0.33, −0.14] |
+| PCM (21.61) | +2.47 [+2.31, +2.64] | +1.04 [+0.92, +1.16] | +0.27 [+0.17, +0.38] | 0.00 [−0.11, +0.10] |
+| Hyper-SD (21.86) | +2.72 [+2.56, +2.88] | +1.29 [+1.18, +1.42] | +0.52 [+0.40, +0.64] | +0.25 [+0.14, +0.36] |
+| Flash Diffusion (21.55) | +2.41 [+2.25, +2.57] | +0.98 [+0.87, +1.10] | +0.21 [+0.09, +0.33] | −0.06 [−0.18, +0.05] |
+
+The same on captions 200 to 499, with the arms fixed beforehand:
+
+| Method | Base at 4 evaluations | Base at 8 | Base at 16 | Base at 50 |
+|---|---:|---:|---:|---:|
+| LCM-LoRA | +2.18 [+2.04, +2.32] | +0.64 [+0.53, +0.75] | −0.08 [−0.18, +0.02] | −0.32 [−0.42, −0.23] |
+| TCD | +2.28 [+2.15, +2.42] | +0.74 [+0.64, +0.84] | +0.02 [−0.07, +0.11] | −0.22 [−0.30, −0.14] |
+| PCM | +2.41 [+2.27, +2.56] | +0.87 [+0.76, +0.98] | +0.15 [+0.06, +0.24] | −0.09 [−0.18, 0.00] |
+| Hyper-SD | +2.74 [+2.60, +2.89] | +1.20 [+1.09, +1.31] | +0.48 [+0.39, +0.57] | +0.24 [+0.15, +0.32] |
+| Flash Diffusion | +2.47 [+2.34, +2.61] | +0.93 [+0.82, +1.04] | +0.21 [+0.11, +0.31] | −0.03 [−0.13, +0.06] |
+
+The reduced forms against the same arms, on the first 200 captions: the two constants of
+section 15 (their images come from the rented machine) and the bias alone of section 20.
+"Share" is the share of the full adapter's lead over the 8-evaluation arm.
+
+| Method | Two constants minus base at 8 | Bias alone minus base at 8 | Share kept by the bias | Two constants minus base at 16 | Bias alone minus base at 16 |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | +0.80 [+0.67, +0.93] | +0.73 [+0.61, +0.86] | 106% | +0.03 [−0.11, +0.16] | −0.04 [−0.16, +0.08] |
+| TCD | +0.92 [+0.81, +1.03] | +0.74 [+0.64, +0.85] | 92% | +0.15 [+0.04, +0.26] | −0.03 [−0.14, +0.08] |
+| PCM | +1.08 [+0.97, +1.18] | +0.91 [+0.80, +1.03] | 87% | +0.31 [+0.20, +0.41] | +0.14 [+0.03, +0.25] |
+| Hyper-SD | +1.30 [+1.18, +1.42] | +1.26 [+1.14, +1.38] | 97% | +0.53 [+0.42, +0.64] | +0.48 [+0.37, +0.60] |
+| Flash Diffusion | +0.60 [+0.48, +0.72] | +0.85 [+0.73, +0.97] | 86% | −0.17 [−0.30, −0.05] | +0.08 [−0.04, +0.19] |
+
+The same on captions 200 to 499, where the bias comes from section 20's run at 500
+captions:
+
+| Method | Two constants minus base at 8 | Bias alone minus base at 8 | Share kept by the bias | Two constants minus base at 16 | Bias alone minus base at 16 |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | +0.74 [+0.63, +0.85] | +0.64 [+0.54, +0.75] | 101% | +0.02 [−0.08, +0.13] | −0.08 [−0.17, +0.02] |
+| TCD | +0.76 [+0.66, +0.86] | +0.69 [+0.59, +0.79] | 93% | +0.04 [−0.06, +0.13] | −0.03 [−0.12, +0.06] |
+| PCM | +1.01 [+0.91, +1.11] | +0.83 [+0.73, +0.93] | 95% | +0.29 [+0.20, +0.38] | +0.11 [+0.02, +0.20] |
+| Hyper-SD | +1.26 [+1.15, +1.36] | +1.19 [+1.09, +1.30] | 99% | +0.54 [+0.45, +0.63] | +0.47 [+0.38, +0.56] |
+| Flash Diffusion | +0.57 [+0.47, +0.67] | +0.82 [+0.72, +0.92] | 88% | −0.15 [−0.26, −0.05] | +0.10 [0.00, +0.19] |
+
+![Per method, PickScore of the base model without an adapter, the full adapter, the bias alone and the adapter without its bias, with vertical lines for the base model with guidance at 8, 16 and 50 network evaluations](../results/study/s22_parts.png)
+
+*Per method: the base model without an adapter, the full adapter, the bias alone and the
+adapter without its bias, all at 4 steps without guidance, on 500 captions (section 20;
+YOSO from section 21, on 200). Vertical lines: the base model with guidance at 8, 16 and
+50 network evaluations, on the same 500 captions.*
+
+- **At equal cost the base model is 2.1 to 2.7 points below the adapters.** Its best arm
+  at 4 evaluations is 4 UniPC steps without guidance (19.14). Spending the 4 evaluations
+  on 2 guided steps gives less (18.75 to 19.09).
+- **At twice the cost it is still 0.69 to 1.29 points below,** and 0.64 to 1.20 on the
+  captions that had no part in choosing the arm. The rule written down before the run
+  asked that the best 8-evaluation arm stay at least 0.4 below the adapters. It holds on
+  all five, and every interval is above 0.4 (lowest lower end 0.53). The better solver
+  moved this floor by 0.10: 20.56 against the 20.46 of section 19's DDIM arm.
+- **At four times the cost it reaches LCM-LoRA and TCD.** The base model scores 21.33 at
+  16 evaluations: LCM-LoRA is 0.08 below it [−0.20, +0.03] and TCD 0.04 above [−0.07,
+  +0.14]. Flash Diffusion, PCM and Hyper-SD stay 0.21, 0.27 and 0.52 above.
+- **At 50 evaluations only Hyper-SD is above the base model** (+0.25). PCM and Flash
+  Diffusion are level with it, TCD is 0.24 and LCM-LoRA 0.36 below. In PickScore, 4
+  evaluations with LCM-LoRA or TCD buy what about 16 guided evaluations of the base model
+  buy, and with PCM or Flash Diffusion what about 50 buy.
+- **The step count and the guidance scale matter more than the solver.** At 8 steps with
+  guidance 7.5 the three solvers are within 0.03 of each other. At 4 steps with guidance 5
+  DPM-Solver++ and UniPC are 0.08 and 0.10 above DDIM. Without guidance UniPC is 0.37
+  above DDIM at 4 steps and 0.34 at 8. At 2 steps DPM-Solver++ and UniPC score the same to
+  three decimals.
+- **The best guidance scale is inside the grid.** It is 5 at 2 and at 4 steps and 7.5 at 8
+  steps; guidance 10 at 8 steps is 0.06 to 0.20 below 7.5.
+- **The bias alone holds the adapter's place against these arms.** It is 0.73 to 1.26
+  above the best 8-evaluation arm, which is 86% to 106% of the full adapter's lead, and
+  level with the 16-evaluation arm on LCM-LoRA, TCD and Flash Diffusion. On captions 200
+  to 499 it is 0.64 to 1.19 above the 8-evaluation arm, 88% to 101% of the lead. Shares
+  of the lead at 16 evaluations are not given: on two methods the lead is near zero.
+- **CMMD agrees on four methods, and CLIP score does not separate the arms.** CMMD is 0.78
+  for the best 8-evaluation arm, 0.50 at 16 and 0.48 at 50. LCM-LoRA, TCD, PCM and Flash
+  Diffusion have 0.42 to 0.53. Hyper-SD, the highest in PickScore, has 0.69, between the
+  base model's 8- and 16-evaluation arms. CLIP score is 0.307 for the 8-evaluation arm and
+  0.306 to 0.316 for the adapters, so the lead at 8 evaluations is not a lead in agreement
+  with the prompt as CLIP measures it.
+- **What it changes in the earlier sections.** On these captions the adapters are 2.8 to
+  3.7 points above the base model without guidance at their own sampler. Against the best
+  the base model does at the same cost that is 2.1 to 2.7, and against twice the cost 0.7
+  to 1.3. The shares kept by the reduced forms hold against either floor (sections 19 and
+  20).
+- **Limits.** 200 captions and one seed for the grid, 300 further captions for six arms.
+  Three general-purpose solvers at library settings: no learned or searched timestep
+  schedule, no Karras sigmas, no solver built for very few steps. Evaluations count
+  compute, not time: a guided step can run its two passes as one batch, so in wall-clock
+  time a guided 4-step run is closer to an adapter than the count says. PickScore is one
+  learned score, the captions describe photos, and this is one base model. Study 53 of
+  the December run gives the base model more samplers and schedules at 8 and 16
+  evaluations; prepared, not run.
+
+## 23. Captions on which a reduced form falls behind
+
+Sections 7, 19 and 20 report means over captions. A form could keep the mean and still
+lose on some captions every time. This section reads the per-image scores of the run at
+scale again; no image is generated (study 38). For a reduced form, d is its PickScore
+minus the full adapter's on the same caption and seed. 5,000 captions, three seeds, the
+three forms of section 7.
+
+- **Does a caption's d come back with another seed?** The correlation of d between two
+  seeds, over captions, averaged over the three pairs of seeds. It is zero if d is noise
+  of the seed, and otherwise the share of d's variance that belongs to the caption. Two
+  yardsticks: for the full adapter's own score this correlation is 0.63 to 0.71, and for
+  the difference between two public adapters 0.07 to 0.20.
+- **The lowest 5%.** The 250 captions with the lowest d on two seeds, and their d on the
+  third seed, which had no part in choosing them.
+- **By kind of caption.** d on the captions that mention people, a count, a colour, a
+  position or writing, and on captions longer than the median, minus d on the other
+  captions. The word lists are in `scripts/study/s38_by_caption.py`; they were written
+  before any of these numbers was read, and they are crude.
+
+Correlation of d between seeds, with 95% intervals:
+
+| Method | Rank 1 | One constant per layer | Two constants |
+|---|---:|---:|---:|
+| LCM-LoRA | 0.02 [0.00, 0.04] | 0.08 [0.06, 0.10] | 0.06 [0.04, 0.08] |
+| TCD | 0.02 [0.00, 0.04] | 0.06 [0.04, 0.07] | 0.05 [0.03, 0.07] |
+| PCM | 0.02 [0.00, 0.04] | 0.09 [0.07, 0.11] | 0.09 [0.07, 0.11] |
+| Hyper-SD | 0.08 [0.06, 0.10] | 0.11 [0.10, 0.13] | 0.11 [0.09, 0.12] |
+| Flash Diffusion | 0.06 [0.04, 0.08] | 0.12 [0.10, 0.14] | 0.08 [0.06, 0.10] |
+
+The lowest 5% of captions on two seeds: d on those two seeds / d of the same captions on
+the third seed / d of the other captions on the third seed.
+
+| Method | Rank 1 | One constant per layer | Two constants |
+|---|---|---|---|
+| LCM-LoRA | −0.65 / −0.05 / 0.00 | −1.59 / −0.38 / −0.11 | −1.04 / +0.03 / +0.17 |
+| TCD | −0.50 / −0.05 / −0.02 | −1.18 / −0.07 / +0.01 | −0.99 / 0.00 / +0.12 |
+| PCM | −0.60 / +0.04 / +0.03 | −1.18 / −0.16 / +0.03 | −0.98 / −0.01 / +0.14 |
+| Hyper-SD | −0.82 / −0.16 / −0.04 | −1.17 / −0.28 / −0.01 | −1.06 / −0.19 / +0.07 |
+| Flash Diffusion | −0.98 / −0.28 / −0.19 | −2.17 / −1.04 / −0.71 | −1.58 / −0.58 / −0.38 |
+
+By kind of caption: d inside the kind minus d outside it, seeds averaged, pooled over
+LCM-LoRA, TCD, PCM and Hyper-SD. The last column is the same split for the full adapter's
+gain over the base model, as its range over the five methods.
+
+| Kind (captions of 5,000) | Rank 1 | One constant | Two constants | Two constants, CLIP score × 100 | Full adapter's gain |
+|---|---:|---:|---:|---:|---:|
+| People (1,846) | −0.03 [−0.04, −0.02] | −0.15 [−0.17, −0.13] | −0.12 [−0.13, −0.10] | −0.18 [−0.22, −0.13] | −0.26 to +0.27 |
+| A count (1,006) | −0.01 [−0.02, 0.00] | −0.02 [−0.04, 0.00] | −0.02 [−0.04, 0.00] | −0.03 [−0.09, +0.02] | +0.03 to +0.19 |
+| A colour (988) | 0.00 [−0.01, +0.01] | 0.00 [−0.02, +0.02] | +0.01 [−0.01, +0.03] | −0.03 [−0.08, +0.03] | +0.19 to +0.33 |
+| A position (1,003) | 0.00 [−0.01, +0.01] | 0.00 [−0.02, +0.02] | +0.01 [−0.01, +0.03] | +0.01 [−0.05, +0.06] | +0.19 to +0.25 |
+| Writing (170) | −0.01 [−0.03, 0.00] | +0.02 [−0.01, +0.06] | −0.04 [−0.08, −0.01] | −0.02 [−0.15, +0.11] | −0.97 to −0.76 |
+| Long captions (2,047) | −0.01 [−0.02, 0.00] | −0.02 [−0.03, 0.00] | −0.01 [−0.03, 0.00] | +0.03 [−0.02, +0.07] | −0.02 to +0.10 |
+
+Captions with people against the others, per method: d inside the kind / d outside it.
+
+| Method | One constant per layer | Two constants |
+|---|---|---|
+| LCM-LoRA | −0.23 / −0.05 | +0.10 / +0.21 |
+| TCD | −0.07 / +0.06 | +0.04 / +0.15 |
+| PCM | −0.10 / +0.09 | +0.02 / +0.20 |
+| Hyper-SD | −0.09 / +0.01 | 0.00 / +0.08 |
+| Flash Diffusion | −0.78 / −0.69 | −0.44 / −0.37 |
+
+- **For the top direction, which caption loses is the seed's doing.** On LCM-LoRA, TCD
+  and PCM the correlation between seeds is 0.02, and the lowest 5% of captions are back at
+  the mean on the third seed (−0.05, −0.05, +0.04 against 0.00, −0.02, +0.03). On Hyper-SD
+  and Flash Diffusion a small part repeats (0.08 and 0.06).
+- **For the constants a small part belongs to the caption.** The correlation is 0.05 to
+  0.12, below what separates two public adapters (0.07 to 0.20). The captions that were
+  lowest on two seeds stay 0.1 to 0.3 points behind the others on the third.
+- **That part is shared between methods.** The seed-averaged d of two methods correlates
+  at 0.21 for one constant (0.06 to 0.37 over the ten pairs) and 0.17 for two constants,
+  against 0.03 for the top direction. The same captions are behind whichever adapter the
+  constant was read from.
+- **The captions are those with people.** With one constant they are 0.09 to 0.18 points
+  behind the other captions on every one of the five methods, with two constants 0.07 to
+  0.17. CLIP score shows the same split. A count, a colour, a position and the caption's
+  length make no difference above 0.02; writing costs two constants 0.04.
+- **In absolute terms two constants are still not below the full adapter on captions
+  with people** (0.00 to +0.10 on four methods); their lead of section 19 comes from the
+  other captions (+0.08 to +0.21). One constant is 0.07 to 0.23 below the full adapter
+  there on those four methods; LCM-LoRA's −0.23 is beyond either margin of section 19.
+- **All eight captions with the lowest d for two constants are about people,** for
+  example "Two women reaching for food on a table" and "A person sits at a desk in front
+  of a computer and keyboard" (pooled over the four methods and three seeds, d between
+  −0.85 and −1.13).
+- **A side result on the adapters themselves:** on the 170 captions that mention writing
+  every full adapter gains 0.8 to 1.0 points less over the base model than on the other
+  captions.
+- **Limits.** One learned score, with CLIP score as the only check. The kinds are word
+  lists, 37% of the captions fall under "people", and the kinds overlap. The forms are
+  those of the run at scale, read from 16 prompts; the bias of section 20 is not among
+  them. It is read below, at a tenth of the captions.
+
+### The bias alone, at 500 captions
+
+The bias of section 20 has 500 captions with one seed, and 200 of them with a second. So
+two of the three reads above are possible: the split by kind on the 500, and the
+correlation between seeds on the 200. 184 of the 500 captions mention people. d is the
+bias alone minus the full adapter on the same caption. The three forms of section 7 are
+read on the same 500 captions and the same seed (their images come from the rented
+machine). Captions with people minus the other captions, pooled over LCM-LoRA, TCD, PCM
+and Hyper-SD:
+
+| Form | PickScore | CLIP score × 100 | The bias alone minus this form, PickScore |
+|---|---:|---:|---:|
+| Rank 1 | −0.01 [−0.05, +0.04] | −0.10 [−0.22, +0.03] | −0.02 [−0.07, +0.02] |
+| One constant per layer | −0.11 [−0.19, −0.03] | −0.28 [−0.52, −0.04] | +0.08 [+0.01, +0.15] |
+| Two constants | −0.07 [−0.15, +0.01] | −0.23 [−0.46, +0.02] | +0.04 [−0.03, +0.11] |
+| The bias alone | −0.03 [−0.07, +0.02] | −0.17 [−0.32, −0.02] | |
+
+Correlation of d between the two seeds, over the 200 captions that have both, with 95%
+intervals. For the adapter without its bias, d is its score minus the base model's
+without an adapter:
+
+| Method | Bias alone minus full adapter | Bias of the other four minus full adapter | Adapter without its bias minus no adapter |
+|---|---:|---:|---:|
+| LCM-LoRA | +0.04 [−0.12, +0.19] | +0.02 [−0.17, +0.20] | −0.05 [−0.21, +0.09] |
+| TCD | +0.04 [−0.16, +0.23] | +0.18 [+0.04, +0.32] | +0.28 [+0.14, +0.40] |
+| PCM | −0.03 [−0.19, +0.14] | +0.30 [+0.16, +0.44] | +0.27 [+0.14, +0.42] |
+| Hyper-SD | +0.12 [−0.02, +0.26] | +0.33 [+0.18, +0.46] | +0.23 [+0.08, +0.39] |
+| Flash Diffusion | +0.10 [−0.03, +0.24] | +0.40 [+0.27, +0.52] | +0.03 [−0.07, +0.14] |
+
+- **In PickScore the bias shows no gap on captions with people:** −0.03 [−0.07, +0.02],
+  and −0.02 [−0.06, +0.02] with Flash Diffusion included. One constant per layer shows
+  −0.11 on the same captions and seed, and the bias is 0.08 ahead of it there [+0.01,
+  +0.15]. Against two constants the difference is not resolved.
+- **In CLIP score the order is the same, and the forms are not separated:** rank 1 −0.10,
+  the bias −0.17, two constants −0.23, one constant −0.28, with intervals of ±0.13 to
+  ±0.24. The bias's own interval does not include zero.
+- **No other kind stands out for the bias.** A count, a colour, a position, writing and
+  length are all within 0.03 in PickScore, with intervals that include zero.
+- **What the remainders of PCM and Hyper-SD keep is not tied to a kind either.** The gain
+  of the adapter without its bias over the base model differs by −0.01 [−0.06, +0.03]
+  between captions with people and the others (five methods pooled), and by at most 0.07
+  for any other kind, with intervals that include zero.
+- **The bias of the other four methods is further ahead on captions with people.** Pooled
+  over LCM-LoRA, TCD and Flash Diffusion, its difference to the host's full adapter is
+  0.17 higher on those captions [+0.07, +0.26]. This was not looked for and has one seed.
+- **Which caption the bias loses on does not come back with another seed.** The
+  correlation is −0.03 to +0.12 and every interval includes zero. The intervals are
+  about ±0.15 wide, so a part as small as the constants' at scale (0.05 to 0.12) could
+  not be seen here; a large one is excluded.
+- **Where a bias from the other four methods falls short does come back:** 0.30 to 0.40
+  on PCM, Hyper-SD and Flash Diffusion, the three hosts on which it is below the host's
+  own adapter. That is above what separates two public adapters at scale (0.07 to
+  0.20). On TCD it is 0.18 and on LCM-LoRA zero.
+- **The remainders of TCD, PCM and Hyper-SD act on the same captions with either seed**
+  (0.23 to 0.28), TCD's too although its mean gain is zero. So what they do is tied to
+  the caption, though to none of the kinds above. On LCM-LoRA and Flash Diffusion the
+  correlation is zero.
+- **Limits.** The split by kind has one seed and 184 captions with people: the intervals
+  are three to five times wider than at scale. In PickScore the bias's interval excludes
+  the gap two constants have at scale (−0.12); in CLIP score it does not exclude theirs
+  (−0.18). The correlations have two seeds and 200 captions.
+
+## 24. The same split on style LoRAs
+
+Sections 20 to 23 split a few-step adapter into its bias and the rest, and find that the
+bias carries the adapter. Every LoRA adds something to each layer's output, so every LoRA
+has a bias. Does the bias do the work in a LoRA that was trained for something else?
+Study 24 makes the same split for the style LoRAs of the setup table: the pixel-art one
+and Monet A in every run, and Monet B in the last. They change the 192 layers of the
+attention blocks, the first two with rank 32 and Monet B with rank 8. Monet A's file also
+changes the text encoder; only the UNet part is loaded here, in every arm, so "full"
+means the full UNet part.
+
+The answer has three parts.
+
+- **The bias alone brings most of a style LoRA's effect:** 70% to 108% of its consistent
+  shift (defined below), over all runs. By size a style LoRA is a fixed bias as much as
+  a few-step adapter is. Neither sets the few-step adapters apart.
+- **What is left without the bias sets them apart, by degree.** A few-step adapter
+  without its bias keeps 0% to 12% of its consistent shift. A style LoRA keeps 17% to
+  38% with the bias read from COCO captions, and 35% to 67% with the bias of the
+  development prompts, which take out less of a style LoRA's mean.
+- **The difference is not one of setting.** It is there with guidance and without it, at
+  25 steps and at the few-step adapters' own 4 steps, with a fixed bias and with the
+  mean taken again for every image. It is large on the pixel-art LoRA, 21% or more in
+  every run. It is smaller on the two Monet LoRAs: with the mean per image, Monet A
+  under guidance (3%) and Monet B on top of LCM-LoRA (8%) are inside the few-step
+  adapters' range of 3% to 10%.
+
+The two tables give the share of the consistent shift that each half keeps: first with one
+fixed bias, then with the mean over positions taken again for every image, which needs
+nothing read beforehand. The few-step rows are the range over the five adapters, at 200
+and 500 captions; a style LoRA's rows have 50 captions each.
+
+| LoRA or adapter | Setting | The bias is read from | Bias alone | Without its bias |
+|---|---|---|---:|---:|
+| Pixel art | 25 steps, guidance 7.5 | the development prompts, one for both passes | 77% [69, 86] | 43% [32, 54] |
+| |  | COCO captions, one per pass | 75% [66, 83] | 28% [18, 37] |
+| | 25 steps, no guidance | the development prompts | 73% [68, 77] | 41% [33, 49] |
+| |  | COCO captions | 73% [68, 77] | 38% [31, 46] |
+| | On LCM-LoRA, 4 steps, no guidance | COCO captions | 70% [64, 76] | 29% [21, 36] |
+| Monet A | 25 steps, guidance 7.5 | the development prompts, one for both passes | 81% [73, 88] | 67% [57, 77] |
+| |  | COCO captions, one per pass | 108% [100, 119] | 19% [8, 31] |
+| | 25 steps, no guidance | the development prompts | 96% [94, 98] | 35% [27, 44] |
+| |  | COCO captions | 99% [97, 102] | 26% [19, 33] |
+| | On LCM-LoRA, 4 steps, no guidance | COCO captions | 101% [95, 108] | 26% [16, 37] |
+| Monet B | On LCM-LoRA, 4 steps, no guidance | COCO captions | 77% [68, 89] | 17% [10, 25] |
+| Five few-step adapters | 4 steps, no guidance | the development prompts | 97% to 100% | 0% to 6% |
+| | | COCO captions | 96% to 99% | 3% to 12% |
+
+| LoRA or adapter | Setting | Mean per image alone | Without its mean per image |
+|---|---|---:|---:|
+| Pixel art | 25 steps, guidance 7.5, a mean per pass | 77% [70, 84] | 21% [12, 30] |
+| | 25 steps, no guidance | 74% [69, 79] | 38% [30, 46] |
+| | On LCM-LoRA, 4 steps, no guidance | 71% [65, 77] | 33% [25, 40] |
+| Monet A | 25 steps, guidance 7.5, a mean per pass | 110% [103, 118] | 3% [−4, 10] |
+| | 25 steps, no guidance | 96% [94, 99] | 17% [13, 20] |
+| | On LCM-LoRA, 4 steps, no guidance | 97% [93, 102] | 18% [11, 25] |
+| Monet B | On LCM-LoRA, 4 steps, no guidance | 80% [70, 91] | 8% [2, 15] |
+| Five few-step adapters | 4 steps, no guidance | 97% to 99% | 3% to 10% |
+
+The first run uses the pixel-art LoRA and Monet A as their model cards say. Four
+subsections follow: other ways of taking the mean, the same without guidance, the style
+LoRAs on top of LCM-LoRA at 4 steps, and the sizes of the parts.
+
+- **Sampling** follows the model cards: the trigger words in the prompt (`<caption>, pixel
+  art, PixArFK` and `Monet Style, <caption>`), 25 DDIM steps, guidance 7.5. The captions
+  are the first 50 of section 7, with its seeds. The base model gets the same prompt,
+  trigger words included, so what is measured is what the LoRA adds to them. A later
+  subsection takes the guidance away.
+- **The split** is section 20's, per layer and step. With guidance a step has a prompted
+  and an unprompted pass, and one bias is shared by both. The means are read from the 16
+  development prompts with the trigger words added. The remainder's mean was measured
+  again until a round moved it by less than 2% of its size, which took three or four
+  rounds.
+- **Arms.** The base model, the full LoRA, its top direction per layer, the bias of the
+  top direction, the top direction without its bias, the bias of all ranks, and the LoRA
+  without its bias. *The base model with another noise seed* was added as a control. Its
+  image differs from the base model's and has nothing of the LoRA in it, so it shows what
+  each measure gives to a mere change of the image.
+
+**Measures.** PickScore does not rate a style: the pixel-art LoRA leaves it where it was
+(19.66 without, 19.63 with). Three measures on the CLIP embeddings of the images are used
+instead. None is trained to rate quality.
+
+- **Consistent shift.** A LoRA moves the embedding of every caption's image. The part of
+  that move that is the same on every caption is its consistent shift. For a caption it
+  is taken as the mean move over the other 49 captions, and an arm's share is its own
+  move along that direction against the LoRA's. An image that only differs from the base
+  model's, with nothing of the LoRA in it, scores zero on average: the base model with
+  another noise seed scores −4% [−19, 9] and −1% [−16, 11].
+- **Away from the photos.** The LoRA moves the set of images away from the COCO photos,
+  measured in CMMD. An arm's share of that move, with no interval.
+- **Style words.** The gain in CLIP similarity to a description of the style ("pixel art",
+  "an impressionist painting by Claude Monet"). With guidance the gain is small, 0.222
+  to 0.244 and 0.218 to 0.230, so at 50 captions its intervals are wide.
+
+The projection of an arm's move on the LoRA's move of the same caption is not used. With
+25 guided steps every arm changes the layout of the image (LPIPS between the base model's
+image and the LoRA's is 0.69), and an image unrelated to both lies about half way between
+them: the base model with another noise seed scores 48% and 46% on it. The projection is
+kept in the results file. Only 8% and 12% of the two LoRAs' move of the embedding is the
+same on every caption; for the few-step adapters it is 32% to 37%.
+
+![Two captions, one under the other. In each, the top row is the pixel-art LoRA and the bottom row Monet A. Columns: base model, full LoRA, then five pairs, each a mean alone and the LoRA without it: one mean for all images shared by the passes (the bias), one mean for all images per pass, the same read from COCO captions, a mean per image shared by the passes, a mean per image and pass](../results/study/s24_specificity.jpg)
+
+*Two captions, one under the other. In each, the top row is the pixel-art LoRA and the
+bottom row Monet A. Columns: base model, full LoRA, then five pairs, each a mean alone and
+the LoRA without it: one mean for all images shared by the passes (the bias), one mean for
+all images per pass, the same read from COCO captions, a mean per image shared by the
+passes, a mean per image and pass. The last four pairs belong to the first subsection.*
+
+Share of the full LoRA's effect that each arm keeps (50 captions, guidance 7.5). The
+control has no LPIPS: the full LoRA's images had been deleted after scoring.
+
+| LoRA | Arm | Consistent shift | Away from the photos | Style words | LPIPS to the full LoRA |
+|---|---|---:|---:|---:|---:|
+| Pixel art | Top direction | 89% [83, 96] | 89% | 79% [60, 95] | 0.35 |
+| | Bias of the top direction | 55% [45, 64] | 64% | 64% [37, 84] | 0.50 |
+| | Top direction without its bias | 36% [25, 47] | 20% | 3% [−49, 37] | 0.59 |
+| | **Bias alone** | 77% [69, 86] | 89% | 73% [46, 94] | 0.46 |
+| | **LoRA without its bias** | 43% [32, 54] | 30% | 33% [−1, 60] | 0.56 |
+| | Base model, another noise seed | −4% [−19, 9] | 1% | −17% [−88, 27] | |
+| Monet A | Top direction | 102% [96, 108] | 103% | 80% [42, 112] | 0.18 |
+| | Bias of the top direction | 73% [65, 80] | 81% | 67% [19, 105] | 0.41 |
+| | Top direction without its bias | 61% [50, 73] | 55% | 53% [15, 128] | 0.51 |
+| | **Bias alone** | 81% [73, 88] | 94% | 67% [7, 103] | 0.39 |
+| | **LoRA without its bias** | 67% [57, 77] | 64% | 72% [34, 161] | 0.49 |
+| | Base model, another noise seed | −1% [−16, 11] | −1% | −2% [−111, 58] | |
+
+The consistent shift of the five few-step adapters, from the images of section 20: 200
+captions, 4 steps, no guidance, the shift from the base model at 4 steps to the adapter.
+
+| Method | Top direction | One constant per layer | Bias of the top direction | Top direction without its bias | **Bias alone** | **Adapter without its bias** | Constant with the sign flipped / random / layers shuffled |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 99% [98, 99] | 96% [94, 97] | 99% [99, 100] | −1% [−2, −1] | 99% [98, 100] | 1% [0, 2] | −4% / −0% / 4% |
+| TCD | 100% [99, 100] | 100% [99, 101] | 100% [99, 101] | −3% [−4, −2] | 100% [99, 100] | −0% [−1, 1] | −0% / −1% / 6% |
+| PCM | 99% [98, 99] | 96% [95, 98] | 99% [98, 99] | −1% [−2, −0] | 99% [98, 99] | 4% [3, 5] | −15% / −2% / 3% |
+| Hyper-SD | 95% [94, 95] | 91% [90, 92] | 94% [93, 95] | 1% [−0, 1] | 99% [98, 100] | 5% [4, 6] | −12% / −0% / 4% |
+| Flash Diffusion | 95% [94, 95] | 87% [86, 89] | 94% [93, 95] | 1% [0, 2] | 97% [97, 98] | 2% [1, 3] | −4% / −0% / −1% |
+
+The same measure for the other ways of taking the mean in section 20.
+
+| Method | Bias alone, 500 captions | Adapter without its bias, settled mean | Bias alone, means from COCO captions, 500 captions | Adapter without its bias, the same means | Mean per image alone, 200 captions | Adapter without its mean per image |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 99% [98, 99] | 1% [1, 2] | 96% [96, 97] | 3% [2, 4] | 98% [97, 99] | 3% [2, 4] |
+| TCD | 99% [99, 100] | −0% [−1, 1] | 97% [96, 97] | 5% [5, 6] | 98% [97, 98] | 5% [4, 5] |
+| PCM | 99% [98, 99] | 4% [3, 5] | 97% [96, 97] | 12% [11, 13] | 97% [96, 98] | 10% [9, 11] |
+| Hyper-SD | 99% [99, 99] | 6% [6, 7] | 99% [99, 100] | 8% [7, 9] | 99% [99, 100] | 7% [6, 8] |
+| Flash Diffusion | 97% [97, 98] | 2% [2, 3] | 96% [96, 97] | 3% [2, 3] | 97% [96, 98] | 3% [2, 3] |
+
+- **A style LoRA's bias alone brings most of its effect.** It keeps 77% and 81% of the
+  consistent shift and 89% and 94% of the move away from the photos. That most of the
+  effect sits in one vector per layer and step does not set few-step adapters apart.
+- **Without its bias a style LoRA keeps much more than a few-step adapter does.** It
+  keeps 43% and 67% of the consistent shift, and 30% and 64% of the move away from the
+  photos. A few-step adapter without its bias keeps 0% to 6%. Constants with the sign
+  flipped, random ones and ones with their layers shuffled score −15% to +6% on the
+  same measure.
+- **Part of that is the reading of the mean, not the LoRA.** The bias of this run is
+  shared by the two passes and read from the development prompts. The first subsection
+  reads a mean per pass from COCO captions, and the rest falls to 28% and 19%. The
+  few-step adapters keep 3% to 12% with means from COCO captions.
+- **The two halves of a style LoRA overlap.** The bias alone and the LoRA without it
+  together come to 121% and 147% of the consistent shift. On the five few-step adapters
+  the sum is 99% to 104%.
+- **The top direction carries a style LoRA too:** 89% and 102%. As section 1 says of the
+  weights, concentration in one direction per layer does not mark an acceleration
+  adapter. Inside the top direction the fixed bias splits it as it splits the whole
+  LoRA: the bias keeps 55% and 73% (few-step: 94% to 100%) and the top direction without
+  its bias 36% and 61% (few-step: −3% to 1%).
+- **A few-step adapter that runs with guidance** was split in section 21: YOSO at 2 steps
+  with guidance 1.5 is carried by a bias that its two passes share, 100% [98, 102] of
+  the PickScore gain against 3% without it.
+- **The rule written before the run** (paper plan, 0.9c) asked for a style LoRA's bias
+  alone to keep clearly less than a few-step adapter's 96% to 100%. It does on the
+  pixel-art LoRA in every run (64% to 77% with a fixed bias) and on Monet B in its one
+  run (77% [68, 89]). It does not on Monet A: 81% with the bias of this run, and 96% to
+  108% once the mean is read per pass or the guidance is taken away. The half of the
+  split that separates the families in every run is the other one, what is left
+  without the bias.
+- **In the images** the bias alone brings the palette and the brushwork, or the pixel
+  grid, with a layout of its own. The LoRA without its bias paints on some captions and
+  returns the base model's picture on others: in the figure the bus is a photograph
+  again.
+- **Limits.** Three LoRAs, all of them styles, and two of them in most runs. 50 captions
+  and one seed, against 200 and 500 captions for the few-step adapters. No subject
+  LoRA, none trained for a preference score and none trained on LCM-LoRA's 278 layers
+  was run. The measures are on CLIP embeddings; nobody judged the style. The December
+  run adds a style LoRA and two subject LoRAs trained on LCM-LoRA's 278 layers (study
+  51); prepared, not run.
+
+### Four ways of taking the mean
+
+The bias is one mean for all images, and the two passes of guidance share it. Either can
+be given up: the mean can be taken again for every image, and each pass can have its own.
+That makes four pairs of arms, each pair a mean alone on the base weights and the LoRA
+with that mean subtracted.
+
+| | One mean for all images | A mean per image |
+|---|---|---|
+| **Shared by the two passes** | The bias, as above | Taken while the network runs, over the positions of both passes |
+| **One per pass** | Read from the development prompts for each pass, and settled the same way | Taken while the network runs, over the positions of one pass, as in section 20 (the means read from COCO captions) |
+
+A mean per image needs nothing read beforehand. For the one that the passes share, the
+two passes of a step run as one batch of two; on the base model that gives the image
+of two separate passes (mean pixel difference 0.002). The two passes' fixed means
+average to the shared bias to seven digits, and half their difference is 0.23 (pixel
+art) and 0.14 (Monet A) of its size.
+
+The development prompts are not the captions the images are scored on. A fifth pair
+reads the fixed mean per pass from 16 COCO captions instead (items 10,000 to 10,015 of
+the fixed order, the ones the size subsection reads, trigger words added) and settles
+it the same way. With the remainder running on 8 further COCO captions, 6% (pixel art)
+and 19% (Monet A) of that mean is still there. Read from the development prompts, 38%
+and 40% is.
+
+| LoRA | The mean over positions | Alone: consistent shift | Away from the photos | Style words | LoRA without it: consistent shift | Away from the photos | Style words |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Pixel art | **One for all images, shared by the passes (the bias)** | 77% [69, 86] | 89% | 73% [46, 94] | 43% [32, 54] | 30% | 33% [−1, 60] |
+| | One for all images, one per pass | 64% [55, 72] | 70% | 52% [18, 73] | 52% [44, 62] | 58% | 63% [35, 88] |
+| | The same, read from COCO captions | 75% [66, 83] | 83% | 57% [25, 79] | 28% [18, 37] | 37% | 58% [28, 83] |
+| | One per image, shared by the passes | 79% [72, 87] | 90% | 72% [47, 89] | 22% [12, 31] | 14% | 11% [−24, 39] |
+| | One per image and pass | 77% [70, 84] | 90% | 70% [44, 88] | 21% [12, 30] | 32% | 51% [27, 77] |
+| Monet A | **One for all images, shared by the passes (the bias)** | 81% [73, 88] | 94% | 67% [7, 103] | 67% [57, 77] | 64% | 72% [34, 161] |
+| | One for all images, one per pass | 100% [93, 108] | 115% | 115% [82, 192] | 45% [31, 60] | 28% | 20% [−52, 85] |
+| | The same, read from COCO captions | 108% [100, 119] | 130% | 139% [109, 225] | 19% [8, 31] | 0% | −23% [−110, 32] |
+| | One per image, shared by the passes | 87% [80, 95] | 101% | 93% [55, 147] | 50% [42, 59] | 60% | 70% [37, 158] |
+| | One per image and pass | 110% [103, 118] | 129% | 143% [116, 237] | 3% [−4, 10] | 3% | 8% [−42, 61] |
+
+- **Most of the rest is a constant over positions too.** With the mean taken per image
+  and pass, the mean alone keeps 77% and 110% of the consistent shift and the LoRA
+  without it 21% and 3%. For Monet A that is the level of another noise seed; for pixel
+  art it is above it. The few-step adapters on the same split give 97% to 99% and 3% to
+  10%. So with guidance what varies over positions carries as little of Monet A as of
+  a few-step adapter, and about a fifth of the pixel-art LoRA. Without guidance it
+  carries more of both (next subsection).
+- **On pixel art the pass does not matter.** A mean per image leaves 22% when the two
+  passes share it and 21% when each has its own. Read from the development prompts, one
+  fixed mean per pass does no better than the bias: it leaves 52% against 43%, and alone
+  it keeps 64% against 77%.
+- **On Monet A the pass matters.** One fixed mean per pass is enough for the mean alone,
+  which goes from 81% to 100% of the consistent shift; read from the development
+  prompts it still leaves 45% in the rest. A mean per image that the passes share leaves
+  50%. The mean per image and pass leaves nothing (3%).
+- **Read from COCO captions, a fixed mean per pass does much better.** Alone it keeps 75%
+  and 108% of the consistent shift, and the LoRA without it 28% [18, 37] and 19% [8, 31],
+  against 52% and 45% with the development prompts' means. About half of what the rest
+  kept there was mean that had been read on the wrong prompts. For a few-step adapter
+  the development prompts are no worse a reading: without its bias it keeps 0% to 6%
+  with their means and 3% to 12% with means from COCO captions.
+- **With a mean read well, pixel art keeps a fifth and Monet A less.** On pixel art a
+  fixed mean per pass from COCO captions (28%) is close to a mean per image (21% and
+  22%): with guidance about a fifth of this LoRA is not a mean over positions at all.
+  On Monet A the fixed mean leaves 19% and the mean per image and pass 3%; the interval
+  of the first reaches down to 8%.
+- **The halves overlap less when the mean follows the image.** The mean alone and the LoRA
+  without it together come to 121% and 147% of the consistent shift with the bias, 116%
+  and 145% with a fixed mean per pass, 101% and 137% with a mean per image that the
+  passes share, and 99% and 113% with a mean per image and pass. On the five few-step
+  adapters the sum is 99% to 104% with the bias and 100% to 107% per image.
+
+### Without guidance
+
+So far each family ran its own way: a few-step adapter at 4 steps without guidance, a
+style LoRA at 25 steps with guidance 7.5. Guidance alone could make the rest count. A
+guided step returns what its two passes share plus 2 × 7.5 − 1 = 14 times half of what
+they differ by, so a small part of the LoRA that differs between the passes weighs 14
+times as much at the output. This run takes the guidance away from the style LoRAs: the
+same prompts, seeds and 25 DDIM steps, with one pass per step. The base model and the
+full LoRA are made again this way, and the means are read again.
+
+- **The fit.** The remainder's mean settled in four rounds on pixel art and in five on
+  Monet A. On 8 other captions the remainder's coefficient averages to 20% and 18% of
+  the size of the mean that was subtracted. With guidance it is 38% to 42%; for the five
+  few-step adapters it is 15% to 22% (section 20).
+- **The images.** Without guidance the base model's images are weaker (PickScore 18.80
+  and 18.73, against 19.66 and 20.47 with guidance) and the LoRAs change them as much
+  as before (LPIPS between the base model's image and the LoRA's 0.61 and 0.62). The
+  measures have more to hold on to: 20% and 35% of the move of the embedding is the same
+  on every caption, and the similarity to the style words rises from 0.150 to 0.241 and
+  from 0.200 to 0.248.
+- **Three pairs and a control.** The first pair uses the bias read from the development
+  prompts. The second reads it from the 16 COCO captions of the first subsection and
+  settles it the same way; on 8 further captions 8% of it is left, for either LoRA. The
+  third takes the mean per image, over the positions of the one pass, while the network
+  runs, as in section 20. It needs nothing read beforehand. The control is the base
+  model with another noise seed.
+
+![Two captions, one under the other, without guidance. In each, the top row is the pixel-art LoRA and the bottom row Monet A. Columns: base model, full LoRA, then pairs, each a mean alone and the LoRA without it: the bias read from the development prompts, the bias read from COCO captions, a mean per image](../results/study/s24_unguided.jpg)
+
+*Two captions, one under the other, without guidance. In each, the top row is the
+pixel-art LoRA and the bottom row Monet A. Columns: base model, full LoRA, then pairs,
+each a mean alone and the LoRA without it: the bias read from the development prompts,
+the bias read from COCO captions, a mean per image.*
+
+Share of the full LoRA's effect that each arm keeps without guidance (50 captions).
+
+| LoRA | The mean over positions | Alone: consistent shift | Away from the photos | Style words | LoRA without it: consistent shift | Away from the photos | Style words |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Pixel art | **One for all images (the bias), read from the development prompts** | 73% [68, 77] | 92% | 75% [70, 80] | 41% [33, 49] | 35% | 53% [43, 63] |
+| | The same, read from COCO captions | 73% [68, 77] | 93% | 75% [70, 80] | 38% [31, 46] | 35% | 51% [41, 61] |
+| | One per image | 74% [69, 79] | 90% | 76% [70, 82] | 38% [30, 46] | 34% | 50% [40, 60] |
+| Monet A | **One for all images (the bias), read from the development prompts** | 96% [94, 98] | 99% | 105% [99, 112] | 35% [27, 44] | 13% | 29% [18, 41] |
+| | The same, read from COCO captions | 99% [97, 102] | 104% | 106% [101, 114] | 26% [19, 33] | 7% | 17% [6, 29] |
+| | One per image | 96% [94, 99] | 98% | 105% [100, 112] | 17% [13, 20] | 12% | 19% [12, 27] |
+
+The bias alone and the LoRA without it are 0.34 and 0.45 from the full LoRA's image in
+LPIPS on pixel art, and 0.10 and 0.50 on Monet A. The control scores 1% [−7, 9] and 8%
+[−0, 16] on the consistent shift, and −3% on the move away from the photos for both.
+
+- **Taking the guidance away does not empty the rest.** Without its bias a style LoRA
+  keeps 41% and 35% of the consistent shift with the bias of the development prompts,
+  and 38% and 26% with the bias read from COCO captions. A few-step adapter keeps 0% to
+  6% and 3% to 12%.
+- **On pixel art the rest does not depend on how the mean is taken:** 41%, 38% and 38%
+  for the three pairs. A mean per image leaves nothing to read, so this is no leftover
+  of a fit. More than a third of this LoRA's consistent shift is carried by what varies
+  over the positions of an image.
+- **On Monet A the bias alone does what a few-step adapter's does.** It keeps 96%
+  [94, 98] of the consistent shift, 99% [97, 102] read from COCO captions, and 99% of
+  the move away from the photos; its image is 0.10 from the LoRA's in LPIPS. The rest
+  falls as the mean gets better, from 35% to 26% to 17% [13, 20], and stays above what
+  a few-step adapter keeps.
+- **Like for like the two families differ by degree.** The split with a mean per image
+  is the same computation for both, and both run without guidance. The five few-step
+  adapters keep 3% to 10% without that mean, the highest being PCM with 10% [9, 11].
+  The style LoRAs keep 38% [30, 46] and 17% [13, 20].
+- **The mean is taken out as well as a few-step adapter's.** With the means of the
+  development prompts 20% and 18% of the mean is left on other captions; the few-step
+  adapters leave 15% to 22% and keep 0% to 6%. With the means from COCO captions 8% is
+  left, and the few-step adapters leave 2% to 4% (section 20).
+- **Guidance does not make the rest count.** With the bias of the development prompts
+  the rest was 43% and 67% under guidance and is 41% and 35% without it. That
+  comparison mixes in the mean that the passes do not share and the reading of the
+  development prompts (first subsection). With a mean per image, and per pass under
+  guidance, the rest was 21% and 3% and is 38% and 17% without guidance. So the rest
+  counts for more without guidance. Why is not established; on pixel art it is not the
+  fixed difference between the passes, which a mean that the passes share leaves in
+  the rest without the rest growing (22%).
+- **Limits.** Without guidance a style LoRA is run outside of what its model card says,
+  and the base model's images are poor. The style LoRAs still run for 25 steps and the
+  few-step adapters for 4; the next subsection puts both on the same 4 steps.
+
+### On top of LCM-LoRA, at 4 steps
+
+One difference between the families is left in every run above: a style LoRA made 25 or
+50 network calls for an image, and a few-step adapter 4. This run puts the style LoRAs
+into the few-step setting. LCM-LoRA is in the weights in every arm. A style LoRA is added
+on top of it and sampled the way LCM-LoRA is: its sampler, 4 steps, no guidance, with the
+trigger words in the prompt. LCM-LoRA's authors combine it with style LoRAs in this way
+(Luo et al., [2311.05556](https://arxiv.org/abs/2311.05556)). Only the style LoRA is
+split. The shift that is measured goes from LCM-LoRA alone to LCM-LoRA with the style
+LoRA, on the 50 captions of this section. A third style LoRA joins here: Monet B, another
+author's LoRA for the same style, of rank 8 (trigger `msl monet, <caption>`).
+
+- **The means** are read with LCM-LoRA in the weights, from 64 COCO captions that no
+  table scores (items 10,000 to 10,063 of the fixed order, trigger words added), and
+  settled as before, in three or four rounds. On 32 further captions 3% of the mean
+  is left, for each of the three LoRAs; the few-step adapters leave 2% to 4% with
+  means from COCO captions.
+- **Arms.** LCM-LoRA alone, LCM-LoRA with the style LoRA, the style LoRA's bias alone,
+  the style LoRA without its bias, the mean per image alone, the style LoRA without its
+  mean per image, and LCM-LoRA alone with another noise seed as the control.
+- **The reading was fixed before the run.** If without its bias a style LoRA keeps no
+  more here than a few-step adapter does (12% at most, on all three), the split marks
+  the setting, few steps without guidance, and not the kind of LoRA. If it keeps clearly
+  more on at least two of the three, the kind of LoRA matters.
+
+![Two captions, one under the other, at 4 steps on top of LCM-LoRA. In each, one row per style LoRA: pixel art, Monet A, Monet B. Columns: LCM-LoRA alone, with the style LoRA, the style LoRA's bias alone, the style LoRA without its bias, its mean per image alone, the style LoRA without its mean per image](../results/study/s24_stacked.jpg)
+
+*Two captions, one under the other, at 4 steps on top of LCM-LoRA. In each, one row per
+style LoRA: pixel art, Monet A, Monet B. Columns: LCM-LoRA alone, with the style LoRA,
+the style LoRA's bias alone, the style LoRA without its bias, its mean per image alone,
+the style LoRA without its mean per image.*
+
+Share of the style LoRA's effect on top of LCM-LoRA that each arm keeps (50 captions, 4
+steps, no guidance).
+
+| LoRA | Arm | Consistent shift | Away from the photos | Style words | LPIPS to LCM-LoRA with the style LoRA |
+|---|---|---:|---:|---:|---:|
+| Pixel art | **Bias alone** | 70% [64, 76] | 88% | 76% [63, 86] | 0.34 |
+| | **LoRA without its bias** | 29% [21, 36] | 37% | 63% [45, 80] | 0.66 |
+| | Mean per image alone | 71% [65, 77] | 94% | 80% [65, 90] | 0.34 |
+| | LoRA without its mean per image | 33% [25, 40] | 45% | 69% [52, 86] | 0.67 |
+| | LCM-LoRA alone, another noise seed | −5% [−19, 7] | −5% | −11% [−53, 17] | 0.86 |
+| Monet A | **Bias alone** | 101% [95, 108] | 105% | 126% [108, 157] | 0.20 |
+| | **LoRA without its bias** | 26% [16, 37] | 20% | 24% [3, 48] | 0.70 |
+| | Mean per image alone | 97% [93, 102] | 99% | 117% [103, 138] | 0.18 |
+| | LoRA without its mean per image | 18% [11, 25] | 14% | 6% [−13, 26] | 0.73 |
+| | LCM-LoRA alone, another noise seed | 4% [−10, 16] | 16% | 1% [−55, 37] | 0.81 |
+| Monet B | **Bias alone** | 77% [68, 89] | | 59% [37, 85] | 0.55 |
+| | **LoRA without its bias** | 17% [10, 25] | | 23% [1, 50] | 0.74 |
+| | Mean per image alone | 80% [70, 91] | | 71% [43, 100] | 0.45 |
+| | LoRA without its mean per image | 8% [2, 15] | | 20% [−2, 42] | 0.77 |
+| | LCM-LoRA alone, another noise seed | 4% [−5, 13] | | −8% [−47, 18] | 0.87 |
+
+- **In the few-step setting a style LoRA still keeps more without its bias than a
+  few-step adapter does:** 29% [21, 36], 26% [16, 37] and 17% [10, 25] of the consistent
+  shift, against 3% to 12% (the highest is PCM with 12% [11, 13]). By the reading fixed
+  beforehand the kind of LoRA matters: two of the three intervals lie above 12%. Monet
+  B's does not.
+- **With the mean per image** the three keep 33% [25, 40], 18% [11, 25] and 8% [2, 15],
+  against 3% to 10% for the few-step adapters. Pixel art is well above that range, Monet
+  A above it, Monet B inside it.
+- **The numbers are close to those at 25 steps without guidance.** With the bias from
+  COCO captions and with the mean per image, pixel art kept 38% and 38% there and keeps
+  29% and 33% here. Monet A kept 26% and 17% there and keeps 26% and 18% here. Neither
+  the number of steps nor the sampler made the rest of a style LoRA count.
+- **The bias alone** keeps 70% [64, 76], 101% [95, 108] and 77% [68, 89], against 96% to
+  99%. Monet A's bias carries it as a few-step adapter's does. The other two fall short
+  by a quarter.
+- **The control**, LCM-LoRA alone with another noise seed, scores −5% [−19, 7], 4%
+  [−10, 16] and 4% [−5, 13].
+- **What a style LoRA does on top of LCM-LoRA.** It changes the image as much as at 25
+  steps: LPIPS from LCM-LoRA's image 0.70, 0.77 and 0.80. Of the move of the embedding
+  11%, 17% and 7% is the same on every caption. The similarity to the style words
+  rises from 0.211 to 0.242, from 0.194 to 0.217 and from 0.159 to 0.188. PickScore
+  goes from 19.52 to 19.07, from 19.88 to 20.30 and from 20.45 to 19.61.
+- **The move away from the photos** agrees on pixel art: 37% and 45% without the mean.
+  On Monet A it gives 20% and 14%, which is what the control scores there (16%). It is
+  left out for Monet B, where it cannot be read: the LoRA moves the set by 0.27 in
+  CMMD (1.04 to 1.31), and another noise seed alone by 0.23 the other way.
+- **In the images** the bias alone gives nearly the picture of LCM-LoRA with the style
+  LoRA, for pixel art and Monet A. Without its bias Monet A returns LCM-LoRA's
+  photograph. The pixel-art LoRA without its bias still draws in flat colours, and on
+  the second caption in pixels.
+- **Limits.** One few-step adapter underneath, 50 captions, one seed, three LoRAs of two
+  styles. The style LoRAs were not trained with LCM-LoRA in the weights.
+
+### By size, every one of them is a fixed bias
+
+The arms above compare images. This run compares sizes and keeps no image. At one position
+a LoRA adds `U (s · V x)` to a layer's output. For each caption apart, with the LoRA
+running, the mean of the coefficient `V x` over positions was recorded for every layer and
+network call, and with it the mean squared size of what is added. Summed over layers and
+calls, that squared size is the sum of three parts:
+
+- **the same on every caption:** the mean over positions that all captions have, which is
+  a fixed bias;
+- **changing with the caption:** what a caption's mean over positions has beyond that;
+- **varying over positions:** what is left inside an image once its mean is taken out.
+
+With guidance a step has two passes, and the first two parts are each written as what the
+passes share and half of what they differ by. The squared size of a mean over k captions
+holds 1/k of their spread; that share is taken out, so few captions do not flatter the
+first part. The style LoRAs were read on 16 COCO captions that no table scores (items
+10,000 to 10,015 of the fixed order, trigger words added, 25 steps, guidance 7.5), the
+few-step adapters on 32 (4 steps, no guidance). The ± is a jackknife standard error over
+captions. The last column is how far one caption's mean lies from the mean of the other
+captions, against that mean's size: the mean over captions, and the range.
+
+| LoRA or adapter | Same on every caption, shared by the passes | Same on every caption, between the passes | Changes with the caption, shared | Changes with the caption, between the passes | Varies over positions | A caption's mean against the others' |
+|---|---:|---:|---:|---:|---:|---:|
+| Pixel art | 90.5% ± 0.5 | 4.5% ± 0.2 | 1.1% ± 0.3 | 0.16% ± 0.02 | 3.6% ± 0.2 | 0.11 (0.06 to 0.25) |
+| Monet A | 94.5% ± 0.5 | 2.3% ± 0.1 | 1.0% ± 0.3 | 0.16% ± 0.03 | 2.1% ± 0.2 | 0.10 (0.06 to 0.24) |
+| LCM-LoRA | 76.8% ± 0.9 | | 6.7% ± 0.8 | | 16.5% ± 0.5 | 0.29 (0.13 to 0.50) |
+| TCD | 85.7% ± 0.6 | | 4.4% ± 0.5 | | 9.9% ± 0.3 | 0.22 (0.12 to 0.34) |
+| PCM | 82.5% ± 0.5 | | 4.6% ± 0.5 | | 12.9% ± 0.3 | 0.23 (0.12 to 0.38) |
+| Hyper-SD | 90.4% ± 0.4 | | 2.4% ± 0.3 | | 7.3% ± 0.2 | 0.16 (0.10 to 0.32) |
+| Flash Diffusion | 90.3% ± 0.7 | | 4.4% ± 0.7 | | 5.3% ± 0.3 | 0.21 (0.12 to 0.45) |
+
+The same in absolute terms: the squared size of what is added, summed over the layers and
+averaged over positions, captions and network calls, and how much of it is not the fixed
+part. Both are also given against the squared size of the outputs they are added to: the
+same layers' own outputs with the LoRA running, summed the same way. The right half counts
+only the layers of the attention blocks, which the style LoRAs and the few-step adapters
+both change; Flash Diffusion changes 128 of those 192.
+
+| LoRA or adapter | Layers | Added per network call | Fixed share | Not fixed, per call | Added, against the layers' outputs | Not fixed, against the outputs | In the attention blocks: layers | Added per call | Fixed share | Not fixed, per call | Added, against the outputs | Not fixed, against the outputs |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pixel art | 192 | 1,836 | 95.1% | 91 | 0.89% | 0.044% | 192 | 1,836 | 95.1% | 91 | 0.89% | 0.044% |
+| Monet A | 192 | 3,356 | 96.8% | 109 | 1.6% | 0.051% | 192 | 3,356 | 96.8% | 109 | 1.6% | 0.051% |
+| LCM-LoRA | 278 | 122 | 76.8% | 28 | 0.021% | 0.005% | 192 | 11.2 | 93.3% | 0.8 | 0.005% | 0.0003% |
+| TCD | 278 | 129 | 85.7% | 18 | 0.021% | 0.003% | 192 | 28.6 | 94.4% | 1.6 | 0.013% | 0.0007% |
+| PCM | 278 | 289 | 82.5% | 51 | 0.047% | 0.008% | 192 | 110 | 94.1% | 6.5 | 0.048% | 0.003% |
+| Hyper-SD | 278 | 674 | 90.4% | 65 | 0.11% | 0.011% | 192 | 266 | 95.8% | 11 | 0.12% | 0.005% |
+| Flash Diffusion | 128 | 472 | 90.3% | 46 | 0.53% | 0.052% | 128 | 472 | 90.3% | 46 | 0.53% | 0.052% |
+
+- **By size a style LoRA is a fixed bias.** 95% and 97% of what it adds is the same on
+  every caption. For the five few-step adapters it is 77% to 90%, and 93% to 96% on the
+  layers of the attention blocks, where the two families can be compared.
+- **So the split by size does not tell the families apart,** and it does not say what
+  the split does to an image. A style LoRA's mean over positions varies less from caption
+  to caption than a few-step adapter's (0.10 and 0.11 of its size against 0.16 to 0.29),
+  and still the style LoRA is the one whose rest counts.
+- **The rest of a style LoRA is small only next to its own bias.** A style LoRA adds 3 to
+  27 times what a few-step adapter adds per network call. The part that is not fixed is
+  91 and 109 per call, against 18 to 65 for the few-step adapters. In the attention
+  blocks the four adapters that also change other layers have 0.8 to 11 of it. A style
+  LoRA also acts over 25 steps, not 4.
+- **Against the outputs it is added to, a style LoRA is the larger change, with one
+  exception.** It adds 0.89% and 1.6% of the squared size of its layers' outputs.
+  LCM-LoRA, TCD, PCM and Hyper-SD add 0.02% to 0.11%, and Flash Diffusion 0.53%. The
+  sums are led by a few layers: in one layer of Flash Diffusion what the adapter adds
+  is 57% of the output in squared size. For the median layer the order is another:
+  0.06% and 0.04% for the style LoRAs, 0.003% to 0.03% for the four adapters and 0.09%
+  for Flash Diffusion.
+- **The size of the rest does not decide whether it counts.** Against its layers'
+  outputs, the part of Flash Diffusion that is not fixed is as large as a style LoRA's:
+  0.052%, against 0.044% and 0.051%. Without its mean per image Flash Diffusion keeps
+  3% [2, 3] of its consistent shift; the style LoRAs, without guidance, keep 38% and
+  17%. The count of network calls differs there, 4 against 25. On top of LCM-LoRA
+  both make 4, and the pixel-art LoRA keeps 33% and Monet A 18%. The sizes were not
+  read again in that setting.
+- **Where the two passes differ, guidance weighs it.** The fixed part that differs
+  between the passes is 4.5% and 2.3% of what the style LoRAs add, and the part that
+  differs between the passes and changes with the caption is 0.16%. At the output of a
+  step half the difference between the passes is weighted 14 times. On Monet A that
+  part matters: a mean that the passes share leaves 50% in the rest and a mean per pass
+  3%. On pixel art it does not (22% and 21%).
+- **On the LoRA's own path the development prompts' mean is no worse a reading for a
+  style LoRA.** It lies 0.26 (pixel art) and 0.15 (Monet A) of its size from the mean
+  over these COCO captions, and 0.12 to 0.27 for the few-step adapters. The difference
+  shows once the bias is taken out and the remainder runs on a path of its own: with
+  guidance the development prompts' mean then leaves 38% and 40% of itself in place on
+  COCO captions (first subsection).
+- **Limits.** 16 and 32 captions. The sizes are read on the LoRA's own sampling path.
+  The part that varies over positions is not split by pass. Sizes are summed over layers
+  whose outputs differ in scale, so a few layers lead every sum.
+
+## 25. How varied the images are, read from stored embeddings
+
+The run at scale (section 7: 5,000 captions, three seeds) kept one CLIP embedding per
+image, from the encoder that CMMD uses. Study 41 reads from them how varied each form's
+images are. No image is generated. A first look by hand on 3 December gave the recall and
+density values of the paper plan; the script reproduces them.
+
+- **Between seeds.** For a caption, the mean squared distance between the embeddings of
+  its three seeds' images. The embeddings have length one, so the distance runs from 0
+  to 4. A sampler that returns nearly the same picture for every seed scores low. The
+  papers on the diversity of distilled models measure this, in other features
+  ([literature review](LITERATURE_REVIEW.md), section 11).
+- **Against the photos.** Precision and recall (Kynkäänniemi et al.,
+  [1904.06991](https://arxiv.org/abs/1904.06991)) and density and coverage (Naeem et al.,
+  [2002.09797](https://arxiv.org/abs/2002.09797)) of the 5,000 generated images against
+  the 5,000 photos, with 5 nearest neighbours. One value per seed; the tables give the
+  mean, and no value moves by more than 0.03 between seeds.
+
+Distance between seeds. The base model at 25 steps with guidance has 0.336 [0.332, 0.340]:
+
+| Method | Full adapter | Against the base model at 25 steps | Top direction, against the full adapter | One constant | Two constants |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | 0.378 | 1.13 [1.11, 1.14] | 1.01 [1.01, 1.02] | 1.24 [1.23, 1.25] | 1.08 [1.07, 1.09] |
+| TCD | 0.368 | 1.10 [1.09, 1.11] | 1.00 [1.00, 1.01] | 1.16 [1.15, 1.17] | 1.08 [1.07, 1.08] |
+| PCM | 0.341 | 1.02 [1.01, 1.03] | 1.03 [1.03, 1.04] | 1.23 [1.22, 1.24] | 1.14 [1.13, 1.14] |
+| Hyper-SD | 0.307 | 0.91 [0.91, 0.92] | 1.04 [1.03, 1.05] | 1.17 [1.16, 1.18] | 1.10 [1.09, 1.11] |
+| Flash Diffusion | 0.376 | 1.12 [1.11, 1.13] | 1.07 [1.06, 1.07] | 1.28 [1.27, 1.29] | 1.11 [1.10, 1.11] |
+
+Against the photos. Cells are full adapter / top direction / one constant / two constants
+/ one constant per step; the last has one seed.
+
+| Method | Recall | Precision | Density | Coverage |
+|---|---|---|---|---|
+| LCM-LoRA | 0.19 / 0.19 / 0.28 / 0.27 / 0.19 | 0.66 / 0.64 / 0.59 / 0.66 / 0.58 | 0.53 / 0.49 / 0.41 / 0.53 / 0.42 | 0.51 / 0.50 / 0.49 / 0.55 / 0.46 |
+| TCD | 0.24 / 0.24 / 0.33 / 0.32 / 0.25 | 0.71 / 0.71 / 0.68 / 0.70 / 0.68 | 0.69 / 0.66 / 0.56 / 0.61 / 0.62 | 0.60 / 0.60 / 0.58 / 0.60 / 0.59 |
+| PCM | 0.21 / 0.24 / 0.31 / 0.31 / 0.25 | 0.71 / 0.70 / 0.63 / 0.66 / 0.67 | 0.65 / 0.61 / 0.46 / 0.51 / 0.55 | 0.57 / 0.58 / 0.54 / 0.56 / 0.55 |
+| Hyper-SD | 0.13 / 0.16 / 0.21 / 0.22 / 0.17 | 0.62 / 0.60 / 0.57 / 0.59 / 0.59 | 0.49 / 0.43 / 0.39 / 0.40 / 0.41 | 0.47 / 0.46 / 0.45 / 0.46 / 0.44 |
+| Flash Diffusion | 0.23 / 0.26 / 0.21 / 0.23 / 0.23 | 0.66 / 0.63 / 0.50 / 0.60 / 0.54 | 0.52 / 0.46 / 0.28 / 0.39 / 0.34 | 0.55 / 0.54 / 0.39 / 0.50 / 0.44 |
+| Base model, 25 steps with guidance | 0.27 | 0.71 | 0.62 | 0.60 |
+| Base model, 4 steps with guidance | 0.09 | 0.53 | 0.29 | 0.36 |
+
+The bias of section 20 has two seeds on 200 captions, made on the laptop. Distance between
+the two seeds' images: the full adapter's own, then each arm's against it.
+
+| Method | Full adapter | Bias alone | Bias of the other four methods | Adapter without its bias | No adapter |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | 0.374 | 1.01 [0.97, 1.06] | 0.86 [0.82, 0.91] | 0.71 [0.65, 0.78] | 0.71 [0.65, 0.78] |
+| TCD | 0.360 | 1.03 [0.99, 1.06] | 0.84 [0.80, 0.89] | 0.97 [0.90, 1.06] | 1.00 [0.92, 1.09] |
+| PCM | 0.336 | 1.03 [0.99, 1.06] | 0.93 [0.88, 0.98] | 1.17 [1.08, 1.27] | 1.16 [1.07, 1.26] |
+| Hyper-SD | 0.298 | 1.02 [0.99, 1.07] | 1.10 [1.03, 1.16] | 1.31 [1.21, 1.42] | 1.31 [1.21, 1.43] |
+| Flash Diffusion | 0.360 | 1.09 [1.05, 1.13] | 0.98 [0.93, 1.03] | 0.77 [0.71, 0.83] | 0.74 [0.68, 0.80] |
+
+- **The top direction samples as the full adapter does.** Its distance between seeds is
+  1.00 to 1.07 times the full adapter's, and recall and precision are within 0.03.
+- **A constant that is the same at every step gives more varied images.** The distance
+  between seeds is 1.16 to 1.28 times the full adapter's with one constant and 1.08 to
+  1.14 times with two. Recall rises by 0.08 to 0.10 on LCM-LoRA, TCD, PCM and Hyper-SD
+  with either form. On Flash Diffusion it does not rise.
+- **Using one constant for all steps does it, not dropping the prompt-dependent part.**
+  One constant per step has no prompt-dependent part either, and its recall is the full
+  adapter's on LCM-LoRA, TCD and Flash Diffusion and 0.04 above it on PCM and Hyper-SD
+  (one seed).
+- **The variety costs some fidelity, except with two constants on LCM-LoRA.** One constant
+  lowers precision by 0.04 to 0.16 and density by 0.10 to 0.24 on every method. Two
+  constants keep LCM-LoRA's precision and density and raise its coverage; on the other
+  four they lose 0.01 to 0.06 in precision and 0.08 to 0.14 in density. PickScore is the
+  same or higher (section 7), so the constants are a different sampler of equal score,
+  not the same sampler.
+- **Against the base model at 25 steps with guidance,** the full adapters are not closer
+  together between seeds, Hyper-SD apart (0.91 times its distance). Their recall is
+  lower on all five, 0.13 to 0.24 against 0.27. With two constants LCM-LoRA, TCD and PCM
+  reach it (0.27, 0.32, 0.31).
+- **The bias alone samples as the full adapter does.** Between two seeds its images are
+  1.01 to 1.03 times as far apart as the full adapter's on LCM-LoRA, TCD, PCM and
+  Hyper-SD, with intervals that include 1, and 1.09 times on Flash Diffusion. The bias
+  is a constant as well, but it has one vector per step and is the adapter's own mean.
+  This agrees with the bullet above on one constant per step.
+- **A bias averaged over the other four methods is less varied than the host's adapter**
+  on LCM-LoRA, TCD and PCM (0.84 to 0.93 times) and more varied on Hyper-SD (1.10).
+- **The adapter without its bias varies as the base model without an adapter does:** 0.71
+  to 1.31 times the full adapter's distance, against 0.71 to 1.31.
+- **Limits.** These are CLIP embeddings and three seeds; the papers on diversity use DINO
+  features and eight to ten seeds. A blurred image also differs between seeds: the base
+  model at 4 steps without guidance has 0.82 to 1.14 times the reference's distance and a
+  recall of zero, so the distance between seeds needs the set measures beside it. The
+  bias of section 20 has two seeds on 200 captions, too few images for the set measures.
+  The proposal's hypotheses make no claim about diversity.
+
+## 26. Against what is the agreement between methods high?
+
+Section 2 found that the top output directions of two few-step methods agree at 0.29 to
+0.76, and held that against random vectors (0.02 to 0.03), against layers of equal shape
+mismatched, and against style LoRAs (0.02 to 0.07). Random vectors are a weak reference.
+A layer's outputs do not fill their space evenly, and two directions that both lean on
+the directions the outputs prefer would agree far more than random vectors do, whatever
+the adapters were trained for. Study 27 builds that reference from the base model's own
+activations, and adds a comparison that has a sign.
+
+- **The activation null.** The base model's outputs at the 278 layers that LCM-LoRA
+  changes were recorded on the 16 development prompts (4 DDIM steps, no guidance). For
+  each layer, 2,000 pairs of directions were drawn from a Gaussian with the covariance
+  of that layer's outputs, and the absolute cosine of each pair was taken. A second
+  version draws with the uncentred second moment, which adds the layer's mean output.
+- **How uneven the outputs are.** The covariance of a layer's outputs has a median
+  effective rank of 27, at a median width of 640. The mean output holds a median 36% of
+  the uncentred second moment.
+- **The rule written beforehand** (paper plan, 0.5): every one of the ten pairs is above
+  the null's 99th percentile in the layers that hold 90% of the pair's weight. The
+  weight of a layer is the product of the two adapters' sizes there, as in section 2;
+  those layers are called heavy below.
+
+Layer by layer, as the rule asks. The null's mean and 99th percentile are averaged over
+layers with the pair's weights.
+
+| Pair | Layers | Seen | Null: mean | Null: 99th percentile | Heavy layers | Above the layer's 99th percentile | Above the layer's null mean | With the mean output in the null: mean | 99th percentile | Heavy layers above it |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA and TCD | 278 | 0.764 | 0.164 | 0.466 | 100 | 94% | 100% | 0.316 | 0.755 | 65% |
+| LCM-LoRA and PCM | 278 | 0.548 | 0.179 | 0.484 | 97 | 77% | 94% | 0.332 | 0.771 | 34% |
+| LCM-LoRA and Hyper-SD | 278 | 0.346 | 0.157 | 0.453 | 101 | 39% | 89% | 0.313 | 0.759 | 7% |
+| LCM-LoRA and Flash Diffusion | 128 | 0.431 | 0.195 | 0.556 | 67 | 27% | 87% | 0.322 | 0.721 | 16% |
+| TCD and PCM | 278 | 0.661 | 0.179 | 0.492 | 90 | 83% | 97% | 0.342 | 0.783 | 48% |
+| TCD and Hyper-SD | 278 | 0.422 | 0.160 | 0.463 | 94 | 54% | 89% | 0.321 | 0.770 | 10% |
+| TCD and Flash Diffusion | 128 | 0.431 | 0.207 | 0.582 | 59 | 36% | 92% | 0.367 | 0.762 | 15% |
+| PCM and Hyper-SD | 278 | 0.468 | 0.194 | 0.496 | 86 | 63% | 86% | 0.350 | 0.791 | 20% |
+| PCM and Flash Diffusion | 128 | 0.353 | 0.210 | 0.587 | 55 | 18% | 80% | 0.372 | 0.770 | 11% |
+| Hyper-SD and Flash Diffusion | 128 | 0.287 | 0.196 | 0.559 | 63 | 14% | 70% | 0.330 | 0.751 | 5% |
+
+- **The rule fails.** No pair is above the null's 99th percentile in all of its heavy
+  layers. LCM-LoRA, TCD and PCM are above it in most (77% to 94%). Pairs with Hyper-SD
+  are above it in 39% to 63%, and pairs with Flash Diffusion in 14% to 36%.
+- **The null is far above random vectors.** Two directions that follow a layer's output
+  covariance have an absolute cosine of 0.16 to 0.21 on average, and of 0.45 to 0.59 at
+  the 99th percentile. Random vectors in an even space give 0.02 to 0.03.
+- **Still more layers are above the 99th percentile than chance gives.** Under the null
+  one heavy layer in a hundred would be. For the weakest pair, Hyper-SD and Flash
+  Diffusion, 9 of 63 are.
+
+A single layer is a hard test for a mean. With an effective rank of 27, the cosine of one
+pair of draws varies widely, and the agreement that section 2 reports is a weighted mean
+over 128 or 278 layers. So the same weighted mean was formed under the null, once for
+each of the 2,000 draws; the draws of different layers are independent. This comparison
+was not written down before the run.
+
+| Pair | Layers | Seen | Weighted mean under the null | Its 99th percentile | Largest of 2,000 | Seen, in its standard deviations | With the mean output in the null | Largest of 2,000 | Seen, in standard deviations | Heavy layers above the layer's 99th percentile |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA and TCD | 278 | 0.764 | 0.164 ± 0.018 | 0.211 | 0.231 | +32.6 | 0.316 ± 0.035 | 0.450 | +12.8 | 94% |
+| LCM-LoRA and PCM | 278 | 0.548 | 0.179 ± 0.022 | 0.235 | 0.259 | +17.0 | 0.332 ± 0.041 | 0.490 | +5.2 | 77% |
+| LCM-LoRA and Hyper-SD | 278 | 0.346 | 0.157 ± 0.020 | 0.214 | 0.231 | +9.6 | 0.313 ± 0.041 | 0.471 | +0.8 | 39% |
+| LCM-LoRA and Flash Diffusion | 128 | 0.431 | 0.195 ± 0.020 | 0.243 | 0.260 | +11.8 | 0.322 ± 0.026 | 0.403 | +4.2 | 27% |
+| TCD and PCM | 278 | 0.661 | 0.179 ± 0.024 | 0.239 | 0.260 | +20.2 | 0.342 ± 0.045 | 0.505 | +7.1 | 83% |
+| TCD and Hyper-SD | 278 | 0.422 | 0.160 ± 0.022 | 0.219 | 0.237 | +12.2 | 0.321 ± 0.043 | 0.480 | +2.3 | 54% |
+| TCD and Flash Diffusion | 128 | 0.431 | 0.207 ± 0.024 | 0.265 | 0.306 | +9.1 | 0.367 ± 0.032 | 0.473 | +2.0 | 36% |
+| PCM and Hyper-SD | 278 | 0.468 | 0.194 ± 0.026 | 0.260 | 0.284 | +10.4 | 0.350 ± 0.050 | 0.532 | +2.4 | 63% |
+| PCM and Flash Diffusion | 128 | 0.353 | 0.210 ± 0.026 | 0.272 | 0.295 | +5.5 | 0.372 ± 0.035 | 0.487 | −0.5 | 18% |
+| Hyper-SD and Flash Diffusion | 128 | 0.287 | 0.196 ± 0.021 | 0.246 | 0.269 | +4.4 | 0.330 ± 0.029 | 0.432 | −1.5 | 14% |
+
+- **As a weighted mean, every pair is above the null.** Under the null the weighted mean
+  is 0.16 to 0.21 with a standard deviation of 0.02, and the largest of 2,000 draws is
+  0.23 to 0.31. The seen values are 4.4 to 32.6 standard deviations above the null's
+  mean, and above the largest draw for all ten pairs.
+- **In 70% to 100% of the heavy layers the seen value is above the null's mean.**
+- **With the mean output in the null the picture splits.** That null's weighted mean is
+  0.31 to 0.37. LCM-LoRA, TCD and PCM are 5.2 to 12.8 standard deviations above it, and
+  LCM-LoRA and Flash Diffusion 4.2. Three pairs are 2.0 to 2.4 above. LCM-LoRA and
+  Hyper-SD (+0.8), PCM and Flash Diffusion (−0.5) and Hyper-SD and Flash Diffusion
+  (−1.5) are not above it.
+- **The adapters do not write along the mean output, though.** Their top directions
+  have an absolute cosine of 0.08 to 0.14 with the layer's mean output and of 0.06 to
+  0.11 with the first principal direction of its outputs. A draw from the uncentred
+  second moment leans on the mean output far more than that, so the second null
+  describes directions the adapters do not have.
+
+| Method | Top direction against the layer's mean output | Against its first principal direction |
+|---|---:|---:|
+| LCM-LoRA | 0.098 | 0.067 |
+| TCD | 0.096 | 0.082 |
+| PCM | 0.135 | 0.110 |
+| Hyper-SD | 0.081 | 0.068 |
+| Flash Diffusion | 0.084 | 0.064 |
+
+### Trained LoRAs of another kind on the same scale
+
+A Gaussian null is a model of what unrelated directions do. The three style LoRAs of the
+setup table are a measured case: trained LoRAs that were not trained for few steps. Each
+was compared with each method, and the three with each other, in the layers they share
+(192, and 128 with Flash Diffusion).
+
+| Pair | Layers | Seen | Weighted mean under the null | Its 99th percentile | Largest of 2,000 | Seen, in its standard deviations | With the mean output in the null | Largest of 2,000 | Seen, in standard deviations | Heavy layers above the layer's 99th percentile |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pixel art and LCM-LoRA | 192 | 0.024 | 0.143 ± 0.026 | 0.214 | 0.266 | −4.6 | 0.325 ± 0.058 | 0.548 | −5.2 | 0% |
+| Pixel art and TCD | 192 | 0.030 | 0.150 ± 0.027 | 0.225 | 0.265 | −4.3 | 0.330 ± 0.058 | 0.557 | −5.2 | 0% |
+| Pixel art and PCM | 192 | 0.024 | 0.150 ± 0.030 | 0.235 | 0.278 | −4.2 | 0.332 ± 0.063 | 0.578 | −4.9 | 0% |
+| Pixel art and Hyper-SD | 192 | 0.022 | 0.142 ± 0.027 | 0.214 | 0.261 | −4.5 | 0.328 ± 0.060 | 0.556 | −5.1 | 0% |
+| Pixel art and Flash Diffusion | 128 | 0.071 | 0.191 ± 0.023 | 0.246 | 0.282 | −5.2 | 0.302 ± 0.029 | 0.408 | −8.0 | 0% |
+| Monet A and LCM-LoRA | 192 | 0.034 | 0.136 ± 0.028 | 0.211 | 0.264 | −3.7 | 0.320 ± 0.064 | 0.559 | −4.5 | 0% |
+| Monet A and TCD | 192 | 0.036 | 0.141 ± 0.030 | 0.220 | 0.263 | −3.6 | 0.325 ± 0.065 | 0.570 | −4.5 | 0% |
+| Monet A and PCM | 192 | 0.039 | 0.141 ± 0.033 | 0.232 | 0.288 | −3.1 | 0.328 ± 0.071 | 0.597 | −4.0 | 0% |
+| Monet A and Hyper-SD | 192 | 0.030 | 0.136 ± 0.029 | 0.211 | 0.261 | −3.7 | 0.327 ± 0.066 | 0.571 | −4.5 | 0% |
+| Monet A and Flash Diffusion | 128 | 0.067 | 0.175 ± 0.016 | 0.216 | 0.230 | −6.7 | 0.283 ± 0.022 | 0.376 | −9.8 | 0% |
+| Monet B and LCM-LoRA | 192 | 0.026 | 0.138 ± 0.022 | 0.198 | 0.239 | −5.0 | 0.309 ± 0.050 | 0.502 | −5.7 | 0% |
+| Monet B and TCD | 192 | 0.033 | 0.144 ± 0.023 | 0.206 | 0.234 | −4.8 | 0.316 ± 0.050 | 0.506 | −5.7 | 1% |
+| Monet B and PCM | 192 | 0.030 | 0.144 ± 0.026 | 0.215 | 0.254 | −4.4 | 0.320 ± 0.056 | 0.533 | −5.2 | 0% |
+| Monet B and Hyper-SD | 192 | 0.031 | 0.138 ± 0.023 | 0.199 | 0.235 | −4.6 | 0.317 ± 0.052 | 0.504 | −5.5 | 0% |
+| Monet B and Flash Diffusion | 128 | 0.048 | 0.175 ± 0.017 | 0.217 | 0.231 | −7.3 | 0.275 ± 0.023 | 0.370 | −9.9 | 0% |
+| Pixel art and Monet A | 192 | 0.022 | 0.134 ± 0.031 | 0.213 | 0.265 | −3.6 | 0.332 ± 0.074 | 0.587 | −4.2 | 0% |
+| Pixel art and Monet B | 192 | 0.020 | 0.135 ± 0.025 | 0.198 | 0.240 | −4.6 | 0.316 ± 0.059 | 0.524 | −5.0 | 0% |
+| Monet A and Monet B | 192 | 0.027 | 0.131 ± 0.027 | 0.201 | 0.245 | −3.8 | 0.317 ± 0.065 | 0.543 | −4.5 | 0% |
+
+- **A style LoRA agrees with a few-step method at 0.02 to 0.07,** as section 2 found.
+  That is below the activation null, by 3.1 to 7.3 of its standard deviations. Hardly
+  any heavy layer is above the layer's 99th percentile (0% to 1%), and 4% to 14% are
+  above the null's mean.
+- **The style LoRAs do not agree with each other either:** 0.02 to 0.03, the two Monet
+  LoRAs included.
+- **So the activation null is harsher than what unrelated trained LoRAs show.** Their
+  top directions sit at the level of random vectors in an even space, not at the level
+  of directions that follow the outputs. Trained LoRAs seem to avoid the directions the
+  outputs prefer; section 2 found the same against the base weights' own directions.
+- **Against either reference the few-step methods agree.** 0.29 to 0.76 is 4 to 35 times
+  what a style LoRA shows against a method, and 1.5 to 4.7 times the activation null's
+  mean.
+
+### The biases, with their sign
+
+A top direction is defined up to its sign. The bias is not: it is the mean of what the
+adapter adds to a layer's output (section 20), one vector per layer and step. Its cosine
+between two methods has a sign, and under any null that treats a direction and its
+opposite alike it is zero on average. Three versions were compared: the bias on the
+adapter's own sampling path, the same for the top direction alone, and the bias on the
+base model's path, which is the weight change times the base model's mean input and
+needs no fit. The control mismatches layers of equal shape, as in section 2.
+
+| Pair | Own path, all ranks: cosine (mismatched layers) | Layers with the same sign | Own path, top direction only | Same sign | Base model's path, all ranks | Same sign |
+|---|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA and TCD | +0.79 (+0.24) | 99% | +0.79 (+0.23) | 96% | +0.80 (+0.26) | 100% |
+| LCM-LoRA and PCM | +0.59 (+0.13) | 98% | +0.60 (+0.13) | 96% | +0.64 (+0.18) | 100% |
+| LCM-LoRA and Hyper-SD | +0.38 (+0.08) | 98% | +0.36 (+0.07) | 91% | +0.45 (+0.08) | 97% |
+| LCM-LoRA and Flash Diffusion | +0.34 (−0.01) | 95% | +0.34 (−0.01) | 91% | +0.30 (−0.01) | 96% |
+| TCD and PCM | +0.71 (+0.12) | 99% | +0.71 (+0.12) | 95% | +0.77 (+0.21) | 100% |
+| TCD and Hyper-SD | +0.44 (+0.09) | 98% | +0.43 (+0.09) | 92% | +0.53 (+0.12) | 99% |
+| TCD and Flash Diffusion | +0.34 (−0.00) | 90% | +0.34 (−0.00) | 83% | +0.28 (+0.00) | 90% |
+| PCM and Hyper-SD | +0.49 (+0.08) | 98% | +0.48 (+0.08) | 90% | +0.58 (+0.13) | 99% |
+| PCM and Flash Diffusion | +0.22 (+0.01) | 87% | +0.22 (+0.01) | 82% | +0.15 (+0.02) | 86% |
+| Hyper-SD and Flash Diffusion | +0.22 (−0.01) | 87% | +0.21 (−0.01) | 78% | +0.19 (−0.01) | 88% |
+
+The style LoRAs' biases on the base model's path, against the methods' and against each
+other:
+
+| Pair | Layers | Base model's path: cosine (mismatched layers) | Layers with the same sign |
+|---|---:|---:|---:|
+| Pixel art and LCM-LoRA | 192 | −0.01 (+0.00) | 36% |
+| Pixel art and TCD | 192 | −0.01 (−0.00) | 36% |
+| Pixel art and PCM | 192 | −0.01 (−0.01) | 39% |
+| Pixel art and Hyper-SD | 192 | +0.00 (−0.01) | 42% |
+| Pixel art and Flash Diffusion | 128 | −0.02 (+0.02) | 41% |
+| Monet A and LCM-LoRA | 192 | +0.02 (−0.01) | 61% |
+| Monet A and TCD | 192 | +0.04 (−0.01) | 59% |
+| Monet A and PCM | 192 | +0.04 (−0.01) | 61% |
+| Monet A and Hyper-SD | 192 | +0.03 (−0.00) | 64% |
+| Monet A and Flash Diffusion | 128 | +0.02 (−0.01) | 52% |
+| Monet B and LCM-LoRA | 192 | −0.00 (−0.00) | 43% |
+| Monet B and TCD | 192 | −0.00 (−0.01) | 45% |
+| Monet B and PCM | 192 | +0.01 (−0.00) | 51% |
+| Monet B and Hyper-SD | 192 | +0.02 (−0.01) | 54% |
+| Monet B and Flash Diffusion | 128 | −0.01 (−0.01) | 43% |
+| Pixel art and Monet A | 192 | +0.01 (+0.00) | 60% |
+| Pixel art and Monet B | 192 | +0.00 (−0.00) | 56% |
+| Monet A and Monet B | 192 | +0.01 (+0.01) | 73% |
+
+- **The methods' biases point the same way.** The cosine is +0.22 to +0.79 on the
+  adapters' own paths and +0.15 to +0.80 on the base model's, and it has the same sign
+  in 86% to 100% of the layers. With the top direction alone the cosine is the same
+  (+0.21 to +0.79), with the same sign in 78% to 96% of the layers.
+- **A style LoRA's bias has nothing in common with a method's:** −0.02 to +0.04, with
+  the same sign in 36% to 64% of the layers, which is chance.
+- **Part of the agreement inside LCM-LoRA, TCD and PCM is not tied to the layer.** With
+  the layers mismatched their biases still agree at +0.12 to +0.26. For pairs with
+  Flash Diffusion that control is zero (−0.01 to +0.02), and for pairs with Hyper-SD
+  +0.08 to +0.13. So layers of equal shape share a direction in which these adapters
+  push, and the agreement that belongs to the layer is what lies above the control.
+- **The same three pairs lead every table:** LCM-LoRA and TCD, then TCD and PCM, then
+  LCM-LoRA and PCM. The four pairs with Flash Diffusion are the lowest layer by layer
+  and in the biases. LCM-LoRA, TCD, PCM and Hyper-SD are consistency methods of one
+  kind or another and change the same 278 layers at rank 64; Flash Diffusion matches a
+  distribution and changes 128 layers. So the agreement follows how close the methods
+  are, and what is shared across families is the smaller part.
+- **What this changes.** "0.29 to 0.76 against 0.02 to 0.07" stays true against
+  unrelated trained LoRAs. Against directions that follow the activations the margin is
+  smaller: all ten pairs are above that null as a weighted mean, and only the three
+  pairs among LCM-LoRA, TCD and PCM are above it layer by layer.
+- **Limits.** The null is Gaussian: it has the outputs' second moments and nothing else.
+  It is read on the base model's path at 4 DDIM steps from 16 prompts. The weighted
+  mean under the null treats the layers as independent; a trained LoRA's directions in
+  different layers need not be, so its spread may be understated. Three style LoRAs are
+  the only measured case of unrelated training. The 99th percentiles come from 2,000
+  pairs per layer. Study 58 of the December run takes 29 unrelated public LoRAs of SD 1.5
+  as the reference; prepared, not run.
+
+## 27. At the network's output, step by step
+
+Sections 7 and 20 compare the scores of finished images. Two models can score the same
+and still be different functions. Study 26 makes the comparison where the adapter acts:
+at the network's output, at each of the 4 steps. The full adapter samples the first 100
+captions of section 7. At every step the input it saw is given again to the base model
+and to each reduced form, and the form's change of the output (the form's output minus
+the base model's) is compared with the adapter's change. No image is made.
+
+- **Explained** is 1 minus the squared distance between the form's change and the
+  adapter's change, over the squared size of the adapter's change. 100% is the adapter's
+  change exactly; 0% is no better than the base model; below zero is worse than it.
+  Sums are taken over captions before the ratio.
+- **Cosine and size** split that: the angle between the two changes, and the size of
+  the form's change against the adapter's.
+- **The rule written beforehand** (paper plan, 0.7): the bias, one vector per layer and
+  step, explains at least 70% at every step, and a random control is near zero. The plan
+  named 200 captions and three methods; the run has 100 captions and all five.
+
+Share of the adapter's change of the output that each form explains, the four steps
+together.
+
+| Form | LCM-LoRA | TCD | PCM | Hyper-SD | Flash Diffusion |
+|---|---:|---:|---:|---:|---:|
+| Top direction | 99% | 99% | 96% | 85% | 96% |
+| **Bias: one vector per layer and step** | 95% | 96% | 92% | 91% | 96% |
+| Bias of the top direction | 95% | 96% | 91% | 82% | 94% |
+| Bias with its means read from COCO captions | 95% | 96% | 92% | 91% | 96% |
+| Mean over positions per image, alone | 96% | 98% | 93% | 93% | 97% |
+| One constant per layer, the same at every step | 86% | 79% | 72% | 71% | 86% |
+| Two constants per layer | 89% | 81% | 74% | 76% | 92% |
+| Mean of the other four methods' biases | 66% | 15% | 39% | 39% | 57% |
+| Shift at the 38 block outputs | 10% | −44% | 27% | −40% | 13% |
+| **Adapter without its bias** | 9% | −8% | −19% | −35% | −58% |
+| Adapter without its bias, the mean settled on its own path | −11% | −9% | 5% | −6% | −2% |
+| Top direction without its bias | −3% | −19% | −40% | −36% | −56% |
+| Adapter without its mean per image | 11% | 12% | 14% | 7% | 7% |
+| Bias and adapter without it, the two changes added | 98% | 97% | 90% | 82% | 77% |
+| Random direction per layer | −4% | −7% | −4% | −3% | −8% |
+| A fixed offset of the output per step | −2% | −2% | −2% | −2% | −2% |
+| One number per channel and step at the output | 0% | 0% | 0% | 0% | 0% |
+
+The same step by step, first step to last, for the forms that add a vector to each layer.
+
+| Form | LCM-LoRA | TCD | PCM | Hyper-SD | Flash Diffusion |
+|---|---:|---:|---:|---:|---:|
+| **Bias: one vector per layer and step** | 93%, 94%, 95%, 96% | 95%, 95%, 97%, 96% | 91%, 90%, 90%, 94% | 92%, 87%, 91%, 92% | 94%, 95%, 96%, 96% |
+| Top direction | 98%, 99%, 99%, 99% | 99%, 99%, 99%, 99% | 93%, 93%, 96%, 98% | 87%, 85%, 85%, 85% | 84%, 94%, 97%, 96% |
+| One constant per layer, the same at every step | 63%, 87%, 89%, 85% | 64%, 91%, 89%, 66% | 48%, 79%, 79%, 69% | 45%, 71%, 75%, 68% | 54%, 77%, 86%, 89% |
+| Two constants per layer | 75%, 92%, 93%, 87% | 70%, 95%, 91%, 66% | 52%, 82%, 81%, 70% | 45%, 75%, 81%, 72% | 77%, 89%, 93%, 92% |
+| Random direction per layer | −2%, −3%, −4%, −5% | −2%, −4%, −6%, −10% | −1%, −4%, −7%, −3% | −0%, −2%, −3%, −4% | 10%, 4%, −5%, −14% |
+
+- **The rule holds on all five methods.** The bias explains 87% to 97% of the adapter's
+  change at every step, and 91% to 96% over the four steps. The random direction is
+  between −14% and +10%.
+- **So the bias is close to the adapter as a function,** and not only in its score. Its
+  change of the output has a cosine of 0.93 to 0.98 with the adapter's and 0.90 to 1.05
+  of its size. Section 20 found its image 0.16 to 0.26 from the adapter's in LPIPS.
+- **It does not matter where the bias is read.** With the means from COCO captions it
+  explains the same share to the point (91% to 96%), and with the mean taken again for
+  every image one or two points more (93% to 98%).
+- **One constant per layer, the same at every step, explains less: 71% to 86%.** It is
+  weakest at the first step, 45% to 64%, where its change has half the size of the
+  adapter's (0.39 to 0.55), and on LCM-LoRA and TCD it is too large at the last step
+  (1.20 and 1.41). The adapter's bias differs from step to step; a constant cannot. The
+  second constant adds 2 to 6 points. The images of these forms are 0.41 to 0.51 from
+  the adapter's in LPIPS (section 20).
+- **The top direction explains 96% to 99% on four methods and 85% on Hyper-SD.**
+
+Cosine and size for five of the forms.
+
+| Form | Method | Cosine with the adapter's change, steps 1 to 4 | Size against the adapter's change, steps 1 to 4 |
+|---|---|---:|---:|
+| **Bias: one vector per layer and step** | LCM-LoRA | 0.97, 0.97, 0.98, 0.98 | 0.95, 0.99, 0.97, 0.95 |
+|  | TCD | 0.98, 0.98, 0.98, 0.98 | 1.05, 1.03, 0.97, 0.94 |
+|  | PCM | 0.95, 0.95, 0.95, 0.97 | 0.99, 0.93, 0.92, 0.90 |
+|  | Hyper-SD | 0.96, 0.93, 0.95, 0.96 | 0.90, 0.98, 0.97, 0.92 |
+|  | Flash Diffusion | 0.97, 0.97, 0.98, 0.98 | 0.95, 0.98, 0.98, 0.97 |
+| One constant per layer, the same at every step | LCM-LoRA | 0.88, 0.93, 0.95, 0.95 | 0.50, 0.88, 1.02, 1.20 |
+|  | TCD | 0.89, 0.96, 0.95, 0.94 | 0.50, 0.86, 1.10, 1.41 |
+|  | PCM | 0.81, 0.93, 0.89, 0.84 | 0.39, 0.66, 1.00, 0.95 |
+|  | Hyper-SD | 0.68, 0.87, 0.87, 0.85 | 0.55, 0.68, 0.82, 1.05 |
+|  | Flash Diffusion | 0.81, 0.90, 0.93, 0.94 | 0.46, 0.72, 0.85, 0.96 |
+| Mean of the other four methods' biases | LCM-LoRA | 0.80, 0.75, 0.82, 0.89 | 1.47, 1.23, 1.01, 0.98 |
+|  | TCD | 0.89, 0.86, 0.91, 0.94 | 1.64, 1.61, 1.65, 1.86 |
+|  | PCM | 0.75, 0.75, 0.86, 0.84 | 1.25, 1.37, 1.71, 1.14 |
+|  | Hyper-SD | 0.81, 0.59, 0.61, 0.65 | 1.01, 0.76, 0.68, 0.71 |
+|  | Flash Diffusion | 0.58, 0.60, 0.73, 0.83 | 1.04, 0.83, 0.78, 0.76 |
+| **Adapter without its bias** | LCM-LoRA | 0.49, 0.57, 0.41, 0.32 | 0.10, 0.11, 0.12, 0.17 |
+|  | TCD | 0.03, −0.41, −0.32, −0.11 | 0.07, 0.10, 0.12, 0.16 |
+|  | PCM | −0.11, −0.43, −0.23, −0.36 | 0.11, 0.15, 0.20, 0.24 |
+|  | Hyper-SD | 0.05, −0.21, −0.28, −0.36 | 0.33, 0.28, 0.33, 0.43 |
+|  | Flash Diffusion | 0.57, 0.07, −0.44, −0.52 | 0.34, 0.23, 0.36, 0.56 |
+| A fixed offset of the output per step | LCM-LoRA | 0.08, 0.03, 0.01, 0.01 | 0.19, 0.15, 0.15, 0.15 |
+|  | TCD | 0.07, 0.01, 0.00, 0.00 | 0.18, 0.15, 0.14, 0.14 |
+|  | PCM | 0.09, 0.01, 0.00, 0.00 | 0.19, 0.14, 0.14, 0.14 |
+|  | Hyper-SD | 0.08, 0.01, 0.01, 0.01 | 0.18, 0.15, 0.14, 0.14 |
+|  | Flash Diffusion | 0.02, 0.00, 0.00, 0.00 | 0.15, 0.14, 0.14, 0.14 |
+
+- **The adapter without its bias does not move the output the adapter's way.** Given the
+  adapter's own inputs, it changes the output by 0.07 to 0.56 of the adapter's change.
+  On four methods that change points away from the adapter's at the later steps
+  (cosine down to −0.52), so it explains less than nothing: −8% to −58%. On LCM-LoRA it
+  explains 9%.
+- **The two parts nearly add up on LCM-LoRA and TCD.** The change of the bias plus the
+  change of the adapter without it explains 98% and 97% of the adapter's change. On
+  PCM it is 90%, on Hyper-SD 82% and on Flash Diffusion 77%; the rest is what the two
+  parts do together inside the network.
+- **The adapter's change of the output has no constant part.** The mean of that change
+  over the other half of the captions, added to the base model's output as a fixed
+  offset per step, explains −2%. Its cosine with the change on a caption is 0.00 to
+  0.09, and its size is what the mean of 50 unrelated changes would have (0.14 to
+  0.19). So the bias is a constant inside the network, at each layer, and what it does
+  to the output is different for every caption and noise.
+- **The other methods' biases point the right way at another strength.** The plain
+  average of the other four methods' biases changes the output with a cosine of 0.58
+  to 0.94 to the host adapter's change. It explains 66% on LCM-LoRA, 57% on Flash
+  Diffusion, 39% on PCM and Hyper-SD, and 15% on TCD, where its change is 1.6 to 1.9
+  times as large as the adapter's. On TCD the same form scores 0.09 to 0.11 PickScore
+  points above the host's own adapter (section 20). A score does not say whether two
+  forms are the same function.
+- **The shift at the 38 block outputs** (study 37, reported in a later section) explains
+  46% to 57% at the first step and falls from there, to below zero at the last step on
+  four methods.
+- **Limits.** 100 captions, one seed, and the adapter's own sampling path: every form
+  sees the inputs the adapter made, not the inputs it would make itself. The distance
+  is taken in the space of the network's output; how much of an image hangs on the few
+  percent that are not explained is not measured here. Study 59 of the December run
+  reads how far the bias's images are from the full adapter's; prepared, not run.
+
+## 28. The bias at other step counts
+
+Sections 7 and 20 read the bias at 4 steps and ran it at 4 steps. Section 14 found that
+the top direction serves at 2 and 8 steps as well. Study 25 reads the bias of the top
+direction at the other step counts an adapter is released for and runs it there: LCM-LoRA
+and TCD at 2 and 8 steps, where one file serves every count, and Hyper-SD at 1, 2 and 8
+steps with its release for that count. The captions are the first 200 of section 7 with
+its seeds, without guidance. Hyper-SD at 1 step has 100, as far as its references go.
+
+- **Arms.** *The bias of the top direction* is one vector per layer and step, with the
+  start token apart where the layer reads the prompt, read from the 16 development
+  prompts at that step count. *One vector for all steps* is that bias averaged over the
+  steps, which is the two-constant form of section 15. *The top direction without its
+  bias* has its mean subtracted, measured again until a round moved it by less than 1%
+  of its size. The base model, the full adapter and its top direction at these step
+  counts were made for section 14 and are read from there.
+- **The rule written beforehand** (paper plan, 2.6): at 2 steps the bias keeps at least
+  85% of the gain on three of four methods. The plan named LCM-LoRA, TCD, Hyper-SD and
+  PCM, at 1,000 captions. PCM's 2-step release is not on this machine, so three methods
+  were run, at 200 captions.
+
+PickScore, with the share of the full adapter's gain over the base model in brackets.
+
+| Method | Steps | Captions | No adapter | Full adapter | Top direction | Bias of the top direction | The same, one vector for all steps | Top direction without its bias |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hyper-SD | 1 | 100 | 17.78 | 21.44 | 21.11 (91% [89, 93]) | 20.92 (86% [83, 88]) | 20.92 (86% [83, 88]) | 17.77 (−0% [−1, 0]) |
+| LCM-LoRA | 2 | 200 | 17.84 | 20.57 | 20.56 (99% [98, 101]) | 20.66 (103% [101, 105]) | 20.69 (104% [101, 107]) | 17.81 (−1% [−2, −0]) |
+| TCD | 2 | 200 | 17.92 | 20.81 | 20.77 (99% [98, 99]) | 20.75 (98% [96, 100]) | 20.89 (103% [100, 105]) | 17.87 (−2% [−3, −1]) |
+| Hyper-SD | 2 | 200 | 17.98 | 21.62 | 21.32 (92% [90, 94]) | 21.33 (92% [90, 94]) | 21.31 (91% [89, 94]) | 18.13 (4% [3, 6]) |
+| LCM-LoRA | 8 | 200 | 17.85 | 21.27 | 21.30 (101% [99, 103]) | 21.27 (100% [98, 102]) | 21.48 (106% [103, 109]) | 17.84 (−0% [−1, 1]) |
+| TCD | 8 | 200 | 18.73 | 21.45 | 21.44 (100% [99, 101]) | 21.51 (103% [101, 105]) | 21.52 (103% [99, 107]) | 18.52 (−8% [−11, −5]) |
+| Hyper-SD | 8 | 200 | 19.38 | 21.83 | 21.81 (99% [96, 102]) | 21.76 (97% [94, 100]) | 21.97 (106% [102, 110]) | 19.41 (1% [−1, 3]) |
+
+The difference to the full adapter in PickScore points, and how the fit went.
+
+| Method | Steps | Top direction minus full adapter | Bias of the top direction minus full adapter | One vector for all steps minus full adapter | Rounds until the remainder's mean settled (moved per round) |
+|---|---:|---:|---:|---:|---|
+| Hyper-SD | 1 | −0.33 [−0.43, −0.25] | −0.52 [−0.62, −0.43] | −0.52 [−0.62, −0.43] | 4 (0.454, 0.124, 0.024, 0.006) |
+| LCM-LoRA | 2 | −0.02 [−0.06, +0.02] | +0.08 [+0.03, +0.14] | +0.12 [+0.03, +0.20] | 3 (0.272, 0.021, 0.001) |
+| TCD | 2 | −0.04 [−0.07, −0.02] | −0.06 [−0.11, −0.01] | +0.08 [+0.00, +0.16] | 3 (0.312, 0.033, 0.002) |
+| Hyper-SD | 2 | −0.29 [−0.36, −0.23] | −0.29 [−0.36, −0.21] | −0.31 [−0.40, −0.23] | 4 (0.569, 0.173, 0.036, 0.006) |
+| LCM-LoRA | 8 | +0.03 [−0.05, +0.10] | −0.00 [−0.08, +0.08] | +0.21 [+0.10, +0.31] | 3 (0.402, 0.043, 0.003) |
+| TCD | 8 | −0.00 [−0.04, +0.03] | +0.07 [+0.01, +0.13] | +0.08 [−0.02, +0.17] | 3 (0.360, 0.047, 0.007) |
+| Hyper-SD | 8 | −0.02 [−0.09, +0.04] | −0.07 [−0.14, −0.00] | +0.14 [+0.06, +0.23] | 5 (0.686, 0.305, 0.105, 0.023, 0.007) |
+
+- **The rule holds, whatever PCM would give.** At 2 steps the bias of the top direction
+  keeps 103% [101, 105] on LCM-LoRA, 98% [96, 100] on TCD and 92% [90, 94] on Hyper-SD.
+- **At 8 steps it keeps 97% to 103%.**
+- **What Hyper-SD loses at 2 steps is lost by the top direction, not by the bias.** The
+  top direction keeps 92% there and its bias the same 92%; both are 0.29 points below
+  the full adapter.
+- **At 1 step the bias falls short:** 86% [83, 88] on Hyper-SD's 1-step adapter, 0.52
+  points below the full adapter, where the top direction keeps 91%. With one step there
+  is one vector per layer and nothing to average. Section 14 found this adapter to be a
+  different change from the others.
+- **One vector for all steps scores above the full adapter at 8 steps on LCM-LoRA and
+  Hyper-SD,** by 0.21 [0.10, 0.31] and 0.14 [0.06, 0.23] points, and at 2 steps on
+  LCM-LoRA and TCD by about 0.1. Section 7 saw the same at 4 steps with two constants.
+  On Hyper-SD at 2 steps it is 0.31 below, like the bias.
+- **Without its bias the top direction does nothing at any step count:** −8% to +4% of
+  the gain.
+- **Limits.** Three methods, 200 captions, one seed. This is the bias of the top
+  direction, not of all ranks. Its means come from the 16 development prompts. PCM's
+  and Flash Diffusion's other step counts were not run. The reference arms at 2 and 8
+  steps come from the rented machine and the new arms from the laptop; section 30 finds
+  no shift between the two machines.
+
+## 29. Two adapters with guidance
+
+Sections 20 and 21 split an adapter into its bias and the rest at 4 steps without
+guidance; YOSO alone ran with guidance, at 2 steps. Two of the five adapters are
+documented for guidance. LCM-LoRA's model card says to switch it off or to use 1 to 2,
+and the PCM file used throughout is the "smallcfg" release, for guidance 1 to 2. Study 39
+runs both at 4 steps with guidance 1.5 and 2, which is 8 network evaluations, with the
+samplers of the other sections, and makes the split again in each setting. The captions
+are the first 100 of section 7 with its seeds. This study is not in the paper
+plan.
+
+- **Arms.** The base model with the same sampler, steps and guidance; the adapter; *its
+  bias read in this setting*, per layer and step the mean of the coefficient over the 16
+  development prompts, the positions and the two passes of a step; *the bias read
+  without guidance* (section 20's) used in this setting; and the adapter without its
+  bias, the mean measured again until a round moved it by less than 1% of its size.
+- **On the same captions** the base model scores 17.87 and 18.78 at 4
+  steps without guidance (LCM and DDIM samplers), 20.49 at 4 DDIM steps with
+  guidance 7.5, and 21.68 at 25 steps with guidance 7.5.
+
+| Method | Guidance | Base model, same sampler, steps and guidance | Adapter | Gain | The adapter without guidance (4 evaluations) | With guidance minus without | Minus the base model's best arm at 8 evaluations |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 1.5 | 17.98 | 21.12 | +3.14 [+2.90, +3.38] | 21.29 | −0.18 [−0.28, −0.07] | +0.48 [+0.29, +0.66] |
+| LCM-LoRA | 2 | 18.24 | 20.54 | +2.29 [+2.06, +2.53] | 21.29 | −0.75 [−0.94, −0.57] | −0.10 [−0.32, +0.11] |
+| PCM | 1.5 | 19.39 | 21.44 | +2.05 [+1.84, +2.26] | 21.70 | −0.26 [−0.33, −0.19] | +0.80 [+0.65, +0.97] |
+| PCM | 2 | 19.83 | 21.06 | +1.23 [+1.02, +1.44] | 21.70 | −0.65 [−0.75, −0.54] | +0.42 [+0.25, +0.59] |
+
+The split in each setting. The gain is the adapter's over the base model in that setting.
+
+| Method | Guidance | Bias read in this setting: gain kept | Minus the adapter | LPIPS to the adapter | Bias read without guidance: gain kept | Minus the adapter | Adapter without its bias: gain kept | PickScore, against the base model's |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LCM-LoRA | 1.5 | 100% [97, 104] | +0.01 [−0.10, +0.11] | 0.29 | 101% [97, 105] | +0.02 [−0.10, +0.14] | 2% [−0, 4] | 18.04 against 17.98 |
+| LCM-LoRA | 2 | 100% [95, 107] | +0.01 [−0.12, +0.14] | 0.32 | 97% [92, 104] | −0.06 [−0.20, +0.08] | 8% [5, 13] | 18.44 against 18.24 |
+| PCM | 1.5 | 106% [101, 111] | +0.12 [+0.02, +0.21] | 0.25 | 100% [96, 103] | −0.01 [−0.09, +0.07] | 20% [14, 27] | 19.81 against 19.39 |
+| PCM | 2 | 122% [113, 132] | +0.27 [+0.17, +0.36] | 0.28 | 92% [83, 101] | −0.10 [−0.20, +0.01] | 26% [18, 34] | 20.14 against 19.83 |
+
+| Method | Guidance | Rounds until the remainder's mean settled (moved per round) | Bias read without guidance against the one read here: size | Cosine |
+|---|---:|---|---:|---:|
+| LCM-LoRA | 1.5 | 3 (0.350, 0.045, 0.004) | 0.94 | 0.99 |
+| LCM-LoRA | 2 | 3 (0.374, 0.052, 0.005) | 0.93 | 0.98 |
+| PCM | 1.5 | 5 (0.655, 0.190, 0.058, 0.013, 0.003) | 0.93 | 0.99 |
+| PCM | 2 | 5 (0.633, 0.202, 0.060, 0.014, 0.004) | 0.93 | 0.98 |
+
+- **The bias alone does what the adapter does, with guidance too.** Read in the setting
+  it runs in, it keeps 100% and 100% of the gain on LCM-LoRA and 106% and 122% on PCM.
+  Its image is 0.25 to 0.32 from the adapter's in LPIPS. On PCM at guidance 2 it scores
+  0.27 points above the adapter [0.17, 0.36].
+- **One bias serves with and without guidance.** The bias read without guidance has a
+  cosine of 0.98 to 0.99 with the one read under guidance and 0.93 to 0.94 of its size.
+  Used under guidance it keeps 92% to 101% of the gain; no interval of its difference
+  to the adapter is clear of zero.
+- **Without its bias LCM-LoRA keeps 2% and 8%, and PCM 20% and 26%.** PCM's share is at
+  the line of section 20's rule (at most 25%). The gain it is a share of is smaller
+  here, 2.05 and 1.23 points, because the base model is better with guidance. In points
+  the remainder puts PCM 0.42 and 0.32 above the base model. The means are those of the
+  development prompts, which understate PCM's remainder (section 20).
+- **Guidance does not help these two adapters at 4 steps.** At guidance 1.5 they score
+  0.18 and 0.26 points below themselves without guidance, at guidance 2 0.75 and 0.65
+  below, and each image costs twice the network evaluations.
+- **At equal cost the lead over the base model shrinks.** Against the base model's best
+  arm at 8 evaluations (UniPC, 4 steps, guidance 5; section 22), LCM-LoRA is 0.48 points
+  ahead at guidance 1.5 and level at guidance 2 (−0.10 [−0.32, +0.11]); PCM is 0.80 and
+  0.42 ahead. Without guidance, at 4 evaluations, the two adapters are 0.65 and 1.06
+  ahead of that arm on these captions.
+- **Limits.** Two methods, two scales, 100 captions, one seed. Under guidance one
+  bias is shared by the two passes of a step; a bias per pass was not tried here.
+
+## 30. Two machines, the same scores
+
+The studies of this file ran on two machines: a laptop (Apple M4 Pro, PyTorch on its GPU)
+and, for the runs at larger scale, a rented machine with RTX 4090 cards. Section 28 puts
+them side by side: its reference arms come from the rented machine and its new arms from
+the laptop. Study 42 asks what the machine changes. It makes no image. Five sets of arms
+were sampled on both machines with the same captions and seeds: the first 500 captions of
+section 7, which are the first tenth of its run at scale, and the first 100 captions of
+section 9 (SDXL), of section 11 (held-out captions) and of two fine-tunes of section 16.
+Their stored scores and CLIP embeddings are compared caption by caption.
+
+| Set | Arms | Captions | PickScore, rented machine minus laptop, lowest and highest arm | Arms whose interval excludes zero | Mean absolute difference per image | Lowest correlation between the machines | Cosine between the two machines' image embeddings |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Section 7, Stable Diffusion 1.5 | 25 | 500 | −0.001 to +0.003 | 0 | 0.011 to 0.024 | 0.999 | 0.9989 to 0.9998 |
+| Section 11, held-out captions | 33 | 100 | −0.004 to +0.004 | 1 | 0.011 to 0.021 | 0.999 | 0.9990 to 0.9998 |
+| Section 9, SDXL | 15 | 100 | −0.013 to +0.008 | 1 | 0.018 to 0.095 | 0.992 | 0.9905 to 0.9995 |
+| Section 16, DreamShaper 8 | 27 | 100 | −0.027 to +0.005 | 1 | 0.011 to 0.054 | 0.996 | 0.9953 to 0.9998 |
+| Section 16, Realistic Vision 5.1 | 27 | 100 | −0.003 to +0.011 | 2 | 0.015 to 0.041 | 0.998 | 0.9968 to 0.9998 |
+
+- **The machine does not move a mean.** On 500 captions no arm differs by more than 0.003
+  PickScore points between the two machines. Over the five sets 5 of 127 intervals
+  exclude zero, which is what chance gives at 95%, and the largest difference is 0.027
+  points. The effects this file reports are 0.1 to 3 points.
+- **The two machines make the same picture.** Their images of a caption have CLIP
+  embeddings with a cosine of 0.99 or more. Two noise seeds on one machine give 0.76 to
+  0.86. Per image the PickScore differs by 0.01 to 0.1 points.
+- **The scorer is the same on both.** The photos score alike to 0.00001 points, and CLIP
+  score differs by at most 0.0006 for any arm.
+- **So arms from the two machines can be paired by caption,** as section 28 does, and a
+  run on the laptop can be repeated at larger scale on a rented GPU without a shift
+  between the two.
+- **Limits.** Stable Diffusion 1.5 and SDXL at 4 steps, and two reference arms at 25
+  steps. SD3 Medium and FLUX.1-dev were sampled on the rented machine only. A first check
+  of this kind, on 100 captions, was made when the rented machine was set up
+  ([GPU plan](../research_ideas/gpu-plan.md)).
+
 ## What this means for the proposal
 
 | Earlier hypothesis (second version) | Result at this scale |
@@ -1733,7 +3962,7 @@ guidance comparison. The third version of the proposal was built around them.
 
 After the larger runs of 29 and 30 November. "Holds" for H1 and H3 at 5,000 captions is
 read against the thresholds proposed before the run (at least 90% of the PickScore gain
-kept, FID at most 2 points higher), which the advisor has still to confirm.
+kept, FID at most 2 points higher), which were not agreed in time.
 
 | Hypothesis | Status after the larger runs |
 |---|---|
@@ -1742,6 +3971,25 @@ kept, FID at most 2 points higher), which the advisor has still to confirm.
 | H3: a fixed vector per layer | One constant per layer holds on four of five SD 1.5 methods at 5,000 captions (96% to 101%, FID equal or lower) and fails on Flash Diffusion (80%). With the second constant: 102% to 105% on four and 89% on Flash Diffusion, just under the threshold, on fresh captions too. It holds on SDXL (within 0.11 points), on SD3 Medium (90% to 103%), and with the base model's constants on three of four SD 1.5 fine-tunes and two SDXL fine-tunes. The anime fine-tune needs the second constant |
 | H4: train only the strength | Positive, with a limit. At 2,000 captions and three seeds the strengths reach 21.02, against 19.92 on a random direction and 20.91 on the loss-gradient direction. More training does not help them (20.99 at a tenth of the captions), and the gap to the public adapters stays at 0.2 to 0.8 points. A free vector is now 0.08 higher, so the direction saves trained numbers and does not add quality. One strength per block is too few |
 | The direction and the losses (section 18) | The gradients of four few-step losses at the base weights agree with each other at 0.50 to 0.72 and with the shared direction at 0.30 to 0.44. The direction is not tied to one kind of loss |
+
+After the laptop runs of December (sections 19 to 29). Each row is a rule from the
+[paper plan](../research_ideas/paper-plan.md), written down before its run. The rules and
+their thresholds were proposals when these runs were read; the advisor agreed to them on
+10 December 2026 ([analysis plan](ANALYSIS_PLAN.md)). The runs are smaller than the
+plan's: 50 to 500 captions and one seed. The rules of the December run, those of its new
+studies 53 to 59 among them, are in the analysis plan; that run is prepared and has not
+run, and `s52_rules.py` reads every rule, with the verdict, once its files are there.
+
+| Rule in the paper plan | Outcome |
+|---|---|
+| 0.1: two constants are within a margin of the full adapter on four methods | Holds with a margin of 0.1 PickScore points on four methods; Flash Diffusion is outside it, and one constant is outside it on LCM-LoRA (section 19) |
+| 0.9a: the adapter without its bias keeps at most 25% of the gain, and the controls at most 10% | Holds: 0% to 12%, and 2% to 19% with the means read from COCO captions; controls below 8%. The bias alone keeps 97% to 101% (section 20, 500 captions, a second seed on 200) |
+| 0.9b: the base model's best arm at 8 network evaluations is at least 0.4 points below the adapters | Holds: 0.69 to 1.29 points, and 0.64 to 1.20 on captions not used for the choice. At 16 evaluations the base model reaches LCM-LoRA and TCD (section 22) |
+| A method held back until the tests were fixed | YOSO behaves as the other five: 99% of its energy is one direction per layer, its bias alone keeps 96% to 100% of the gain and the LoRA without its bias 1% to 3% (section 21) |
+| 0.9c: a style LoRA's bias alone keeps clearly less than a few-step adapter's | Holds on two of three style LoRAs and fails on Monet A. The families differ by degree in what is left without the bias: 17% to 38% against 3% to 12% (section 24, 50 captions) |
+| 0.5: all ten pairs of methods are above the 99th percentile of an activation null in the layers that hold 90% of the weight | Fails. Layer by layer only the pairs among LCM-LoRA, TCD and PCM are above it in most of those layers. As a mean over layers all ten pairs are above the null, and three style LoRAs are below it (section 26) |
+| 0.7: at the network's output the bias explains at least 70% of the adapter's change at every step, and a random control is near zero | Holds on all five methods: at least 87% at every step, random −14% to +10% (section 27, 100 captions) |
+| 2.6: at 2 steps the bias keeps at least 85% of the gain on three of four methods | Holds on the three methods that were run: 92% to 103%; 86% on Hyper-SD's 1-step adapter (section 28, 200 captions) |
 
 ## Reproduce
 
@@ -1815,6 +4063,77 @@ python scripts/study/s20_transformers.py sd3 100 50              # its images; f
 python scripts/study/s7_score.py --no-fid --sd3                  # --flux likewise
 python scripts/study/s21_other_losses.py 400                     # section 18; needs the COCO photos
 ```
+
+The laptop runs from 5 December (sections 19 onwards). Sections 19, 23 and 25 need the
+per-image scores and embeddings of the run at scale under `runs/pod/`. The others need the
+images and scores of section 7's first 500 captions, which they link, and section 15's
+constants. With `--pruned` the scorer keeps its per-image scores, so the images of a
+finished block can be deleted; the runs were made in blocks of 50 captions for that
+reason.
+
+```bash
+.venv/bin/python scripts/study/s29_margins.py                     # section 19; no image generation
+.venv/bin/python scripts/study/s22_necessity.py fit               # section 20: the bias and the remainder's mean per method
+.venv/bin/python scripts/study/s22_necessity.py images 200 50     # its images
+.venv/bin/python scripts/study/s7_score.py --no-fid --necessity --pruned
+.venv/bin/python scripts/study/s22_necessity.py more 500 50       # three arms up to caption 499, the remainder with a settled mean
+.venv/bin/python scripts/study/s7_score.py --no-fid --necessity500 --pruned
+.venv/bin/python scripts/study/s22_necessity.py seed 200 50       # the same three arms with a second noise seed
+.venv/bin/python scripts/study/s7_score.py --no-fid --necessityseed1 --pruned
+.venv/bin/python scripts/study/s22_necessity.py table
+.venv/bin/python scripts/study/s40_caption_means.py fit           # both means from 64 COCO captions (items 10,000 on)
+.venv/bin/python scripts/study/s40_caption_means.py images 500 50
+.venv/bin/python scripts/study/s7_score.py --no-fid --captionmeans --pruned
+.venv/bin/python scripts/study/s40_caption_means.py perimage 200 50   # the mean over positions, per image
+.venv/bin/python scripts/study/s7_score.py --no-fid --perimage --pruned
+.venv/bin/python scripts/study/s40_caption_means.py table
+.venv/bin/python scripts/study/s40_caption_means.py compare       # no network: the two sets of means against each other
+.venv/bin/python scripts/study/s36_yoso.py images 200 50          # section 21; fetches the YOSO LoRA, 257 MB
+.venv/bin/python scripts/study/s7_score.py --no-fid --yoso --pruned
+.venv/bin/python scripts/study/s36_yoso.py table                  # then `weights` for the weight table
+.venv/bin/python scripts/study/s23_solvers.py images 200 50       # section 22: the grid of the base model
+.venv/bin/python scripts/study/s7_score.py --no-fid --solvers --pruned
+.venv/bin/python scripts/study/s23_solvers.py best 500 50         # the chosen arms on captions 200 to 499
+.venv/bin/python scripts/study/s7_score.py --no-fid --solvers500 --pruned
+.venv/bin/python scripts/study/s23_solvers.py table
+.venv/bin/python scripts/study/fig_parts.py                       # the chart of section 22
+.venv/bin/python scripts/study/fig_sheets.py s22 s23 s36 s40      # the image sheets of sections 20 to 22
+.venv/bin/python scripts/study/s38_by_caption.py                  # section 23; no image generation
+.venv/bin/python scripts/study/s24_specificity.py fit             # section 24: the means of the pixel-art LoRA and Monet A
+.venv/bin/python scripts/study/s24_specificity.py images 50 50    # its images, 25 guided steps
+.venv/bin/python scripts/study/s7_score.py --no-fid --specific --pruned
+.venv/bin/python scripts/study/s24_specificity.py perimage 50 50  # another seed, and the mean per image and pass; no fit
+.venv/bin/python scripts/study/s24_specificity.py perpass 50 50   # one fixed mean per pass
+.venv/bin/python scripts/study/s24_specificity.py pershared 50 50 # a mean per image that the passes share
+.venv/bin/python scripts/study/s24_specificity.py percoco 50 50   # the fixed mean per pass, read from COCO captions
+.venv/bin/python scripts/study/s7_score.py --no-fid --specificimg --pruned
+.venv/bin/python scripts/study/s24_specificity.py unguided 50 50  # the same two LoRAs without guidance
+.venv/bin/python scripts/study/s7_score.py --no-fid --specificg1 --pruned
+.venv/bin/python scripts/study/s24_specificity.py unguidedmore 50 50   # the bias from COCO captions, the mean per image, another seed
+.venv/bin/python scripts/study/s7_score.py --no-fid --specificg1more --pruned
+.venv/bin/python scripts/study/s24_specificity.py stacked 50 50 --loras pixel,moneta,monetb   # on top of LCM-LoRA, 4 steps
+.venv/bin/python scripts/study/s7_score.py --no-fid --specificlcm --pruned
+.venv/bin/python scripts/study/s24_specificity.py spread 16       # the sizes of the parts; no image is kept
+.venv/bin/python scripts/study/s24_specificity.py table           # then fig_sheets.py s24
+.venv/bin/python scripts/study/s41_diversity.py                   # section 25; no image generation
+.venv/bin/python scripts/study/s27_nulls.py                       # section 26; needs section 20's fit; no image is kept
+.venv/bin/python scripts/study/s37_block_shift.py fit             # the shift at the block outputs, one of section 27's forms
+.venv/bin/python scripts/study/s26_fidelity.py 100                # section 27; needs the fits of sections 15 and 20; no image is kept
+.venv/bin/python scripts/study/s25_step_counts.py images 200 50   # section 28: the bias at 1, 2 and 8 steps; needs section 14's scores
+.venv/bin/python scripts/study/s7_score.py --no-fid --stepcounts --pruned
+.venv/bin/python scripts/study/s25_step_counts.py table
+.venv/bin/python scripts/study/s39_with_guidance.py images 100 50 # section 29: LCM-LoRA and PCM with guidance 1.5 and 2
+.venv/bin/python scripts/study/s7_score.py --no-fid --guided --pruned
+.venv/bin/python scripts/study/s39_with_guidance.py table
+.venv/bin/python scripts/study/s42_devices.py                     # section 30; no image generation; needs the laptop's and the rented machine's scores
+.venv/bin/python scripts/study/s52_rules.py                       # the table of plan rules above; no image generation; reads the result files
+```
+
+The December GPU run (studies 43 to 59, with changes to several earlier studies) is
+prepared and has not run. Its queue is in `runs/pod/queue_dec/`, outside git, with
+`pipeline.sh` as the entry point; the
+[GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started)
+lists its jobs, the downloads that wait for a yes and the order.
 
 The first run downloads about 2 GB of adapters from Hugging Face. Install with
 `pip install -e '.[dev,study]'`; the `study` extra adds clean-fid for FID and KID. On the

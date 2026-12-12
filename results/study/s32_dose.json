@@ -1,0 +1,10 @@
+{
+ "other_four_bias": {
+  "lcm": {
+   "own_bias_size": 21.649899619734384,
+   "other_four_bias_size": 30.35460628730871,
+   "other_four_in_host_layers_size": 30.35460628730871,
+   "cosine_in_host_layers": 0.5272849093934425
+  }
+ }
+}

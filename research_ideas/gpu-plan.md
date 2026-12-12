@@ -23,6 +23,16 @@ Update, 30 November: all five steps ran on the pod, from 29 November 01:06 to 30
 written; each step ends with an "Outcome" line, and the queue table has the measured
 times.
 
+Update, 6 December: the laptop runs of the [paper plan](paper-plan.md) (results, sections
+19 to 30) were stopped, and what they did not reach is left for a second rented machine.
+Its queue is written and is described under "A second run" at the end. Nothing has been
+rented yet.
+
+Update, 12 December: the [analysis plan](../docs/ANALYSIS_PLAN.md) that reads the second
+run's tests was agreed with the advisor on 10 December. Studies 53 to 59 and changes to
+earlier studies were added to the second run's queue, which now has 46 job files. They are
+prepared, not run: the second run has no result yet.
+
 ## Before the first run
 
 1. **Code.** Clone the repository and install with `pip install -e '.[dev,study]'`. Run
@@ -69,7 +79,9 @@ proposal before the run, not after.
 Outcome: this was not done in time. On 29 November, while seed 0 was being generated and
 before any score existed, these values were proposed: a reduced form holds if it keeps at
 least 90% of the full adapter's PickScore gain and raises FID by at most 2 points. The
-results are read against them, and the advisor has still to confirm or change them.
+results are read against them. They were not agreed in time; the tests of the December
+run are read by the [analysis plan](../docs/ANALYSIS_PLAN.md) instead, which the advisor
+agreed to on 10 December 2026.
 
 ## Work, in order
 
@@ -359,8 +371,187 @@ The queue scripts and their logs are kept outside git, in `runs/pod/queue/` and
   seed 0, 100 or 200 elsewhere), the Inception features behind FID and KID (3.4 GB), and
   the model caches. FID on another subset of the captions needs the Inception features.
 
+## A second run: the December studies (not started)
+
+The laptop ran parts of the paper plan on 5 and 6 December, with 50 to 500 captions and
+one seed (results, sections 19 to 29). A second rented machine is to repeat those studies
+at larger sizes, to run the ones the laptop did not reach, and to run studies 53 to 59,
+written on 10 to 12 December (prepared, not run). The laptop's runs stand as
+pilots: the same arms on the laptop and on the first rented machine differ by at most
+0.003 PickScore points on 500 captions (results, section 30). The run's tests are read
+by the [analysis plan](../docs/ANALYSIS_PLAN.md), agreed on 10 December, with its section
+"Added on 12 December 2026".
+
+The queue is in `runs/pod/queue_dec/`, outside git like the first one. Every job is the
+laptop queue's command with the caption counts as variables at its top. There are 46 job
+files (12 December): 14 in lane `a`, 11 in lane `b` and 21 waiting.
+
+| File | What it does |
+|---|---|
+| `pipeline.sh` | On the machine: one command per step (`install`, `check`, `fetch`, `start`, `status`, `waiting`, `approve`, `rules`, `stop`, `resume`; after a yes each, `coco`, `more`, `geneval`, `geneval-eval`, `prompts`, `subjects`); its first lines give the order of a whole run |
+| `push.sh` | From the laptop: copies the code, the queue, the fitted constants, the trained vectors, the captions, and the scores of the run at scale. The laptop's December scores are not sent, so those studies are made again on the rented machine. It also records the analysis plan's commit (see "Before it starts"). `DRY=1` prints the commands and sends nothing; `ADAPTERS=1` also sends the adapter files the laptop already has |
+| `install.sh` | On the machine: the Python environment of the studies, on the machine's own disk |
+| `setup.sh` | On the machine (`pipeline.sh check`): links the scores of the run at scale to where the scripts look for them, and lists what is missing, the hub files among it. It downloads nothing |
+| `lane.sh` | Runs the jobs of one lane on one GPU, one at a time. Two lanes, `a` and `b`, for two GPUs; with one GPU, lane `b` after lane `a` |
+| `common.sh` | The generate, score and prune loop of the laptop queue; `COPIES=3` lets three copies of a study divide its blocks on one GPU |
+| `make_jobs.py` | Writes the job files and checks that every script and mode they name exists |
+| `fetch.py` | Lists every file the studies read from Hugging Face, by group, whether it is on the machine and how large it is; `get GROUP` fetches a group once a person has said yes; `prompts` and `subjects` turn two data groups into what studies 45 and 51 read |
+| `coco.sh` | On the machine, after a yes: the COCO photos, one zip of 6.2 GB |
+| `install_more.sh` | On the machine, after a yes: a second environment for the scorers of study 46 |
+| `geneval_setup.sh`, `geneval_eval.sh` | On the machine, after a yes: GenEval with its detector in an environment of its own; then its evaluator for every arm that study 47 laid out, and study 47's table |
+| `pull.sh` | From the laptop: brings back results, scores, the first six images of every arm, GenEval's verdicts and the logs, into `runs/pod2/`. `DRY=1` as in `push.sh` |
+
+| Lane | Job | Study and plan item | Captions by default |
+|---|---|---|---:|
+| a | `01_references` | Study 7's arms, where their images are not on the machine; the others link them | 1,000 |
+| a | `02_necessity` | 22 (plan 1.1, first tier): bias alone, adapter without it, controls; a second seed | 1,000; 500 for the second seed |
+| a | `03_caption_means` | 40: means from COCO captions (items 10,000 to 10,063); the mean per image | 1,000; 500 |
+| a | `04_yoso` | 36: the sixth method, its means from COCO items 10,000 to 10,063; its bias against the five methods' biases of job 03 | 500 |
+| a | `05_solvers` | 23 (plan 1.2): the base model with guidance and three solvers; its best arms; the guidance curve at 25 steps | 500; 1,000; 200 |
+| a | `06_guided` | 39: LCM-LoRA and PCM with guidance 1.5 and 2, means from COCO items 10,000 to 10,063; the bias without guidance is job 03's | 500 |
+| a | `07_stepcounts` | 25 (plan 2.6): the bias at 1, 2 and 8 steps, means from COCO items 10,000 to 10,063, the bias of all ranks as a new arm; a quick pass first | 500 (100 for Hyper-SD at 1 step) |
+| a | `08_dose` | 32 (plan 1.1, second tier): strengths and other readings of the bias | 200 |
+| a | `09_blockshift` | 37: the shift at the block outputs | 500 |
+| a | `10_manysteps` | 30 (plan 1.6): constants on top of 25 steps | 200 |
+| a | `11_fidelity`, `12_nulls` | 26 (plan 0.7) and 27 (plan 0.5); no image is kept | 200; none |
+| a | `13_tone_null` | 54: the base model's images given the adapter images' colour, tone and sharpness, and the reverse; six arms for five methods, made on the CPU from job 01's images; the fixed transforms fitted on COCO items 10,000 to 10,499 | 1,000 |
+| a | `14_base_samplers` | 53 (plan 1.2, second part): the base model with the Align Your Steps schedule, guidance on part of the steps and rescaled guidance, at 8 and 16 network evaluations; 29 arms, the best chosen on captions 0 to 199 and read on 200 to 999 | 200; 1,000 |
+| b | `01_specificity` | 24 (plan 0.9c, part of 1.5): three style LoRAs in every setting of section 24 | 200 |
+| b | `02_factorial` | 28 (plan 1.4; 0.8 was its pilot): separate trained biases for guidance and for fewer steps, as free vectors and as strengths on the shared direction, with a random direction as control | 500; trained on 2,000, 500 and 1,000 |
+| b | `03_same_recipe` | 35 (plan 1.10 and 2.7): LoRAs trained with the same recipe (plain, a second seed, centred, teacher without guidance, and two on the two halves of the training captions; none trains on items 10,000 to 10,063), study 22's split on them with means from those items, their weights during training, and what each does to the block means | 500; trained on 2,000 |
+| b | `04_fitted` | 34 (plan 2.4): a bias fitted to the adapter's output | 500 |
+| b | `05_mean_term` | 31 (plan 0.2): the mean term of the first gradient; no image is kept | none |
+| b | `06_sdxl_necessity` | 33 (part of plan 2.5): bias and remainder on SDXL for five adapters, SDXL-Lightning the fifth; means from COCO items 10,000 to 10,063 | 500 |
+| b | `07_rereads` | 29, 38 and 41: stored scores read again; 59: each arm's image distance to the full adapter's in DINOv2 and CLIP against the seed-to-seed floor, brightness and high-frequency share | none |
+| b | `08_style_lora` | 51 (the rest of plan 1.5): a style LoRA trained on LCM-LoRA's 278 layers at rank 64, on pictures made with study 24's pixel-art LoRA unless others are given; then study 24's split on it | 200; trained on 1,000 pictures |
+| b | `09_guidance_time` | 55: the bias against the base model's own guidance, timestep and trajectory responses; corrections outside the layers that do not depend on the prompt, fitted without training; their images beside each bias split into its part along the guidance direction and the rest | 500 |
+| b | `10_bias_geometry` | 56: the bias split into the part it shares with the other methods' biases and the rest; turned by 0 to 90 degrees, flipped, or replaced by a style LoRA's bias as controls; the first step's bias alone; study 28's vector split the same way; 74 arms | 500 |
+| b | `11_resample` | 57: the adapter's branch output exchanged between the two images of a pair in every layer and step, moved by half the map, or exchanged outside the 32 layers that read the prompt; the same for two style LoRAs on LCM-LoRA | 500; 200 for the style LoRAs |
+
+The lanes run with `HF_HUB_OFFLINE=1`. No job fetches a file by itself: a job that
+needs one that is not on the machine stops with an error. The jobs below are written but
+lie in a third folder, `jobs_wait/`, which no lane reads. Each waits for something a
+person has to give, and is moved into a lane's folder by hand once that is there.
+
+| Job in `jobs_wait/` | Study and plan item | Waits for |
+|---|---|---|
+| `01_guidance_weights` | 43 (plan 0.3): the adapters that leave guidance outside against their twins, weights only | five small adapter files (`fetch.py get twins`) |
+| `02_guidance_outside` | 44 (plan 1.3, SD 1.5): those adapters taken apart, with one bias for both passes and one per pass, means from COCO items 10,000 to 10,063; a quick pass first, then the first 200 captions, then 1,000 | job 01 (the same files) |
+| `03_sd3_t5` | 20 with SD3 Medium's T5 encoder (plan 1.9 and the SD3 part of 1.3): three adapters, rank 1 and the constants, the base model at 4 steps with guidance 5 and 7; a constant per pass last; 500 captions, none pruned (job 19 links them) | the half-precision text encoders, 11 GB, of a gated model (`fetch.py get sd3_t5`) and the login |
+| `04_more_scores` | 46 (plan 1.8): HPS v2.1, ImageReward, DINOv2 embeddings, colour statistics, brightness and high-frequency share; `MORE=hps,ir,dino,stats` adds them to any job before its images are pruned | two packages and their model files, about 9 GB |
+| `05_geneval` | 47 (plan 1.8 and 2.1): GenEval's 553 prompts; 4 seeds for every arm, 8 for the full adapters, their two constants and the bias of all ranks alone (study 45's `bias` mode); pass@k | GenEval's repository, its detector and an environment for its evaluator; job a/03 |
+| `06_heldout` | 45 (plan 2.1): the named forms on captions 5,000 to 9,999, a second seed of LCM-LoRA and Hyper-SD, the base model's best arms of studies 23 and 53 at 8 and 16 network evaluations, and the secondary forms (per method the bias of all ranks alone and the adapter without it; study 28's trained vector) | the analysis plan committed and its commit recorded by `push.sh`; the photos of those captions; jobs a/03, a/14, b/02 and b/03; job 08 run first; about 75 GB of free disk until the images are scored |
+| `07_weight_map` | 48 (plan 0.4, SD 1.5): two models trained for preference alone against the shared direction, weights only | SPO's LoRA and Diffusion-DPO's UNet, 3.4 GB |
+| `08_nonphoto` | 45 on prompts that are not photo captions (plan 2.1): 800 prompts of the HPS v2 benchmark, the first 267, 267 and 266 of its anime, concept-art and paintings files; the same arms, with the secondary forms | a yes to those three files, 0.2 MB (`pipeline.sh prompts` fetches them and writes the prompt file); jobs a/03, a/14, b/02 and b/03 |
+| `09_stepcounts_pcm` | 25 for PCM at 2 and 8 steps (the rest of plan 2.6), means from COCO items 10,000 to 10,063, with the bias of all ranks; 1,000 captions | the files of job 01; job a/07 first (the same image folder) |
+| `10_sdxl_panel` | 11 as the SDXL panel (plan 2.5): SDXL-Lightning as a fifth host, the base model with guidance at 4 and 30 steps; with `--solvers` six arms of study 23's grid on SDXL, which no rule reads (2 to 3 GPU hours by estimate); 1,000 captions | nothing, if `fetch.py` shows the group `lanes` complete; a long job the lanes do not need |
+| `11_sdxl_geneval` | 47 on SDXL for DMD2 and SDXL-Lightning (plan 2.5); 4 seeds, 8 for the full adapters and their two constants | jobs 05 and 10 |
+| `12_specificity_other` | 24 for SPO's LoRA and for any LoRA listed in `runs/study/extra_loras.json` (the rest of plan 1.5); 200 captions | job 07; for another LoRA the choice of the file and a yes to it |
+| `13_control_gradients` | 49 (plan 1.7, the gradients): three control losses, and three earlier losses again; 1,600 photos | the COCO photos from item 10,000 on |
+| `14_consistency_training` | 50 (plan 2.3): a LoRA, a centred LoRA and two kinds of bias trained with LCM's consistency loss, 3,000 updates of 12 photos; the biases' learning rate searched first (1e-4, 3e-4, 1e-3); every variant kept along the way, the biases after 300 and 1,000 updates sampled too; 1,000 captions; 10 to 12 GPU hours by estimate | study 35's outcome, job b/03 (the plan runs it only if that is in favour; lifting the condition is the owner's decision); the COCO photos |
+| `15_sd35_weights` | 8 on Stable Diffusion 3.5 Medium (plan 0.4, second half): thirteen LoRAs of three families, weights only | a word on the list of adapters (`scripts/study/sd35_default.json` is a proposal) and their files, about 3 GB |
+| `16_sd35` | 20 on Stable Diffusion 3.5 Medium with T5 (plan 1.7's pilot and 2.2): four adapters at their cards' settings, then a constant per pass and the mean difference at the block outputs; 500 captions | the model's licence and the login; the list; about 18 GB |
+| `17_subject_loras` | 51, then 24, for two subjects (plan 1.5's panel): LoRAs trained here on LCM-LoRA's 278 layers at rank 64 from the DreamBooth data set's dog (5 photos) and backpack (6 photos), `trained-dog` and `trained-backpack` in study 24; 200 captions | a yes to the 11 photos, 1.7 MB, CC-BY-4.0 (`pipeline.sh subjects` fetches them and writes their folders); job b/01 |
+| `18_lora_pool` | 58: agreement among 29 unrelated public LoRAs of SD 1.5, chosen by a fixed rule from the hub's listing of 12 December 2026, as the reference for the few-step adapters; four more few-step groups (SLAM, TLCM, TDM, TLCM for FLUX.1-dev); WaDi's direction and norm statistics. Weights only, apart from a few GPU minutes | a yes to the list, file by file and licence by licence, and to the downloads: 1.66 GB for the pool, 1.65 GB for the four groups, study 8's files where the volume lacks them, 1.98 GB optional (`pipeline.sh fetch lora_pool`) |
+| `19_sd3_split` | 20 with `--split` on SD3 Medium with T5: the bias of all ranks, the adapter without it and a random control, means from COCO items 10,000 to 10,031; 300 captions; about 3 GPU hours | job 03 (the model, its text encoders and the reference arms) |
+| `21_rank_ladder` | 35 at rank 1 and rank 256, the learning rate searched per rank, with study 22's split on each and means from COCO items 10,000 to 10,063; 500 captions | job b/03 and a yes to about 3 GPU hours |
+| `24_text_shift` | 55, one more arm: a constant shift of the 77 by 768 text embedding, trained as study 28's vector is | job b/09 and a yes to about 1.5 GPU hours |
+
+- **Order.** A lane runs its jobs one at a time in name order; with one GPU, lane `b`
+  runs after lane `a`. A job that reads another's files comes after it: in lane `a`, 11
+  needs 02, 03 and 09, 13 needs 01, and 14 needs 05; in lane `b`, 09 needs a/03 and b/02,
+  10 needs a/01, a/03 and b/02, and 11 needs a/01; 10 and 11 use b/08's trained style
+  LoRA if it is there. `pipeline.sh approve NUMBER LANE` moves a waiting job to the end
+  of a lane. Among the waiting jobs: 01 before 02 and 09; 03 before 19; 05 and 10 before
+  11; 07 before 12; 08 before 06, since it is the first use of study 45's code for the
+  secondary forms; 06 and 08 after a/14, which chooses study 53's arms; 14 and 21 after
+  b/03; 24 after b/09.
+- **Downloads.** `fetch.py` lists every hub file by group, with its size, and
+  `pipeline.sh fetch GROUP` fetches a group after a yes. The groups: `lanes` (every
+  adapter and base model of lanes `a` and `b`, SDXL-Lightning's 4-step LoRA among them),
+  `twins` (waiting jobs 01, 02 and 09), `preference` (07), `sd3_t5` (03 and 19),
+  `sd35_weights` and `sd35` (15 and 16), `prompts` (08, through `pipeline.sh prompts`),
+  `subjects` (17, through `pipeline.sh subjects`), `lora_pool` (18: 58 files, 29 of them
+  the pool, whose list and licences the owner approves) and `lora_pool_optional`. Not
+  from the hub, each after a yes: the COCO photos (`pipeline.sh coco`, 6.2 GB; jobs 06,
+  13 and 14), the scorers of study 46 (`pipeline.sh more`) and GenEval
+  (`pipeline.sh geneval`).
+
+- **Cost, roughly.** Counted in network evaluations at the first run's measured speed (3.5
+  four-step images a second for one copy on one RTX 4090), the two lanes come to about 45
+  GPU hours at these counts, a little over a day on two cards. The estimate is rough,
+  within a factor of 1.5. Three copies per card made the first run 1.4 times as fast.
+  At the laptop's counts the whole queue would be 5 to 8 GPU hours. With the waiting
+  jobs the plan's own estimate is 115 to 150 GPU hours, and about 130 to 170 with the
+  studies that were added by 9 December. The studies and changes of 10 to 12
+  December add, by estimate, about 35 GPU hours (from the first run's speeds, scoring
+  included, good to a factor of 1.5): 14.6 for the ones the run must have (remainder
+  means 0.5, study 59's readings 0.3, colour null 0.8, base samplers 2.5, held-out bias
+  arms 7.5, guidance time 3.0), 7.6 for those it should have (bias geometry 2.8,
+  resample 1.5, LoRA pool 0.3, SD3 split 3.0), 4.5 for two optional jobs (rank ladder
+  3.0, text shift 1.5), about 4.5 for the changes to existing jobs and about 3.5 for
+  GenEval's extra seeds. That puts the two lanes near 56 to 61 GPU hours and the whole
+  queue near 165 to 205. None of these numbers is measured.
+- **What was tried, and where.** Everything on Stable Diffusion 1.5 and SDXL was run
+  once on the laptop with one or two captions, or on made-up scores where only a table
+  changed. The two training loops written last (studies 50 and 51) were run on a small
+  stand-in network on the CPU, which found one error in the first; on the real model
+  they have not run, so their jobs begin with a quick pass of a few updates that stops
+  the job before the long run if something is wrong. Not run anywhere: the scorers of
+  study 46 other than the colour statistics, GenEval's evaluator and its setup, SD3
+  Medium with T5 and its constant per pass, everything on SD3.5 Medium (its list, file
+  lookup, scales and hooks were tried without the model), the two downloads of study
+  48 (its arithmetic was checked against study 9's numbers on a stored model), the
+  prompt file option of study 11, and the three repeated losses of study 49. The two
+  copy scripts were run dry, which showed that as first written they would not have
+  connected; that is fixed. A first failure on the machine costs a minute, not a run:
+  each of these stops before its first image. The jobs added on 10 to 12 December
+  (a/13, a/14, b/09 to b/11, and waiting jobs 18, 19, 21 and 24) have no result. Each
+  begins with a quick pass that stops it before the long run if something is wrong, and
+  five of them (a/14, b/09, b/10, b/11, wait/19) first draw an image of an earlier study
+  again and stop if it does not come back.
+- **Choices.** Taken for now, in the scripts as defaults that can be changed before
+  their job starts: the trained style LoRA learns from pictures made with the
+  pixel-art LoRA (`S51_IMAGES` names other pictures); the SDXL references use guidance
+  5; the SD3.5 Medium adapters are those of `sd35_default.json`, where one file has no
+  settings on its card and is run at 4 steps without guidance. Decided on 10 December:
+  the prompts that are not photo captions are the HPS v2 benchmark's anime, concept-art
+  and paintings prompts (800, job wait/08); the subject LoRAs are trained here on the
+  DreamBooth data set's dog and backpack (job wait/17); the extra held-out seed is for
+  LCM-LoRA and Hyper-SD; and FLUX.1-dev, which one RTX 4090 cannot hold for these tests,
+  is covered in this run by its weights only (study 58).
+- **Needs a person.** Renting and ending the machine, the SSH key, a Hugging Face login
+  and the licences of the gated models, and a yes to every download, with the files and
+  sizes that `fetch.py` prints; for study 58 also a yes to its list of 29 LoRAs, file by
+  file and licence by licence. Lanes `a` and `b` use no gated model; `jobs_wait/03`,
+  `16` and `19` do. Whether jobs 21 and 24 run, and whether job 14's condition on study
+  35 is lifted, is the owner's decision.
+- **Before it starts.** Commit the analysis plan, then run `push.sh` from the laptop. It
+  writes the commit that last changed `docs/ANALYSIS_PLAN.md`, with its date, to
+  `runs/study/analysis_plan_commit.txt`, and only when the file on disk is that
+  commit's; otherwise it removes the record on both sides. The held-out job (wait/06)
+  stops without the record, sets `WSP_HELDOUT=1` only after that check, and study 45
+  copies the record into its result. On the machine, with `pipeline.sh`: `install`,
+  then `check`, then `fetch` and what it lists, then `start a 0` (and `start b 1` on a
+  second GPU).
+  The first machine's volume still exists (7 December). It holds the models, the scores
+  and 1,000 images per arm of study 7, so job `a/01` finds its images there and the new
+  machine has to be in the volume's data center.
+- **After the lanes, and after each waiting job.** `pipeline.sh rules` runs
+  `s52_rules.py` (study 52). It reads every rule of the analysis plan, its section of 12
+  December included, against the result files and prints one table: holds, fails or not
+  run, a file below the run's caption count named as a pilot. Then the plan's readings,
+  each with the numbers that set it: the three flags that count against the main track,
+  the guidance reading, the verb and whether "are" is allowed, and the rows of the paper
+  plan's framing table. A flag whose study has not run is undetermined, and the job
+  that would run it is named. The script decides nothing; the decision is the author's
+  and the advisor's. Study 59 (`s59_readings.py`, in job b/07) is run again by hand
+  after the waiting jobs, before the last `pipeline.sh rules`. On the laptop's pilots
+  it gives the outcomes of the table in the results document.
+
 ## After each step
 
 Update the results and every document that quotes them in the same pass: `docs/RESULTS.md`,
 `proposal.md`, `plan-explained.md`, the two READMEs and the literature review's table of
-the gap. The decision point in the proposal is 6 December.
+the gap. The results of the second run are read by the
+[analysis plan](../docs/ANALYSIS_PLAN.md), whose rules were agreed before it.

@@ -4,7 +4,12 @@
 [project proposal](../research_ideas/proposal.md). Written 15 November 2026. The papers
 were last looked at on 24 November 2026; the columns that quote this project's
 [results](RESULTS.md) were brought up to section 18 on 30 November 2026. A further search
-on 3 and 4 December 2026 added section 11 and changed one row of section 10.
+on 3 and 4 December 2026 added section 11 and changed one row of section 10. One method
+(YOSO) was added to section 5 on 5 December 2026, and a sentence on this project's own
+solver baseline to section 11; one on its split of style LoRAs and one on its reading
+of diversity followed on 6 December, and a second reference in one row of section 10.
+Section 12, from a search of 10 December 2026, places the work that the studies of the
+December run (prepared, not run) answer to, with a new mark, [E], for how it is known.
 
 The project asks whether few-step "acceleration" adapters trained with different
 distillation methods make the same change to a diffusion model, what that change is, and
@@ -27,6 +32,8 @@ for how it is known:
 | **[S]** | Confirmed by a web search (abstract, summary or snippet) on 10-15 November 2026 |
 | **[M]** | Description written from memory and unverified |
 | **[D]** | Read in full or in part by an automated reader on 3 or 4 December 2026 |
+| **[C]** | Known from the model card and the arXiv listing, read by an automated reader on 5 December 2026; the paper was not read |
+| **[E]** | Checked on its arXiv page (title, authors, date, abstract) by an automated reader on 10 to 12 December 2026; not read in full |
 
 Every arXiv number in this review, whatever its mark, was checked against the arXiv
 listing on 24 November 2026 and opens the paper named. Citations without a mark (LoRA-GA
@@ -34,7 +41,11 @@ and LoRA-One) are known from a web search on 21 November. The arXiv numbers of s
 were checked against the arXiv listing on 4 December 2026 and open the papers named. The
 figures quoted there from 2611.26627 and 2611.32991 were also checked against the text of
 those two papers; the other descriptions and figures marked [D] come from the automated
-reader alone.
+reader alone. The papers of section 12 are known at the level of [E]: what is said of them
+goes no further than their abstracts, and the sentence on why each matters is this
+project's reading. One is known a little better: of WaDi's journal version
+([2612.12549](https://arxiv.org/abs/2612.12549)) an automated reader also read appendix
+B-B, the definitions of its weight statistics, on 12 December 2026.
 
 Open each paper before citing it. Claims about what a paper does **not** do are the least
 reliable kind and matter most for positioning, so check those first.
@@ -182,6 +193,14 @@ nine: LCM-LoRA, TCD, two PCM versions, Hyper-SD at 1, 2, 4 and 8 steps, and Flas
 Diffusion. A DMD2 LoRA exists for SDXL only, where eight methods have public adapters;
 SD3 Medium and FLUX.1-dev have three each (section 5 of the results). PeRFlow releases
 its result as delta weights that transfer across pipelines [S].
+
+A sixth LoRA for Stable Diffusion 1.5 was added on 5 December 2026: **YOSO** (Luo et al.,
+[2403.12931](https://arxiv.org/abs/2403.12931) [C]), which by its title trains a one-step
+model as a self-cooperative diffusion GAN. Its LoRA has LCM-LoRA's shape (rank 64, the same
+278 layers) and its model card recommends 2 steps with a guidance scale of 1.5. It was not
+among the adapters the tests were designed on, so section 21 of the results uses it as a
+method held back: it is 99% one direction per layer, agrees with the five at 0.17 to 0.34,
+and its bias alone scores what the full LoRA scores.
 
 This is what makes the project possible on a laptop. The few-step ability of each method
 exists as a small public file for the same base model, so methods can be compared in
@@ -375,7 +394,7 @@ Putting the sections together, with what the first study adds:
 | How do distilled weights differ from the teacher's? | WaDi, for full checkpoints, one method per model | New directions, not the base model's dominant ones; full fine-tunes are not rank 1 but share the adapters' top direction (0.12 to 0.38) |
 | Which blocks and layer types carry acceleration? | No paper found | Decoder holds 80% to 94% of energy in nine adapters; removing the up blocks loses 81% to 98% of the gain in four methods, and convolutions matter most |
 | Do many LoRAs share a subspace? | Claimed for style LoRAs, without a random control | Style adapters: no shared output direction |
-| **Do adapters from different distillation methods share directions?** | **No paper found** | **Yes, partly: 0.29 to 0.76 against 0.02 random; also on SDXL, SD3 Medium and FLUX.1-dev** |
+| **Do adapters from different distillation methods share directions?** | **No paper found** | **Yes, partly: 0.29 to 0.76 against 0.02 random and 0.16 to 0.21 for directions that follow the activations (results, section 26); also on SDXL, SD3 Medium and FLUX.1-dev** |
 | **Is the agreement specific to distillation, and functional?** | **No paper found** | **Specific: yes. Functional: an adapter built from the other four methods, with one scale chosen on other prompts, keeps 93% to 105% of the host's gain on three of five methods and 71% and 78% on two (1,000 captions); the same split at 2 and 8 steps** |
 | **What does the shared direction do?** | **No paper found for few-step adapters; MTEO, ReSeed and bias tuning are adjacent. The same form is shown for RL post-training and for language-model LoRAs (section 11)** | **Close to a constant per layer on four of five methods: 96% to 101% of the gain at 5,000 captions and three seeds, with FID equal or lower; also on SDXL and SD3 Medium. Flash Diffusion keeps 80%, and 89% with a second constant for the start token where a layer reads the prompt. Partly guidance. A strength per layer on the direction can be trained; a free vector with a thousand times more numbers ends 0.08 points higher** |
 | **Where does the shared direction come from?** | **LoRA-GA and LoRA-One: a LoRA follows the top directions of its first gradient (language models, one task)** | **The gradients at the base weights of four losses (plain few-step, LCM's consistency, distribution matching, adversarial) agree with it at 0.30 to 0.44 and with each other at 0.50 to 0.72; strengths trained on the gradient direction work with no adapter** |
@@ -438,7 +457,13 @@ have to be placed. What it asks of the project is in the
   ones, so a large shared part is not by itself a sign of what was learned. "An adapter is
   mostly a constant" is therefore now a general claim. What is left to this project is
   the object (step distillation), the agreement between independent methods, a constant
-  read off the adapter without training, and the gradient account.
+  read off the adapter without training, and the gradient account. This project's own
+  split of three style LoRAs for SD 1.5 gives numbers of that kind: the bias alone keeps
+  70% to 108% of the shift the LoRA gives every image, and the LoRA without it keeps 17%
+  to 38% with the bias read from COCO captions. For the five few-step adapters the
+  second number is 3% to 12%. The gap is there with guidance, without it and on top of
+  LCM-LoRA at 4 steps, so the few-step adapters differ from these LoRAs by degree
+  ([results](RESULTS.md), section 24; 50 captions for the style LoRAs).
 - **Earlier.** [2507.08218](https://arxiv.org/abs/2507.08218) [D] says a LoRA "essentially
   adds a constant steering vector" for one language-model task;
   [2603.00425](https://arxiv.org/abs/2603.00425) [D] turns weight updates into activation
@@ -455,7 +480,12 @@ have to be placed. What it asks of the project is in the
 the first, high-noise step. TWIST ([2611.33895](https://arxiv.org/abs/2611.33895), 25
 November 2026 [D]) and Naeem et al. ([2002.09797](https://arxiv.org/abs/2002.09797) [D])
 show that recall-type scores can rise while fidelity falls. The measure these papers use
-is the distance between images of one prompt over 8 to 10 seeds in DINO features.
+is the distance between images of one prompt over 8 to 10 seeds in DINO features. This
+project has that distance over three seeds in CLIP features, from embeddings stored by the
+5,000-caption run: the five adapters are not closer together between seeds than the base
+model at 25 steps with guidance (0.91 to 1.13 times its distance), but their recall
+against the photos is lower, 0.13 to 0.24 against 0.27 ([results](RESULTS.md), section
+25).
 
 **Guidance.** Decoupled DMD ([2511.22677](https://arxiv.org/abs/2511.22677), 27 November
 2025 [D]) splits the distribution-matching gradient into a guidance term and a matching
@@ -476,7 +506,11 @@ as a learned shift. Learned solvers with 4 to 20 numbers (PAS,
 [2405.15506](https://arxiv.org/abs/2405.15506); S4S,
 [2502.17423](https://arxiv.org/abs/2502.17423); DyWeight,
 [2603.11607](https://arxiv.org/abs/2603.11607) [D]) improve guided few-step FID. No
-training-free result without guidance at 4 evaluations was found. Glance
+training-free result without guidance at 4 evaluations was found. This project's own run
+of the base model with guidance (DDIM, DPM-Solver++ and UniPC at library settings;
+[results](RESULTS.md), section 22) gives 20.56 at 8 evaluations and 21.33 at 16 on 200
+COCO captions, near the values S-Finish reports on its own prompts; none of the learned
+solvers was run. Glance
 ([2512.02899](https://arxiv.org/abs/2512.02899), 2 December 2025 [D]) trains acceleration
 LoRAs from a single sample.
 
@@ -488,6 +522,234 @@ puts into activation statistics is in 2512.04299 (section 4) and in MAC
 ([2506.08464](https://arxiv.org/abs/2506.08464) [D]). LoRA-One assumes centred inputs,
 which removes exactly this term. No paper was found that states the mechanism for LoRA,
 or that tests it by centring a LoRA's input or by giving the LoRA a bias.
+
+## 12. Added on 10 December 2026: what the December studies answer to
+
+A search on 10 December 2026 (six automated readers, about 200 queries) looked for the
+work that the studies of the December run answer to. Those studies and the rules they are
+read by are in the [analysis plan](ANALYSIS_PLAN.md); they are prepared and have not run,
+so nothing below is set against a new result. Every paper here is marked [E] and dated by
+its first arXiv version. Like the search of section 11, this one found no paper that
+compares few-step adapters of different methods in weight space, reduces one to a constant
+per layer, or trains a bias alone with a distillation loss. That is absence in a search,
+not proof. Under the ICML 2027 rule of section 11, work first made public after 22
+November 2026 is concurrent.
+
+**A fine-tune as a constant shift.** Section 11's two papers are not alone.
+
+- **One Offset, Many Models** ([2611.39674](https://arxiv.org/abs/2611.39674), 29 November
+  2026 [E]) splits each weight update of 31 released fine-tunes of small decision models
+  into a constant offset and a remainder, and finds that a shared offset alone yields much
+  of the gain. It is study 22's split, on another object; concurrent, but the nearest
+  design a reviewer will know.
+- **Bias-only adaptation** ([2505.18706](https://arxiv.org/abs/2505.18706), 24 May 2025
+  [E]): one steering vector per layer, trained with reinforcement learning, matches fully
+  RL-tuned reasoning models. With Small Vectors, Big Effects
+  ([2509.06608](https://arxiv.org/abs/2509.06608), 8 September 2025 [E]) and label-free
+  steering ([2609.18587](https://arxiv.org/abs/2609.18587), 16 September 2026 [E]) it
+  makes a trained vector per layer a known form, so the trained vectors of studies 10, 28
+  and 50 are not new as a form; the bias read off public adapters is.
+- **Trained edits of representations.** RED
+  ([2402.15179](https://arxiv.org/abs/2402.15179), 23 February 2024 [E]), LoFiT
+  ([2406.01563](https://arxiv.org/abs/2406.01563), 3 June 2024 [E]) and ReFT
+  ([2404.03592](https://arxiv.org/abs/2404.03592), 4 April 2024 [E]) train scales, offsets
+  or low-rank edits of hidden states in language models and stay competitive with LoRA.
+  ReFT's edit depends on the input: it is the step above a constant.
+- **What a bias can and cannot do.** Prefix-tuning theory
+  ([2310.19698](https://arxiv.org/abs/2310.19698), 30 October 2023 [E]) shows that
+  prefixes can only bias an attention layer's output in a fixed direction, a known
+  restricted class that elicits what the base model can already do. Learned biases on
+  random weights ([2407.00957](https://arxiv.org/abs/2407.00957), 1 July 2024 [E]) can
+  approximate any continuous function, so a trained bias that reaches an adapter's score
+  says little by itself; the claim has to rest on the bias read off the adapter.
+- **A fine-tune read as a mean difference.** Narrow fine-tuning leaves readable traces
+  ([2510.13900](https://arxiv.org/abs/2510.13900), 14 October 2025 [E]): mean activation
+  differences reveal what a model was fine-tuned on, a standard model-diffing tool. A
+  reviewer can read a constant as the generic sign of an objective that is the same for
+  every sample. In the other direction, Base Models Know How to Reason
+  ([2510.07364](https://arxiv.org/abs/2510.07364), 8 October 2025 [E]) finds that RL
+  re-orchestrates what the base model has while supervised fine-tuning installs new
+  mechanisms, a prior against "distillation is a shift" that the paper has to answer.
+- **Distilling a shifted teacher.** Subliminal learning
+  ([2606.00995](https://arxiv.org/abs/2606.00995), 31 May 2026 [E]): a student trained on
+  the outputs of a steered teacher learns the steering vector, and needs an adaptive
+  optimiser to do so. If a guided teacher differs from the unguided student by a nearly
+  constant shift, it predicts a bias; it bears on study 50 and on the gradient account.
+- **The names of the controls.** Optimal ablation
+  ([2409.09951](https://arxiv.org/abs/2409.09951), 16 September 2024 [E]) compares ways of
+  replacing a component's output. In its terms the bias read off is a mean ablation of the
+  LoRA branch, a trained constant an optimal one, and study 57's exchange of the branch
+  output between two images what interpretability work calls a resample ablation.
+- **Diffusion models.** SHIFT ([2604.09213](https://arxiv.org/abs/2604.09213), 10 April
+  2026 [E]) steers diffusion transformers with vectors learned from contrasting prompts,
+  and Calibri ([2603.24800](https://arxiv.org/abs/2603.24800), 25 March 2026 [E]) tunes
+  one scale per block, about 100 numbers, and needs fewer steps: with MTEO, the low end of
+  "few trained numbers". StudentProbe ([2612.10628](https://arxiv.org/abs/2612.10628), 7
+  December 2026 [E], concurrent) finds that attention and features survive in distilled
+  video students. A probe of 23 teacher and distilled models
+  ([2607.03256](https://arxiv.org/abs/2607.03256), 3 July 2026 [E]) compares few-step
+  students by their responses to perturbations, by behaviour and, by its abstract, not by
+  weights.
+
+**Shared LoRA directions that are generic.** Study 58 reads the five methods' agreement
+against 29 unrelated public LoRAs of SD 1.5, a larger reference than the three style LoRAs
+of section 7, for the reason these papers give.
+
+- **Crowded in B-Space** ([2604.16826](https://arxiv.org/abs/2604.16826), 18 April 2026
+  [E]): independently trained LoRAs over-share directions of their output side. Shared
+  output directions across unrelated LoRAs on one base are thus reported as generic, at
+  least in language models.
+- **LoRASpace** ([2610.27444](https://arxiv.org/abs/2610.27444), 20 October 2026 [E]): a
+  pool of LoRAs needs far fewer directions than its summed ranks. With EigenLoRAx and the
+  Universal Weight Subspace Hypothesis (section 7), a third claim that LoRA pools overlap.
+- **Backbone-specific LoRA geometry** ([2611.27201](https://arxiv.org/abs/2611.27201), 20
+  November 2026 [E]): LoRA update directions are signatures of the backbone they were
+  trained on, with a bound on their correlation (CLIP models). Agreement between runs on
+  one base is expected; what is left to the gradient account is that the losses differ.
+- **Which side does the work.** Asymmetry in low-rank adapters
+  ([2402.16842](https://arxiv.org/abs/2402.16842), 26 February 2024 [E]) finds that the
+  output side does most of the work and a random, frozen input side nearly as well;
+  compare the output and input sides of section 4.
+- **The same direction from different fine-tunes.** Emergent misalignment
+  ([2506.11618](https://arxiv.org/abs/2506.11618), 13 June 2025 [E]): different fine-tunes
+  for one behaviour share a direction, shown by moving an intervention from one to the
+  other. It is the precedent for agreement between methods tested in function.
+- **Rank 1 and the first gradient.** When Is Rank-1 Enough?
+  ([2602.01522](https://arxiv.org/abs/2602.01522), 2 February 2026 [E]) ties the trouble
+  of rank-1 LoRAs in multimodal language models to the gap between image and text
+  features, and starts the LoRA along that gap: the nearest published statement of section
+  11's "why a LoRA would write a bias". On Task Vectors and Gradients
+  ([2508.16082](https://arxiv.org/abs/2508.16082), 22 August 2025 [E]) shows that a
+  one-epoch task vector is a scaled negative gradient and that the first epoch dominates,
+  so LoRA-GA's and LoRA-One's point holds for full fine-tuning in vision as well.
+  LoRA-Squeeze ([2602.10993](https://arxiv.org/abs/2602.10993), 11 February 2026 [E])
+  finds that a LoRA trained at a high rank and then cut often beats one trained at the low
+  rank: a rank-1 cut that works does not mean rank 1 can be trained, which study 35's
+  rank-1 and rank-256 LoRAs test for one recipe.
+
+**WaDi's journal version** ([2612.12549](https://arxiv.org/abs/2612.12549), 8 December
+2026 [E]; appendix B-B read on 12 December). By its abstract, distillation changes the
+direction of the weights far more than their norm, and the rotation adapter is now part of
+variational score distillation for one-step and few-step generators; the sentence of
+section 6 that calls it one-step describes the CVPR version. Appendix B-B writes a weight
+matrix as unit columns times their norms: the norm change is the mean relative change of
+the column norms, the direction change the mean distance between the unit columns. Study
+58 computes both for the five adapters with these definitions and calls the result
+"direction, not norm" if their ratio is 5 or more on all five. How the paper averages over
+layers is not spelled out there; study 58 takes a plain mean. It is concurrent under the
+ICML rule.
+
+**Guidance as a mean shift.** Study 55 asks whether the bias is the base model's own
+guidance, a moved timestep or a correction that could sit outside the layers; these papers
+are why.
+
+- **The mechanisms of guidance** ([2505.19210](https://arxiv.org/abs/2505.19210), 25 May
+  2025 [E]): in a linear model, classifier-free guidance is a mean-shift term plus
+  contrastive principal components, and the picture holds for nonlinear models at most
+  noise levels. A reviewer will say the bias is that mean shift distilled into the
+  weights; study 55 (b) measures the share of the bias along the base model's
+  caption-averaged guidance vector.
+- **Shift, then concentration.** Mode collapse under guidance
+  ([2611.33719](https://arxiv.org/abs/2611.33719), 25 November 2026 [E], concurrent)
+  derives a shift and a concentration effect in a Gaussian mixture, and stage-wise
+  dynamics ([2509.22007](https://arxiv.org/abs/2509.22007), 26 September 2025 [E]) an
+  early shift of direction before modes separate. Both put guidance's shift where a
+  constant could stand in for it, and tie it to the loss of diversity of section 11.
+- **Guidance moved elsewhere.** DICE ([2502.03726](https://arxiv.org/abs/2502.03726), 6
+  February 2025 [E]) and TeEFusion ([2507.18192](https://arxiv.org/abs/2507.18192), 24
+  July 2025 [E]) distil guidance into the text embeddings, which is why study 55 trains a
+  constant shift of the text embedding; a refined start noise replaces guidance in A Noise
+  is Worth Diffusion Guidance ([2412.03895](https://arxiv.org/abs/2412.03895), 5 December
+  2024 [E]), which is why study 55 moves the start latent.
+- **Guidance as a small module.** Plug-and-Play Diffusion Distillation
+  ([2406.01954](https://arxiv.org/abs/2406.01954), 4 June 2024 [E]), SpeedUpNet
+  ([2312.08887](https://arxiv.org/abs/2312.08887), 13 December 2023 [E]), LongLive-Plug
+  ([2609.38154](https://arxiv.org/abs/2609.38154), 29 September 2026 [E]) and Decompose
+  the Distillation ([2611.05755](https://arxiv.org/abs/2611.05755), 3 November 2026 [E])
+  store guidance, or guidance and few steps, as plug-in modules that read the input. None
+  of their abstracts claims a constant. [2611.27288](https://arxiv.org/abs/2611.27288) (20
+  November 2026 [E]) keeps the base model's guidance contrast as a prior during RL
+  fine-tuning; study 55 (c) reads the bias against that contrast, caption by caption.
+- **Tone, brightness and frequency.** Common noise schedules are flawed
+  ([2305.08891](https://arxiv.org/abs/2305.08891), 15 May 2023 [E]): they keep Stable
+  Diffusion's images at medium brightness; its rescaled guidance is one of study 53's
+  arms. One More Step ([2311.15744](https://arxiv.org/abs/2311.15744), 27 November 2023
+  [E]) and the signal-leak bias ([2309.15842](https://arxiv.org/abs/2309.15842), 27
+  September 2023 [E]) correct brightness and style with prompt-independent changes at the
+  start. The oversaturation of high guidance
+  ([2410.02416](https://arxiv.org/abs/2410.02416), 3 October 2024 [E]) and guidance by
+  frequency band ([2506.19713](https://arxiv.org/abs/2506.19713), 24 June 2025 [E]) split
+  guidance into parts with different effects on the image. HiPA
+  ([2311.18158](https://arxiv.org/abs/2311.18158), 30 November 2023 [E]) gets one-step
+  generation from adaptors that strengthen high-frequency detail. Together they say a
+  constant could be a brightness, colour or detail fix; study 54 (the colour and spectrum
+  null) and study 59 (brightness and high-frequency share) test that.
+
+**Corrections on the sampler side.** Study 53 gives the base model with guidance more
+samplers and schedules at 8 and 16 network evaluations, all without training.
+
+- **Schedules.** Align Your Steps ([2404.14507](https://arxiv.org/abs/2404.14507), 22
+  April 2024 [E]) optimises the timesteps per model and solver; study 53 uses its SD 1.5
+  list. Guidance in a limited interval ([2404.07724](https://arxiv.org/abs/2404.07724), 11
+  April 2024 [E]) helps only in the middle of the noise range; it is another of study
+  53's arms.
+- **A few learned numbers.** Bespoke solvers
+  ([2310.19075](https://arxiv.org/abs/2310.19075), 29 October 2023 [E]; about 80 numbers),
+  their non-stationary form ([2403.01329](https://arxiv.org/abs/2403.01329), 2 March 2024
+  [E]; under 200) and D-ODE ([2309.16421](https://arxiv.org/abs/2309.16421), 28 September
+  2023 [E]; one) add to PAS, LD3 and S4S of section 11: a handful of numbers shared by all
+  inputs recovers part of the few-step loss. DPM-Solver-v3
+  ([2310.13268](https://arxiv.org/abs/2310.13268), 20 October 2023 [E]) takes its
+  coefficients from statistics of the model, the training-free analogue of a constant read
+  off; ConsistencySolver ([2512.13592](https://arxiv.org/abs/2512.13592), 15 December 2025
+  [E]) learns a solver policy for previews.
+- **A moved timestep.** The timestep tuner
+  ([2310.09469](https://arxiv.org/abs/2310.09469), 14 October 2023 [E]) gives the network
+  a better timestep at each step; study 55 compares the bias with the network's response
+  to a lowered timestep.
+- **Why a shared correction could work.** Sampling paths have a regular, shared shape
+  ([2405.11326](https://arxiv.org/abs/2405.11326), 18 May 2024 [E]; extended in
+  [2506.10177](https://arxiv.org/abs/2506.10177), 11 June 2025 [E]), and AMED
+  ([2312.00094](https://arxiv.org/abs/2312.00094), 30 November 2023 [E]) learns their mean
+  direction. Against that, instance-aware discretisation
+  ([2603.17671](https://arxiv.org/abs/2603.17671), 18 March 2026 [E]) makes the schedule
+  depend on the input instead.
+- **Exposure bias in 2026.** PEEK ([2611.05407](https://arxiv.org/abs/2611.05407), 20
+  October 2026 [E]) and the SNR-t bias ([2604.16044](https://arxiv.org/abs/2604.16044), 17
+  April 2026 [E]) are the successors of section 2's corrections.
+- **Corrections at the input.** Faithful previews
+  ([2609.34406](https://arxiv.org/abs/2609.34406), 28 September 2026 [E]) learns
+  corrections of the start noise and of each update on SD 1.5, SDXL and FLUX.1-dev.
+  A reviewer may ask whether a constant per layer is one of several places for a small
+  correction; study 55 (a) tries the places outside the layers.
+
+**Evaluation: pass@k, newer benchmarks and preference scores.**
+
+- **Coverage.** Distribution coverage ([2609.38853](https://arxiv.org/abs/2609.38853), 30
+  September 2026 [E]) uses pass@k to show that distribution-matching distillation narrows
+  what a few-step model covers while consistency objectives keep the teacher's coverage.
+  One image per caption is where distilled models look best, so study 47 reads GenEval's
+  pass@k at k = 8 beside its score.
+- **Benchmarks drift.** GenEval 2 ([2512.16853](https://arxiv.org/abs/2512.16853), 18
+  December 2025 [E]) argues that GenEval has drifted from human judgement and saturated.
+  Study 47 uses the original GenEval; its margin of 0.03 is read on that benchmark.
+- **Other preference scores.** HPSv3 ([2508.03789](https://arxiv.org/abs/2508.03789), 5
+  August 2025 [E]) is newer than the HPS v2.1 of study 46 and is not prepared. A study of
+  nine reward models ([2606.03216](https://arxiv.org/abs/2606.03216), 2 June 2026 [E])
+  finds biases in them, so no single preference score is safe; that is the reason for the
+  brightness and detail readings of studies 54 and 59.
+- **Features no caption model shaped.** Exposing flaws of evaluation metrics
+  ([2306.04675](https://arxiv.org/abs/2306.04675), 7 June 2023 [E]) finds that FID misses
+  the quality of diffusion models and proposes DINOv2's embedding instead; study 46 stores
+  DINOv2 embeddings and study 59 reads distances in them.
+- **Closeness is not quality.** Better ODE solving does not imply better samples
+  ([2411.08954](https://arxiv.org/abs/2411.08954), 13 November 2024 [E]). Study 59
+  therefore reports how far a reduced form's image is from the full adapter's, against the
+  distance between two seeds, apart from its score.
+- **A survey.** Understanding diffusion acceleration
+  ([2611.34056](https://arxiv.org/abs/2611.34056), 25 November 2026 [E]) puts
+  distillation, consistency training and samplers in one notation, which helps place
+  section 3's table.
 
 ## What to read first
 
@@ -502,3 +764,7 @@ each paper. In short:
 5. MTEO, BitFit and DiffFit, for the constant-shift result.
 6. TCD, PCM, Hyper-SD and Flash Diffusion, for how each adapter was trained and on what
    data.
+7. From section 12: One Offset, Many Models (2611.39674), the same split of a fine-tune
+   into a constant and a remainder on another object; the mechanisms of guidance
+   (2505.19210), for the objection that the bias is guidance's mean shift; and appendix
+   B-B of WaDi's journal version (2612.12549), whose definitions study 58 uses.

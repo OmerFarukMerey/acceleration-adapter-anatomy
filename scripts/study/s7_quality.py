@@ -14,7 +14,7 @@ Arms, all on Stable Diffusion 1.5:
 The fixed vectors are estimated on the 16 development prompts, never on COCO captions.
 Work is done in blocks of captions across all arms, so a stopped run leaves balanced arms.
 
-    python scripts/study/s7_quality.py [n_captions] [block] [--seed K] [--arms PATTERNS] [--skip PATTERNS] [--share]
+    python scripts/study/s7_quality.py [n_captions] [block] [--seed K] [--arms PATTERNS] [--skip PATTERNS] [--share] [--first K --root NAME]
 
 --seed K draws the noise of every image from seed number K. Seed 0 is the seed of every other
 study and writes to runs/study/quality/; seed K > 0 writes to runs/study/quality_seed<K>/.
@@ -23,6 +23,13 @@ one per GPU, can share the arms between them; --skip leaves out the arms that ma
 With --share, several copies of the same command divide the work between them: each takes the
 blocks that no other copy has taken, and marks a block with a file named .claim_<start> in the
 arm's folder. After a killed run, delete those files before starting again.
+--first K takes the captions from item K of the fixed order on and --root NAME writes to
+runs/study/NAME/, with the images numbered from 0 (study 45 runs the held-out captions this way:
+--first 5000 --root quality_heldout). Captions 5,000 to 9,999 are held out for the last evaluation:
+the script refuses them unless WSP_HELDOUT=1 says that the analysis plan is committed.
+--prompts FILE reads the prompts from a file with one JSON object per line, each with a "prompt",
+in place of COCO captions (study 47 runs GenEval's prompts this way); the noise seed of a prompt
+is its line number, and --seed K gives another image of every prompt. It needs --root as well.
 """
 from __future__ import annotations
 
@@ -48,12 +55,20 @@ from wspd import config  # noqa: E402
 HOSTS = ["lcm", "tcd", "pcm", "hyper4", "flash"]
 STEPS = 4
 ROOT = config.RUNS / "study" / "quality"
+HELD_OUT = (5_000, 10_000)  # captions of the fixed order kept for the last evaluation; fits and training use items from 10,000 on
 CAPTIONS = config.RUNS / "study" / "coco" / "annotations" / "captions_val2014.json"
 
 
 def seed_root(seed: int | None) -> Path:
     """The image folder of a seed. Seed 0 keeps the folder that the other studies link to."""
     return ROOT.parent / f"quality_seed{seed}" if seed else ROOT
+
+
+def prompt_items(path: Path | str, n: int | None = None) -> list[dict]:
+    """The first n prompts of a file with one JSON object per line, each with a "prompt", in the
+    shape of coco_items: the number of a prompt's line stands where the photo's id does."""
+    lines = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return [{"image_id": i, "caption": x["prompt"], "file_name": None} for i, x in enumerate(lines)][:n]
 
 
 def coco_items(n: int) -> list[dict]:
@@ -118,12 +133,23 @@ def main() -> None:
     parser.add_argument("--arms", default="*")
     parser.add_argument("--skip", default="")
     parser.add_argument("--share", action="store_true")
+    parser.add_argument("--first", type=int, default=0)
+    parser.add_argument("--root", default=None)
+    parser.add_argument("--prompts", default=None)
     args = parser.parse_args()
     n, block = args.n, args.block
-    root, offset = seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000
-    items = coco_items(n)
-    captions = "s7_captions.json" if args.seed is None else "s7_scale_captions.json"
-    (config.RESULTS / "study" / captions).write_text(json.dumps(items, indent=1))
+    if not args.prompts and args.first + n > HELD_OUT[0] and args.first < HELD_OUT[1] and not os.environ.get("WSP_HELDOUT"):
+        raise SystemExit(f"captions {HELD_OUT[0]:,} to {HELD_OUT[1] - 1:,} are held out until the analysis plan is committed; set WSP_HELDOUT=1 to run on them")
+    assert bool(args.first or args.prompts) == bool(args.root) and not (args.first and args.prompts), "other captions or prompts need --root, a folder of their own"
+    root, offset = ROOT.parent / args.root if args.root else seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000
+    if args.prompts:
+        items = prompt_items(args.prompts, n)
+        n = len(items)
+    else:
+        items = coco_items(args.first + n)[args.first :]
+    if not args.root:
+        captions = "s7_captions.json" if args.seed is None else "s7_scale_captions.json"
+        (config.RESULTS / "study" / captions).write_text(json.dumps(items, indent=1))
     b = bench()
     device = b.device
     factors = {h: load_factors(h) for h in HOSTS}

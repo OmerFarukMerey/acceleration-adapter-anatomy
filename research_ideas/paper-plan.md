@@ -1,8 +1,9 @@
 # Makale planı: ICML 2027
 
 3 Aralık 2026'da yazıldı. 4 Aralık'ta, en yakın çalışmalar için yapılan bir taramadan ve
-taslak planın deneme hakemliğinden sonra yeniden düzenlendi. Bu bir öneridir; sondaki
-kararlar açık. Sonuçların tamamı [`../docs/RESULTS.md`](../docs/RESULTS.md) içinde,
+taslak planın deneme hakemliğinden sonra yeniden düzenlendi; durum notları 13 Aralık'a
+kadar güncel. Bu bir öneridir; sondaki kararlar açık. Sonuçların tamamı
+[`../docs/RESULTS.md`](../docs/RESULTS.md) içinde,
 ilgili çalışmalar [`../docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md) içinde
 (yeni bulunanlar bölüm 11'de).
 
@@ -15,6 +16,126 @@ açıklaması; ve henüz yapılmamış üç test: gereklilik, guidance ayrımı,
 başlığı olarak "A bias per layer suffices: what few-step distillation LoRAs have in
 common" önerilir; "are biases in disguise" fiili, önceden yazılmış kurallar tutarsa 24
 Aralık'ta seçilir. Çeşitlilik iddiası özetten çıkarılsın.
+
+## 5–6 Aralık: laptop koşuları
+
+Faz 0'ın ve sonraki koşuların laptop'a sığan kısımları 5 Aralık'ta kuyruğa alındı ve
+6 Aralık gecesi durduruldu: kalan maddeler kiralık bir GPU'da, planın boyutlarında
+koşulacak. Sonuçlar [`RESULTS.md`](../docs/RESULTS.md) bölüm 19–30'da. Laptop koşuları
+pilot sayılmalı (50–500 caption, tek seed). İki makinenin aynı skoru verdiği ölçüldü
+(bölüm 30), yani pilotlar GPU koşularıyla karşılaştırılabilir. Aşağıdaki plan metni
+4 Aralık'taki haliyle duruyor; bu not yalnızca durumu kaydeder. Eşikler ve marjlar bu
+koşular okunurken öneriydi; danışman 10 Aralık'ta onayladı
+([analiz planı](../docs/ANALYSIS_PLAN.md): marj 0,1, birincil biçim iki sabit).
+
+**7 Aralık kararı:** planın kalan bütün maddeleri iki ayrı pod koşusu yerine tek bir son
+GPU koşusunda yapılacak. Makalenin iddiası ve başlığı o koşunun sonunda kararlaştırılacak;
+çalışma tezi değişmedi ("few-step adaptörler kılık değiştirmiş bias'tır"). Kuyruk
+[`gpu-plan.md`](gpu-plan.md) içinde, "A second run" başlığında.
+
+**9 Aralık durumu:** o koşunun script'leri yazıldı; hiçbirinin sonucu yok. Yeni
+çalışmalar: 43 (0.3), 44 (1.3, SD 1.5; pass başına bias dahil), 45 (2.1: ayrılmış
+caption'lar ve fotoğraf dışı prompt'lar), 46 (1.8: HPS v2.1, ImageReward, DINOv2, renk),
+47 (GenEval), 48 (0.4, SD 1.5 kısmı), 49 (1.7'nin gradyan kısmı). Eklenenler: çalışma 28'e
+ortak yön ve random yön (1.4), çalışma 35'e ikinci seed, eğitim sırasındaki ağırlıklar
+ve block ortalamaları (2.7), çalışma 20'ye T5 ve pass başına sabit (1.9, 1.3), çalışma
+11'e SDXL-Lightning ve guided referanslar (2.5), çalışma 25'e PCM'in 2 ve 8 adımı (2.6),
+çalışma 24'e SPO ve dosyayla eklenen LoRA'lar ile DINOv2 ölçüsü (1.5). Aynı gün
+kalanlar da yazıldı: çalışma 50 (2.3: consistency loss ile LoRA, merkezlenmiş LoRA ve
+iki tür bias), çalışma 51 (1.5'teki eğitilen style LoRA; varsayılan verisi pixel-art
+LoRA'sıyla üretilen görüntüler), çalışma 8 ve 20'de SD3.5 Medium (0.4, 1.7, 2.2;
+adaptör listesi `scripts/study/sd35_default.json`, bir öneri), ve çalışma 52: planın
+bütün kurallarını sonuç dosyalarına karşı okuyan tek tablo. SD3.5 Medium lisansı, adaptör
+listesinin onayı ve indirmeler hâlâ bir kişiyi bekliyor. Hangisinin nerede denendiği
+`gpu-plan.md` içinde.
+
+**13 Aralık durumu:** hiçbir şey koşmadı, yeni bir sayı yok. Analiz planı
+([`ANALYSIS_PLAN.md`](../docs/ANALYSIS_PLAN.md)) 10 Aralık'ta danışmanla kararlaştırıldı;
+"Added on 12 December 2026" bölümü o görüşmeden sonra ve commit'ten önce yazıldı (aşağıda,
+"Koşulardan önce yazılıp tarihlenecekler"). 10 Aralık'ta alınan kararlar: fotoğraf dışı
+prompt'lar HPS v2 benchmark'ının anime, concept-art ve paintings prompt'ları (800);
+subject LoRA'ları burada eğitiliyor (çalışma 51, DreamBooth veri setinin köpeği, 5
+fotoğraf, ve sırt çantası, 6 fotoğraf; çalışma 24'te `trained-dog` ve
+`trained-backpack`); ayrılmış caption'lardaki ek seed'ler LCM-LoRA ve Hyper-SD'de.
+FLUX.1-dev tek bir RTX 4090'a bu testler için sığmıyor; bu koşuda yalnızca ağırlıklarıyla
+(çalışma 58) yer alıyor.
+
+Yeni çalışmalar (script'i ve işi hazır, koşulmadı):
+
+| Çalışma | Ne soruyor | Hizmet ettiği plan maddesi | İş |
+|---|---|---|---|
+| 53 | Base model, guidance ile daha çok sampler ve schedule'da (Align Your Steps, adımların bir kısmında guidance, rescaled guidance), 8 ve 16 evaluation'da; kollar caption 0–199'da seçilir, 200–999'da okunur | 1.2'nin ikinci kısmı; 0.9b kuralı artık çalışma 23 ile 53'ün daha iyi koluna karşı okunuyor | a/14 |
+| 54 | Kazancı global renk, ton ya da keskinlik mi açıklıyor: base görüntüye adaptör görüntüsünün renk istatistikleri ve spektrumu verilir, tersi de | Bütün payların dayandığı PickScore kazancı (iddia 2); tutmazsa her pay bu null'dan arındırılarak verilir | a/13 |
+| 55 | Bias, base model'in kendi guidance, timestep ve trajectory tepkilerine karşı; layer'ların dışında prompt'tan bağımsız düzeltmeler (eğitimsiz); text embedding'in eğitilmiş bir kayması | İddia 3 ve 1.4 (guidance kararı); sabitin ağın içinde mi durması gerektiği | b/09; text embedding kolu wait/24 |
+| 56 | Bias'ın diğer yöntemlerin bias'larıyla paylaştığı kısım ve geri kalanı; döndürülmüş, işareti çevrilmiş ve style LoRA bias'ı kontrol olarak | İddia 1 (ortak kısım function'da iş görüyor mu); 1.1'deki "acceleration norm'una ölçeklenmiş style LoRA sabiti" | b/10 |
+| 57 | Adaptörün branch çıktısı bir çiftin iki görüntüsü arasında her layer ve adımda değiştirilir: ortalama alınmadan da çalışıyor mu | 1.1 (ortalamasız gereklilik okuması) | b/11 |
+| 58 | 29 ilgisiz public SD 1.5 LoRA'sı uyumun referansı (hub listesinden, 12 Aralık 2026'da sabit bir kuralla seçildi); dört few-step grubu daha (SLAM, TLCM, TDM, FLUX.1-dev için TLCM), yalnızca ağırlık; WaDi'nin yön ve norm istatistikleri | İddia 1 ve 0.5'in sorusu (0,29–0,76 neye göre yüksek) | wait/18 |
+| 59 | Görüntü düzeyinde okumalar: her kolun görüntüsünün tam adaptörünkine DINOv2 ve CLIP uzaklığı, seed'ler arası tabana karşı; parlaklık ve yüksek frekans payı | 1.5'in DINOv2 ölçüsü, 2.1'in görüntü uzaklıkları; özetteki "aynı görüntüler değil" cümlesi | b/07 |
+| 20 `--split` | SD3 Medium'da (T5 ile) bias tek başına, bias'sız adaptör ve random kontrol | 1.9 ve 1.1'in transformer'daki karşılığı | wait/19 |
+| 35, rank 1 ve 256 | Aynı recipe'le rank merdiveni | 1.10 ve 2.7 | wait/21 |
+
+Mevcut çalışmalardaki değişiklikler: çalışma 35 eğitim caption'larının iki yarısında iki
+LoRA daha eğitiyor ve hiçbir varyantı ortalamaların okunduğu 64 caption'da eğitilmiyor
+(eğitim 10.064. öğeden başlıyor); çalışma 20'ye `--split` ve 500 caption'da guidance'lı
+iki 4-step base kolu (wait/03); çalışma 45'e bias kolları (`b64`, `nc64` ve çalışma 28'in
+eğitilmiş vektörü `vec_full`), ayrılmış caption'larda ve fotoğraf dışı prompt'larda;
+çalışma 47'de GenEval 4 seed'le (tam adaptör, `const2` ve `b64` için 8) ve pass@k;
+çalışma 46'ya iki istatistik (parlaklık, yüksek frekans payı); çalışma 50'ye learning rate
+araması ve saklanan vektörler ile ara kayıtlar; çalışma 11'e `--solvers` (eşit maliyette
+SDXL base). 25, 33, 36, 39 ve 44'ün bias ve kalan ortalamaları, çalışma 40'ınki gibi COCO
+öğeleri 10.000–10.063'ten okunuyor. Çalışma 52 planın her kuralını okuyup karar bloğunu
+yazdırıyor ("Sonuca göre çerçeve"nin altında).
+
+Kuyruk `runs/pod/queue_dec` içinde (git'te değil; giriş noktası `pipeline.sh`): lane a'da
+14, lane b'de 11 iş, 21 bekleyen iş (46 iş dosyası). Bekleyen bir iş, koşulu sağlanınca
+(yazarın onayladığı bir indirme, bir lisans, analiz planının commit'i) elle bir lane'e
+alınır. İndirmeler makine kiralandığında yazarın onayını bekliyor; `fetch.py` grupları
+listeliyor (yeni: `prompts`, `subjects`, `lora_pool` ve `lora_pool_optional`; `lora_pool`
+58 dosya, 29'u havuz, havuzun listesini ve lisanslarını yazar onaylıyor). GPU saati
+tahmini "Maliyet ve bırakma sırası"nda. Planın maddeleri ve işleri:
+
+| Plan maddesi | Çalışma | İş (`queue_dec`) |
+|---|---|---|
+| 0.2'nin ölçümü | 31 | b/05 |
+| 0.3 | 43 | wait/01 |
+| 0.4 | 48 (SD 1.5); 8 (SD3.5 Medium) | wait/07; wait/15 |
+| 0.5 | 27; havuz referansı 58 | a/12; wait/18 |
+| 0.7 | 26 | a/11 |
+| 0.8 ve 1.4 | 28; guidance tarafı 55 | b/02; b/09, wait/24 |
+| 0.9a ve 1.1 | 22, 40; ikinci kademe 32; 57 | a/02, a/03; a/08; b/11 |
+| 0.9b ve 1.2 | 23, 53 | a/05, a/14 |
+| 0.9c ve 1.5 | 24; eğitilen style LoRA 51; subject LoRA'ları 51 ve 24; SPO ve diğerleri 24 | b/01; b/08; wait/17; wait/12 |
+| 1.3 | 44 (SD 1.5); 20 (SD3 Medium) | wait/02; wait/03 |
+| 1.6 | 30 | a/10 |
+| 1.7 | 49 (gradyanlar); 20 (SD3.5 Medium pilotu) | wait/13; wait/16 |
+| 1.8 | 46, 47 | wait/04, wait/05 |
+| 1.9 | 20; split | wait/03; wait/19 |
+| 1.10 ve 2.7 | 35; rank merdiveni | b/03; wait/21 |
+| 2.1 | 45 (ayrılmış caption'lar; fotoğraf dışı prompt'lar), 47 | wait/06, wait/08, wait/05 |
+| 2.2 | 8 ve 20 (SD3.5 Medium) | wait/15, wait/16 |
+| 2.3 | 50 | wait/14 |
+| 2.4 | 34 | b/04 |
+| 2.5 | 11, 33, 47 (SDXL) | wait/10, b/06, wait/11 |
+| 2.6 | 25 | a/07, wait/09 |
+| Numaralı bir madde değil | referans kollar; 36 (YOSO), 39, 37 (block çıktıları), 54, 56, 59 ve yeniden okumalar | a/01; a/04, a/06, a/09, a/13, b/10, b/07 |
+
+| Plan maddesi | Durum (6 Aralık) | Sonuç |
+|---|---|---|
+| 0.1 yeniden analiz | Sayılar hazır (bölüm 19); analiz planı 10 Aralık'ta danışmanla kararlaştırıldı, 12 Aralık'ta eklendi | 0,1 marjında iki sabit dört yöntemde geçiyor, tek sabit LCM-LoRA'da geçmiyor; Flash hiçbirinde geçmiyor |
+| 0.9a gereklilik | Bitti, 500 caption (bölüm 20; kontroller 200 caption); ikinci seed ilk 200 caption'da bitti (6 Aralık) | Sabiti çıkarılmış adaptör kazancın %0–12'sini tutuyor (kural: en çok %25); ortalama oturana kadar yeniden ölçülünce de aynı (PCM %7, Hyper-SD %12). Kontroller %8'in altında (kural: %10). Yalnız bias %97–101; ilk koşuda olmayan 300 caption'da %97–100. Bias eksi tam adaptör 0,1 marjını üç yöntemde, 0,2 marjını beşinde de geçiyor. Diğer dört yöntemin ortalama bias'ı LCM-LoRA ve TCD'de kendi adaptörlerinin 0,25 ve 0,11 puan üstünde. **İkinci noise seed'i (ilk 200 caption):** yalnız bias %95–101, sabiti çıkarılmış adaptör %0–11; iki seed'in caption başına ortalamasıyla %96–101 ve %0–12. Bias eksi tam adaptör iki seed'le 0,1 marjını dört yöntemde geçiyor (alt uçlar −0,01, −0,08, −0,09, −0,05), Flash Diffusion'da geçmiyor (−0,16 [−0,21, −0,11]; 0,2 marjında alt ucu çizginin hemen dışında, 500 caption ve tek seed'de −0,16 idi). PCM'de ilk seed bu 200 caption'da tam adaptör için şanslı bir çekilişmiş: bias eksi tam adaptör ilk seed'de −0,13, ikincide +0,03; GPU koşusunun üç seed'i aynı 200 caption'da aynı şeyi gösteriyor (bölüm 7'nin üç formu ilk seed'de 0,10–0,19 puan daha düşük). Yani 200 caption ve tek seed'de 0,1–0,2'lik bir fark seed'den gelebilir |
+| 0.9b guided solver'lar | Bitti, 200 caption; seçilen kollar 300 caption daha (bölüm 22). 25 adımlık guidance eğrisi laptop'ta koşulmadı, GPU'ya kaldı | 8 evaluation'lık en iyi kol (UniPC, 4 adım, guidance 5) adaptörlerin 0,69–1,29 puan altında, seçimde kullanılmayan caption'larda 0,64–1,20 (kural: en az 0,4). 16 evaluation'da base model LCM-LoRA ve TCD'ye yetişiyor; 50'de yalnızca Hyper-SD üstte. Bias tek başına 8 evaluation'lık farkın %86–106'sını tutuyor (diğer 300 caption'da %88–101) |
+| Plan dışı ek: caption bazında okuma (yeni görüntü yok) | Bitti, 5.000 caption × 3 seed (bölüm 23) | Rank 1'in kaybı seed gürültüsü (seed'ler arası korelasyon 0,02–0,08). Sabitlerin kaybının küçük bir kısmı caption'a bağlı (0,05–0,12) ve yöntemler arasında ortak: insan içeren caption'lar diğerlerinin 0,07–0,18 puan gerisinde, beş yöntemde de. İki sabit o caption'larda da tam adaptörün altında değil. Bias (500 caption, tek seed) PickScore'da böyle bir fark göstermiyor (−0,03 [−0,07, +0,02]); CLIP score'da o koşu ayırt edemiyor. İki seed'i olan 200 caption'da bias'ın caption bazındaki kaybı seed'ler arasında tekrar etmiyor (korelasyon −0,03 ile +0,12 arası, bütün aralıklar sıfırı içeriyor); diğer dört yöntemin bias'ının geride kaldığı caption'lar ise tekrar ediyor (PCM, Hyper-SD ve Flash Diffusion'da 0,30–0,40). Risk tablosundaki "prompt'a bağlı kalanın taşıdığı şey" satırının ilk sayısı |
+| Plan dışı ek: ortalamalar COCO caption'larından (çalışma 40) | Bitti: 500 caption; görüntü başına ortalama kolları 200 caption (bölüm 20, son alt bölüm) | Ortalamalar 16 geliştirme prompt'u yerine hiçbir tabloda skorlanmayan 64 COCO caption'ından okundu. Yalnız bias aynı kalıyor (%95–100; iki okuma arasındaki fark en çok 0,07 puan). Bias'ı çıkarılmış adaptör daha az değil daha fazla tutuyor: LCM-LoRA %2, TCD %8, PCM %19 [17, 21], Hyper-SD %15, Flash %2 (aynı 500 caption'da geliştirme prompt'larının ortalamasıyla %1, %0, %7, %12, %1); ilk koşuda olmayan 300 caption tek başına aynı sayıları veriyor (%2, %8, %20, %15, %2). Kural (PickScore kazancının en çok %25'i) tutuyor ama pay daraldı; ikincil ölçülerde PCM'in kalanı o çizgide (CLIP score'da %27 [24, 30], CMMD'de %25). Geliştirme prompt'larının ortalaması COCO caption'larında bias'ın %11–21'i büyüklüğünde, bias'a dik bir sabit bırakıyormuş ve bu, kalanın skorunu 0,09–0,33 puan düşürüyormuş. **Kalanın tuttuğu şey caption'ı izleyen bir sabit de değil:** ortalama her görüntü, katman ve adım için pozisyonlar üzerinden yeniden alınıp çıkarıldığında (önceden hiçbir şey okunmuyor, geriye ortalama kalmıyor) adaptör %2, %6, %16, %15, %2 tutuyor; tek ortalamayla aynı 200 caption'da %1, %8, %18, %15, %2. Fark en çok 0,06 puan, yani kazancın yaklaşık iki puanı. Kalanın taşıdığı kısım pozisyondan pozisyona değişen kısım. Görüntü başına ortalama tek başına %95–102 tutuyor ve tam adaptörün görüntüsüne biraz daha yakın (LPIPS 0,11–0,21; tek ortalamayla 0,16–0,27). Yani gereklilik sayısı ortalamanın nereden okunduğuna bağlı; ana tabloda COCO caption'larından okunan ortalamayı kullanmak öneri olarak duruyor |
+| "Zaman kalırsa": YOSO | Bitti, 200 caption (bölüm 21) | Altıncı yöntem de rank 1 (%99); bias tek başına %96–100, bias'sız LoRA %1–3 |
+| 0.9c özgüllük (style kısmı) | Bitti (6 Aralık), 50 caption, üç style LoRA (bölüm 24): 25 guided adım, guidance'sız 25 adım ve LCM-LoRA üstünde 4 adım. LCM-LoRA üstündeki koşunun 200 caption'a uzatılması, Monet B'nin guidance'sız koşusu ve yarı ile çeyrek güçteki koşular laptop'ta koşulmadı, GPU'ya kaldı | Aynı ayrım üç public style LoRA'sında (pixel art ve Monet A her koşuda, Monet B son koşuda). Ölçü: LoRA'nın her caption'da aynı olan CLIP embedding kayması ("consistent shift"); yalnızca farklı bir görüntü bu ölçüde ortalamada sıfır alır (farklı noise seed'li kontrol −%5 ile +%8 arasında). **Yalnız bias** kaymanın %70–108'ini tutuyor (few-step: %96–100). **Bias'ı çıkarılmış LoRA**, bias COCO caption'larından okununca: 25 guided adımda %28 ve %19, guidance'sız 25 adımda %38 ve %26, LCM-LoRA üstünde 4 adımda %29, %26 ve %17; beş few-step adaptörde %3–12. Development prompt'larından okunan bias style LoRA'nın ortalamasını daha kötü çıkarıyor (kalan pay %35–67); few-step adaptörlerde böyle bir fark yok (%0–6). Ortalama her görüntü için yeniden alınınca (fit yok): pixel art %21–38, Monet A guidance'lı %3 ve guidance'sız %17–18, Monet B %8; few-step %3–10. Yani fark ayardan (guidance, adım sayısı, sampler) ya da fit'ten gelmiyor, ama bir derece farkı: pixel art her koşuda açıkça ayrılıyor, iki Monet LoRA'sı daha az; görüntü başına ortalamayla Monet A guidance altında, Monet B de tek koşusunda few-step aralığının içinde. Boyut olarak style LoRA da sabit bir bias (eklediğinin %95 ve %97'si her caption'da aynı; few-step %77–90). Flash Diffusion'ın sabit olmayan kısmı, layer çıktılarına oranla bir style LoRA'nınki kadar büyük olduğu halde %3 tutuyor: kalanın boyutu farkı açıklamıyor. **Kural** ("style LoRA'nın bias'ı belirgin daha az tutar"): pixel art'ta her koşuda tutuyor (%64–77), Monet B'de tek koşusunda tutuyor (%77 [68, 89]), Monet A'da tutmuyor (%96–108). LCM-LoRA koşusunun okuma kuralı koşudan önce yazıldı (bias'sız kalan pay üç LoRA'nın en az ikisinde %12'nin belirgin üstündeyse "LoRA türü fark ediyor"): ikisinde üstünde, Monet B'de değil. Rank 1, style LoRA'larında da kaymanın %89 ve %102'sini taşıyor, yani özgül olan rank 1 değil. **Sonuç (öneri; danışmanla teyit edilmedi):** "few-step adaptörler bias'tır, başka LoRA'lar değildir" iddiası tutmuyor. Tutan: few-step adaptörler bias'ına en yakın olan LoRA'lar (derece farkı; üç style LoRA, 50 caption, tek seed). Başlık tablosundaki "Style ya da preference LoRA'ları da sabit" satırı bu haliyle büyük ölçüde geçerli. Not: caption başına projeksiyon 25 guided adımda ölçü olarak kullanılamıyor (her kol kompozisyonu değiştiriyor, ilgisiz bir görüntü %50 alıyor); 1.5'te planlanan DINOv2 uzaklığında da aynı taban sorunu beklenir, seed tabanı şart |
+| Açık karar 5'in çeşitlilik kısmı: 3 Aralık kontrolü script'le (çalışma 41; yeni görüntü yok) | Bitti (6 Aralık), 5.000 caption × 3 seed, saklı CLIP embedding'lerinden (bölüm 25) | Script aşağıdaki "2. Çeşitlilik" tablosundaki recall ve density değerlerini yeniden üretiyor (üç seed'in ortalaması; seed'ler arası fark en çok 0,03). Yeni ölçü: aynı caption'ın üç seed'i arasındaki embedding uzaklığı. Rank 1 tam adaptör gibi örnekliyor (1,00–1,07 kat). Bütün adımlarda aynı olan sabit daha çeşitli: tek sabit 1,16–1,28 kat, iki sabit 1,08–1,14 kat; recall dört yöntemde 0,08–0,10 artıyor, Flash'ta artmıyor. Adım başına sabit (tek seed) recall'da tam adaptörle aynı ya da 0,04 üstünde: artış prompt'a bağlı kısmın atılmasından değil, tek sabitin bütün adımlarda kullanılmasından. Tek sabit precision'da 0,04–0,16, density'de 0,10–0,24 kaybediyor; iki sabit LCM-LoRA'da kaybetmiyor. 25-step guided base'e göre tam adaptörlerin seed'ler arası uzaklığı düşük değil (0,91–1,13 kat), recall'ları düşük (0,13–0,24'e karşı 0,27). Bölüm 20'nin bias'ı (adım başına bir vektör; 200 caption, iki seed) tam adaptör gibi örnekliyor: dört yöntemde 1,01–1,03 kat, Flash Diffusion'da 1,09 kat. Sınır: CLIP embedding'i ve üç seed; literatür DINO ve 8–10 seed kullanıyor. Plandaki karar değişmiyor: çeşitlilik özete girmez, ek'te bir paragraf |
+| 0.5 null modeller | Bitti (6 Aralık): ağırlıklar ve base model aktivasyonları, 16 prompt, görüntü yok (bölüm 26) | **Kural tutmadı.** Bir layer'ın çıktı kovaryansını izleyen iki yönün mutlak cosine'i ortalama 0,16–0,21, %99'luk dilimi 0,45–0,59 (rastgele vektörler 0,02–0,03). Enerjinin %90'ını taşıyan layer'ların çoğunda %99'luk dilimin üstünde olan yalnızca LCM-LoRA, TCD ve PCM arasındaki üç çift (%77–94); Hyper-SD'li çiftlerde %39–63, Flash Diffusion'lı çiftlerde %14–36. Önceden yazılmamış ek okuma: layer'lar üzerinde ağırlıklı ortalama olarak on çiftin hepsi null'un üstünde (4,4–32,6 standart sapma; 2.000 çekimin en büyüğünün de üstünde). Ortalama çıktı null'a katılınca üç çift (LCM-LoRA–Hyper-SD, PCM–Flash, Hyper-SD–Flash) üstünde değil; ama adaptörlerin top direction'ı layer'ın ortalama çıktısıyla yalnızca 0,08–0,14 cosine veriyor, yani o null onları tarif etmiyor. Üç style LoRA yöntemlerle 0,02–0,07 uyum veriyor: aktivasyon null'unun altında (3,1–7,3 standart sapma), yani bu null ilgisiz eğitilmiş LoRA'ların gösterdiğinden daha sert bir referans. **İşaretli bias cosine'i:** yöntemler arasında +0,22 ile +0,79 (layer'ların %87–99'unda aynı işaret; base model yolunda +0,15 ile +0,80), style LoRA ile yöntem arasında −0,02 ile +0,04 (%36–64, şans düzeyi). LCM-LoRA, TCD ve PCM içinde yanlış eşlenmiş layer kontrolü sıfır değil (+0,12 ile +0,26): uyumun bir kısmı layer'a bağlı değil. Birinci iddia "ayrı gruplar, akraba recipe'ler" diye yazılmalı; aileler arası ortak kısım küçük olan |
+| 0.7 function düzeyinde sadakat | Bitti (6 Aralık): 100 caption, beş yöntem, tek seed, görüntü yok (bölüm 27). Plan 200 caption ve üç yöntem diyordu | **Kural tuttu** (adım başına sabit her adımda en az %70, random kontrol sıfıra yakın). Adaptörün kendi trajectory'sinde, adaptörün gördüğü girdiler verilince bias (layer ve adım başına tek vektör) adaptörün çıktı değişiminin dört adımda %91–96'sını, her adımda en az %87'sini açıklıyor (cosine 0,93–0,98, boyut 0,90–1,05). Ortalamalar COCO caption'larından okununca aynı; görüntü başına ortalamayla %93–98. Random yön −%8 ile −%3. Her adımda aynı olan layer başına tek sabit %71–86 (ilk adımda %45–64: orada boyutu adaptörün değişiminin yarısı); iki sabit %74–92; rank 1 dört yöntemde %96–99, Hyper-SD'de %85. Bias'ı çıkarılmış adaptör LCM-LoRA'da %9, diğer dördünde sıfırın altında (−%8 ile −%58: çıktıyı adaptörün tersine itiyor). İki parçanın değişimleri toplanınca LCM-LoRA ve TCD'de %98 ve %97, PCM'de %90, Hyper-SD'de %82, Flash'te %77: kalan, iki parçanın ağ içindeki etkileşimi. Çıktının kendisine eklenen sabit bir offset hiçbir şey açıklamıyor (−%2): bias ağın içinde sabit, çıktıda değil. Diğer dört yöntemin bias ortalaması doğru yöne itiyor (cosine 0,58–0,94) ama boyutu tutmuyor (%15–66); TCD'de aynı biçim PickScore'da adaptörün üstünde olduğu halde değişimin %15'ini açıklıyor: skor, iki biçimin aynı function olduğunu söylemiyor |
+| 2.6 adım sayıları (küçük hali) | Bitti (6 Aralık): 200 caption, tek seed, üç yöntem (bölüm 28). Plan 1.000 caption ve dört yöntem diyordu; PCM'in 2-step dosyası bu makinede yok | **Kural tuttu** (2 adımda dört yöntemin üçünde en az %85): bias, okunduğu adım sayısında çalıştırılınca 2 adımda kazancın %103'ünü (LCM-LoRA), %98'ini (TCD) ve %92'sini (Hyper-SD) tutuyor; PCM ne verirse versin kural sağlanıyor. 8 adımda %100, %103 ve %97. Hyper-SD'nin 2 adımdaki kaybı rank 1'in kaybı (o da %92). Hyper-SD'nin 1-step adaptöründe bias %86 [83, 88], tam adaptörün 0,52 puan altında (rank 1 %91): tek adımda layer başına tek vektör var. Adımlar üzerinde ortalaması alınmış bias (iki sabit) 8 adımda LCM-LoRA ve Hyper-SD'de tam adaptörün 0,21 ve 0,14 puan üstünde. Bias'ı çıkarılmış rank 1 her adım sayısında −%8 ile +%4. Not: bu rank 1'in bias'ı, bütün rank'lerinki değil; ortalamalar 16 geliştirme prompt'undan |
+| Plan dışı ek: guidance ile iki adaptör (çalışma 39) | Bitti (6 Aralık): 100 caption, tek seed (bölüm 29); 200 caption'a uzatma GPU'ya kaldı | LCM-LoRA ve PCM (smallcfg), 4 adım, guidance 1,5 ve 2 (kartlarının verdiği aralık; 8 evaluation). O ayarda okunan bias, adaptörün aynı ayardaki base'e göre kazancının %100, %100, %106 ve %122'sini tutuyor; guidance'sız okunan bias da orada %92–101 tutuyor (iki bias arasında cosine 0,98–0,99). Bias'ı çıkarılmış adaptör LCM-LoRA'da %2 ve %8, PCM'de %20 ve %26 (daha küçük bir kazancın payı; ortalamalar geliştirme prompt'larından, PCM'de kalanı olduğundan küçük gösteriyor). Guidance bu adaptörlere 4 adımda yaramıyor: guidance'sız hallerinin 0,18–0,75 puan altında, iki kat evaluation'la. Base model'in 8 evaluation'lık en iyi koluna göre LCM-LoRA +0,48 ve −0,10, PCM +0,80 ve +0,42 |
+| Plan dışı ek: iki makine aynı skoru veriyor mu (çalışma 42; yeni görüntü yok) | Bitti (6 Aralık), saklı skor ve embedding'lerden (bölüm 30) | Aynı kollar, caption'lar ve seed'ler hem laptop'ta hem kiralık RTX 4090'da: 500 caption'da 25 kolun hiçbirinde PickScore farkı 0,003 puanı geçmiyor ve hiçbir aralık sıfırı dışlamıyor; SDXL ve iki fine-tune dahil dört 100 caption'lık sette en büyük fark 0,027 puan (127 aralığın 5'i sıfırı dışlıyor, şans düzeyi). İki makinenin görüntülerinin CLIP embedding'leri arasında cosine en az 0,99; aynı makinede iki noise seed'i 0,76–0,86. Yani laptop pilotları ile GPU koşuları karşılaştırılabilir ve caption bazında eşlenebilir |
+| 0.8, 0.2'nin ölçümü; 1.1'in ikinci kademesi, 1.6, 1.10, 2.4, 2.5, 2.7'nin küçük halleri | Laptop'ta koşulmadı: kuyruk 6 Aralık'ta durduruldu (0.8'in eğitimi yarıda kaldı). Script'leri yazılı ve küçük geçişlerle denendi; GPU koşusunda yapılacak. 13 Aralık: işleri kuyrukta (yukarıdaki tablo), koşulmadı | |
+| 0.3, 0.4 ve 0.9c'nin SPO kısmı | Script'leri yazıldı (çalışma 43, 48, 24; 9 Aralık); yeni adaptör dosyaları indirilmedi, GPU koşusunu bekliyor. 13 Aralık: işleri wait/01, wait/07, wait/15 ve wait/12, indirme onayını bekliyor | |
 
 ## 4 Aralık'ta değişenler
 
@@ -100,18 +221,21 @@ için. 278 layer'ın tamamında (enerji ağırlıklı) gradyanlar 0,63–0,68, a
 LoRA'larının rank-1 katsayısı da büyük ölçüde sabit: 0,47–0,79 (acceleration 0,62–0,85,
 random yön 0,18–0,22). Yani rank 1 ve sabite yakın katsayı LoRA'ya özgü olabilir;
 acceleration'a özgü olan, yöntemlerin paylaştığı çıktı yönü ve sabitin function'da
-yetmesi. Style LoRA'ları henüz function testinden geçmedi.
+yetmesi. Style LoRA'ları 6 Aralık'ta function testinden geçti (bölüm 24): sabit bias
+style LoRA'nın etkisinin de çoğunu taşıyor (%70–108). Fark, bias çıkarılınca kalanda ve
+bir derece farkı: style LoRA %17–38 tutuyor, few-step adaptör %3–12 (bias COCO
+caption'larından okununca; guidance'lı, guidance'sız ve LCM-LoRA üstünde 4 adımda).
 
 ## Makalenin üç iddiası
 
 Sekiz sayfa için üç iddia ve her birine tek belirleyici tablo önerilir. `RESULTS.md`'deki
-25 bulgunun geri kalanı ek'e gider.
+32 bulgunun geri kalanı ek'e gider.
 
 | İddia | Eldeki | Eksik (aşağıdaki deney numarası) |
 |---|---|---|
-| **1. Ayrı grupların few-step LoRA'ları kısmen aynı vektörü yazıyor** | Cosine 0,29–0,76 (SD 1.5), dört base model; leave-one-out adaptör (guided base'e göre yalnızca LCM ve TCD'de tam) | Anizotropiyi hesaba katan null (0.5), seed tavanı (1.10, 2.7). "Bağımsız yöntemler" yerine "ayrı gruplar, akraba recipe'ler": LCM-LoRA, TCD, PCM ve Hyper-SD aynı 278 modülü ve rank 64'ü kullanıyor. Sonuçlar bu soydan olan ve olmayan çiftler için ayrı raporlanmalı; soy dışı adaptörler 1.9, 2.2 ve 2.5'te |
+| **1. Ayrı grupların few-step LoRA'ları kısmen aynı vektörü yazıyor** | Cosine 0,29–0,76 (SD 1.5), dört base model; leave-one-out adaptör (guided base'e göre yalnızca LCM ve TCD'de tam) | Anizotropiyi hesaba katan null yapıldı (0.5, bölüm 26): kural tutmadı; layer bazında yalnızca LCM-LoRA, TCD ve PCM null'un %99'luk diliminin üstünde, ağırlıklı ortalamada on çiftin hepsi üstünde. Kalan: seed tavanı (1.10, 2.7). "Bağımsız yöntemler" yerine "ayrı gruplar, akraba recipe'ler": LCM-LoRA, TCD, PCM ve Hyper-SD aynı 278 modülü ve rank 64'ü kullanıyor. Sonuçlar bu soydan olan ve olmayan çiftler için ayrı raporlanmalı; soy dışı adaptörler 1.9, 2.2 ve 2.5'te |
 | **2. Layer başına sabit, kalite kazancı için yeterli; kurallar tutarsa gerekli** | Yeterlilik: 5.000 caption × 3 seed, dört yöntem | Gereklilik (1.1); önceden sabitlenmiş marj ve iki referans (0.1); PickScore dışı skorlar ve GenEval (1.8, 2.1); adaptörün çıktı değişiminin ne kadarını ürettiği (0.7); 4 dışındaki adım sayıları (2.6) |
-| **3. Bu yalnızca guidance değil; ve LoRA ailelerine göre ne kadarının sabit olduğu** | Kısmi: guidance yönüyle cosine 0,20–0,61 (ilk adım); style LoRA'ları yalnızca ağırlıkta | Eşit evaluation'da baseline (1.2), guidance'ı dışarıda bırakan adaptörler (0.3, 1.3), guidance × adım ayrımı (1.4), özgüllük paneli (1.5), RL LoRA'larıyla aynı okuma (2.2) |
+| **3. Bu yalnızca guidance değil; ve LoRA ailelerine göre ne kadarının sabit olduğu** | Kısmi: guidance yönüyle cosine 0,20–0,61 (ilk adım); üç style LoRA function'da ayrıldı (bölüm 24): bias style LoRA'nın da çoğunu taşıyor; bias'sız kalan pay style LoRA'da %17–38, few-step adaptörde %3–12 (derece farkı, ayardan bağımsız) | Eşit evaluation'da baseline (1.2), guidance'ı dışarıda bırakan adaptörler (0.3, 1.3), guidance × adım ayrımı (1.4), özgüllük paneli (1.5), RL LoRA'larıyla aynı okuma (2.2) |
 | Mekanizma (bir önerme, bir şekil; "hipotez" olarak) | Dört loss'un ilk gradyanı; ortalama aktivasyon kontrolü | Tanımlar ve ortalama–kovaryans ayrımı (0.2), ilgisiz loss'ların gradyanı (1.7), aynı recipe ile eğitilen LoRA'lar (1.10, 2.7) |
 
 ## Beklenti
@@ -141,8 +265,8 @@ Sıra iki şeye göre kuruldu: başlığı belirleyen cevaplar 24 Aralık'tan ö
 çerçeveyi değiştirebilecek ucuz testler para harcanmadan önce yapılsın. GPU saatleri
 fizibilite kontrolünün son koşudaki ölçülmüş hızlardan hesabı. Öncelik: **Z** zorunlu,
 **S** sıradaki (aşağıdaki sırayla yapılır, zamanın bittiği yerde durulur). "İkna eden
-sonuç" sütunundaki eşikler hakem raporlarının önerileri; koşulardan önce onaylanıp
-tarihlenmeleri gerekiyor.
+sonuç" sütunundaki eşikler hakem raporlarının önerileri; danışman bunları 10 Aralık'ta
+onayladı ve tarihli hali [analiz planında](../docs/ANALYSIS_PLAN.md).
 
 ### Faz 0: laptop, 5–12 Aralık (GPU yok)
 
@@ -197,12 +321,26 @@ adaptör × beş kol × 300 caption, 7–8 GPU saat; iki kartı da meşgul eder)
 OCR ile text rendering. Base model'in guidance vektörlerinin sabit olarak takılması.
 Sabitlerin yaklaşık 40 block çıktısına konması. YOSO. Çeşitlilik için ek'te tek paragraf.
 
+13 Aralık: FLUX.1-dev'in function pilotu bu koşuda yok. Tek bir RTX 4090 bu testler için
+modeli taşıyamıyor; FLUX.1-dev yalnızca ağırlıklarıyla giriyor (çalışma 58, TLCM). YOSO
+(çalışma 36, a/04) ve 38 block çıktısındaki kayma (çalışma 37, a/09) kuyrukta.
+
 ### Maliyet ve bırakma sırası
 
 Hesaplama yaklaşık 115–150 GPU saat (2.3 hariç). Faturalanan süre daha yüksek, tekrarlarla
 birlikte yaklaşık 180–210 GPU saat: pod iki kartı boşta da saat başı faturalıyor. Son koşunun
 fiyatıyla (82 GPU saat 73 dolar) yaklaşık 160–190 dolar. Kuyruk boşalınca pod durdurulur,
 volume saklanır.
+
+**13 Aralık: koşuya eklenen deneylerin GPU saati.** İlk koşunun hızlarından
+hesaplandı, skorlama dahil; 1,5 kata kadar sapabilir. Zorunlu 14,6 (COCO'dan okunan kalan
+ortalamaları 0,5, görüntü okumaları 0,3, renk null'u 0,8, base sampler'lar 2,5, ayrılmış
+caption'larda bias kolları 7,5, guidance ve zaman 3,0); sıradaki 7,6 (bias geometrisi 2,8,
+resample 1,5, LoRA havuzu 0,3, SD3 split 3,0); seçmeli listeden alınanlar rank merdiveni
+3,0 ve text embedding kayması 1,5; mevcut işlerdeki değişiklikler yaklaşık 4,5; GenEval
+seed'leri yaklaşık 3,5. Hazırlanmayanlar (dışarıda): tam bir fine-tune ile LoRA'sının
+karşılaştırması, yerleştirilmiş bir sabit taşıyan teacher, bias'ın başka fine-tune'lara
+taşınması.
 
 Fizibilite kontrolünün vardığı sonuç: GPU bütçesi ve takvim yetiyor, yetmeyen tek
 öğrencinin mühendislik zamanı (yaklaşık on iki yeni script, ikinci bir yazılım ortamı,
@@ -214,9 +352,31 @@ GenEval ile). Sonuçlar 5 Ocak'ta dondurulur; o tarihten sonra yeni görüntü �
 
 ## Koşulardan önce yazılıp tarihlenecekler
 
-`RESULTS.md`, 5.000 caption'lık koşunun eşiklerinin geç önerildiğini ve hâlâ
-onaylanmadığını kaydediyor. Aynı şeyin tekrarlanmaması için 12 Aralık'a kadar, danışmanla,
-tek bir dosyada:
+`RESULTS.md`, 5.000 caption'lık koşunun eşiklerinin geç önerildiğini ve zamanında
+onaylanmadığını kaydediyor. Aynı şeyin tekrarlanmaması için aşağıdakiler danışmanla
+tek bir dosyada toplandı: [analiz planı](../docs/ANALYSIS_PLAN.md), 10 Aralık 2026.
+Marj 0,1 (0,2 yalnızca duyarlılık okuması), birincil biçim iki sabitli biçim. Aşağıdaki
+liste o dosyanın kaynağıdır; ikisi ayrışırsa analiz planı geçerlidir.
+
+10 Aralık'ta kararlaştırılanlar: PickScore; caption'lar üzerinde %95'lik bootstrap
+aralığı; karar veren marj 0,1, 0,2 yalnızca duyarlılık okuması; test edilen biçim iki
+sabitli `const2`; beş yöntemin en az dördü; 5.000–9.999 arası ayrılmış caption'ları
+yalnızca çalışma 45 ve bir kez kullanır. "Added on 12 December 2026" bölümü o görüşmeden
+sonra ve commit'ten önce yazıldı. İçinde: yeni çalışmaların kuralları (53–59, çalışma
+20'nin split'i, çalışma 35'in rank merdiveni); 0.9a kuralı çalışma 40'ın kalanında okunur
+(ortalamalar COCO öğeleri 10.000–10.063'ten; daha sıkı okuma), 0.9b çalışma 53'ün
+kollarına karşı da; ikincil okumalar (ayrılmış caption'larda ve fotoğraf dışı prompt'larda
+bias tek başına ve bias'sız kalan, GenEval'da bias tek başına ve pass@k); ve
+`s52_rules.py`'nin kararı nasıl yazdırdığı (main track'e karşı üç bayrak, fiil, "are"nin
+kullanılıp kullanılamayacağı, "Sonuca göre çerçeve"nin satırları). 29 Kasım koşusunun
+eşikleri "önerildi, onaylanmadı" olarak kalıyor; analiz planı bunu değiştirmiyor.
+
+Aşağıdaki liste 4 Aralık'taki öneriler olarak duruyor. Bu plandaki eşiklerle analiz planı
+birkaç yerde ayrışıyor ve her yerde analiz planı geçerli: marj seçildi (0,1); gereklilik
+bandı çalışma 40'ın kalanında ve beş yöntemin dördünde okunuyor (en büyük ikinci pay
+fiili belirliyor); 1.2 çalışma 23 ile 53'ün daha iyi koluna karşı okunuyor; 1.5 geçti ya
+da kaldı diye değil, LoRA ailesine göre raporlanan bir okuma; 2.2'de RL LoRA'sının sınırı
+en çok %80. Yukarıdaki deney tablolarının "İkna eden sonuç" sütunları için de aynısı.
 
 - **Birincil indirgenmiş biçim:** iki sabitli biçim (yeni caption'larda test edildiği için
   önceden adlandırılabilir).
@@ -294,6 +454,12 @@ Fizibilite kontrolünün plana eklediği, planda adı geçmeyen riskler:
 | RL LoRA'ları da aynı okumayla indirgenir | 2611.26627 ile ortak bir ifade; yenilik yöntemler arası uyum ve gereklilikte |
 | SD3.5 Medium koşmaz ya da tutmaz | UNet modelleri ve SD3 Medium; RL karşıtlığı "makaleler arası" diye yazılır |
 
+`scripts/study/s52_rules.py`, kural tablosundan sonra bu tablonun koşulları sayılarla
+sağlanan satırlarını, her birini sağlayan sayılarla birlikte yazdırır; ayrıca main
+track'e karşı sayılan üç sonucu bayrak olarak, guidance okumasını, fiili ve "are"nin
+kullanılıp kullanılamayacağını. Çalışması koşmamış bir bayrak "belirsiz" kalır ve onu
+koşacak iş adıyla yazılır. Script yalnızca yazdırır; kararı yazar ve danışman verir.
+
 Her durumda özet şunları söylemeli: tek sabit aynı kalitede ama farklı bir sampler veriyor
 (aynı görüntüler değil); Flash Diffusion istisna; iddianın biçimi 2611.26627 ve
 2611.32991'den, cross-attention'daki key ve value gözlemi ilkinin attention özdeşliğinden.
@@ -332,6 +498,10 @@ Her durumda özet şunları söylemeli: tek sabit aynı kalitede ama farklı bir
 | 6–13 Ocak | Yazım ve şekiller; tam taslak 10 Ocak'ta danışmana | 14 Ocak: abstract (yazar listesi bu tarihten sonra değişmez) |
 | 14–22 Ocak | Düzeltme, ek, anonim kod ve sonuç dosyaları; hedef 21 Ocak | Anonimlik ve sayfa sınırı kontrolü; gönderim |
 
+13 Aralık notu: tablo 4 Aralık'taki haliyle. İki pod koşusu yerine tek bir GPU koşusu
+hazırlandı (`queue_dec`); 13 Aralık'ta o koşu başlamadı. Kuyruğu hazır; makinenin
+kiralanmasını ve yazarın indirme onaylarını bekliyor.
+
 ## Yazarın kendisinin yapması gerekenler
 
 - **Tam okuma:** 2611.26627 ve 2611.32991 analiz planı imzalanmadan önce (12 Aralık);
@@ -344,6 +514,11 @@ Her durumda özet şunları söylemeli: tek sabit aynı kalitede ama farklı bir
 - **Ana sayıların tek bir script ile yeniden üretimi** (0.1'in script'i bu olabilir) ve
   **AI Disclosure Statement**.
 - **Kaynakça kontrolü.** ICML 2027 uydurma kaynakçayı desk rejection nedeni sayıyor.
+- **Koşudan önceki onaylar** (13 Aralık): `fetch.py`'nin listelediği indirmeler (LoRA
+  havuzunun 29 dosyası, dosya dosya ve lisans lisans; DreamBooth'un 11 fotoğrafı; fotoğraf
+  dışı prompt'lar; guidance'ı dışarıda bırakan ikiz adaptörler; SD3 Medium'un T5'i;
+  GenEval), SD3.5 Medium'un lisansı ve adaptör listesi, ve ayrılmış caption'lara dokunan
+  iş (wait/06) için analiz planının commit'i.
 - **Public repo ve anonimlik.** Repo arama motorlarında ana sayılarıyla birlikte çıkıyor;
   gönderim için anonim kopyanın nasıl hazırlanacağı 14 Ocak'tan önce danışmanla
   kararlaştırılmalı.
@@ -373,12 +548,16 @@ Main track yetişmezse yedek: ICML workshop'u ve NeurIPS 2027 (tarihleri doğrul
 ## Açık kararlar
 
 1. Main track mi, yoksa workshop ve NeurIPS mi? Öneri: main track hedeflensin, karar 24
-   Aralık'ta yukarıdaki ölçütlerle verilsin.
+   Aralık'ta yukarıdaki ölçütlerle verilsin. 13 Aralık: analiz planı main track'e karşı
+   sayılan üç sonucu sabitledi; karar GPU koşusunun sonuçlarından sonra verilir ve o koşu
+   henüz başlamadı.
 2. Çalışma başlığı "suffices" mi olsun, yoksa "biases in disguise" mı kalsın? Hakem
    rolündeki beş okuyucunun hiçbiri ikincisini bugünkü kanıtla kabul etmiyor.
 3. Pod bütçesi (yaklaşık 160–190 dolar) uygun mu, ve eski volume duruyor mu?
-4. Marj (0,1 mi 0,2 mi), birincil indirgenmiş biçim ve karar bantları danışmanla
-   onaylanacak mı? Bölüm 7'nin eşikleri hâlâ onaylanmadı.
+4. Marj, birincil indirgenmiş biçim ve karar bantları: 10 Aralık'ta danışmanla
+   kararlaştırıldı (marj 0,1; iki sabitli biçim;
+   [analiz planı](../docs/ANALYSIS_PLAN.md)). Bölüm 7'nin 29 Kasım eşikleri zamanında
+   onaylanmamış olarak kayıtlı kalıyor.
 5. 3 ve 4 Aralık'taki kontroller (çeşitlilik, mekanizma, iki referans) düzgün script'lerle
    bölüm 19–21 olarak `RESULTS.md`'ye eklenecek mi? Faz 0 bunu zaten gerektiriyor.
 6. SD3.5 Medium lisansı Hugging Face'te kabul edilecek mi? 2.2 ve 1.7 buna bağlı; kabul

@@ -63,6 +63,29 @@ def test_paired_bootstrap_brackets_the_mean():
     assert ci["lo"] < ci["mean"] < ci["hi"] and ci["lo"] > 0.5
 
 
+def test_paired_bootstrap_share_at_or_below():
+    """The optional one-sided bootstrap p-value: it comes from the interval's own draws and leaves the default output alone."""
+    delta = np.random.default_rng(0).normal(1.0, 0.5, 64)
+    plain = metrics.paired_bootstrap(delta)
+    assert set(plain) == {"mean", "lo", "hi"}
+    share = lambda value, x=delta: metrics.paired_bootstrap(x, at_or_below=value)["share_at_or_below"]  # noqa: E731
+    with_share = metrics.paired_bootstrap(delta, at_or_below=0.9)
+    assert set(with_share) == {"mean", "lo", "hi", "share_at_or_below"} and {k: with_share[k] for k in plain} == plain
+    means = delta[np.random.default_rng(0).integers(0, 64, size=(10_000, 64))].mean(axis=1)
+    assert with_share["share_at_or_below"] == (means <= 0.9).mean() and 0 < with_share["share_at_or_below"] < 0.5
+    # It agrees with the percentile interval: 2.5% of the bootstrap means lie at or below its lower end.
+    assert share(plain["lo"]) == pytest.approx(0.025, abs=1e-4) and share(plain["hi"]) == pytest.approx(0.975, abs=1e-4)
+    assert share(-10.0) == 0.0 and share(10.0) == 1.0 and share(0.8) <= share(0.9) <= share(1.0)
+    # "At or below" is exact for single-precision scores too: a bootstrap mean counts at its own value, not a hair below it.
+    single = delta.astype(np.float32)
+    means = np.sort(single[np.random.default_rng(0).integers(0, 64, size=(10_000, 64))].mean(axis=1)).astype(np.float64)
+    at = float(means[4999])
+    assert share(at, single) == (means <= at).mean() >= 0.5 and share(at - 1e-12, single) == (means < at).mean() < 0.5
+    # A score that is not a number never lowers the share: the resamples that hold it count as low.
+    broken = np.append(delta, np.nan)
+    assert share(-10.0, broken) > 0.5 and share(10.0, broken) == 1.0
+
+
 def test_step_equivalent_interpolates_and_clamps():
     steps, curve = [5, 10, 20], [4.0, 2.0, 1.0]
     assert metrics.step_equivalent(2.0, steps, curve) == pytest.approx(10)

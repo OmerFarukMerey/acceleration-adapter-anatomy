@@ -9,15 +9,22 @@ It is an individual term project for Generative Models for Multimedia at METU. T
 one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
 version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
-far are in [`docs/RESULTS.md`](docs/RESULTS.md). Results last updated 30 November 2026;
-the plan and the related work on 4 December 2026.
+far are in [`docs/RESULTS.md`](docs/RESULTS.md). Results last updated 6 December 2026;
+the plan on 4 December and the related work on 5 December 2026. The
+[analysis plan](docs/ANALYSIS_PLAN.md), which fixes how the next tests are read, was
+agreed with the advisor on 10 December 2026 and extended on 12 December.
 
 ## Current direction
 
 **Status: the studies on the laptop (15 to 24 November) and the larger runs on a rented
 GPU machine (29 and 30 November) are done. The main test is at 5,000 COCO captions and
 three seeds on Stable Diffusion 1.5; the function tests cover SDXL, SD3 Medium and
-FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned models.**
+FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned models.
+The laptop tests of the paper plan ran on 5 and 6 December. They were stopped then: what
+they did not reach is left for a rented GPU, at the plan's sizes. The scripts for that
+run were written from 7 to 12 December (studies 43 to 59, and additions to earlier
+studies); they are prepared, not run, and have no results yet. Status on 13 December
+2026.**
 
 At scale, in short (4 steps without guidance, PickScore):
 
@@ -34,7 +41,77 @@ At scale, in short (4 steps without guidance, PickScore):
   (100 captions), and on four fine-tunes of SD 1.5 and two of SDXL. On FLUX.1-dev the
   test has too little room to decide.
 
-The sections below give the studies in the order they were made, at their first sizes.
+On 5 and 6 December parts of the [paper plan](research_ideas/paper-plan.md) were run on
+the laptop (sections 19 onwards of the results; 200 captions and one seed unless stated).
+They are pilots for the runs at scale:
+
+- **The constant part is needed, not only enough.** An adapter's bias is the mean of what
+  it adds, one vector per layer and step. Alone on the base weights it keeps 97% to 101%
+  of the PickScore gain on all five methods, Flash Diffusion included. The adapter with
+  its bias subtracted keeps 0% to 12% (500 captions). A second noise seed on 200 of the
+  captions gives 95% to 101% and 0% to 11%. Sign-flipped, random and
+  layer-shuffled constants stay below 8%. With the means read from 64 COCO captions and
+  not from the 16 development prompts, the bias alone scores the same and the adapter
+  without it keeps 2% to 19% of the PickScore gain, and up to 27% in CLIP score (500
+  captions). What it keeps there is not a constant that follows the caption: with the
+  mean over positions taken out of every image it keeps 2% to 16% (200 captions).
+- **A sixth method behaves the same.** YOSO, which played no part in designing the tests,
+  is 99% one direction per layer, agrees with the five at 0.17 to 0.34, and its bias alone
+  scores what its full LoRA scores.
+- **Read against a margin** (the scores of the 5,000-caption run, read again): two
+  constants are not below the full adapter on four methods; one constant misses a margin
+  of 0.1 points on LCM-LoRA.
+- **Against the base model with guidance, cost counted in network evaluations.** With the
+  best of three solvers the base model is 2.1 to 2.7 points below the adapters at their
+  own cost of 4 evaluations, and 0.69 to 1.29 below at twice that cost. At four times the
+  cost it is level with LCM-LoRA and TCD. The 2.7 to 3.6 points of the earlier sections
+  were measured against the base model without guidance.
+- **Where a constant falls behind.** Read caption by caption (5,000 captions, three
+  seeds), one or two constants per layer lose a little on captions that mention people:
+  0.07 to 0.18 points against the other captions, on all five methods. Two constants are
+  still not below the full adapter there. The bias alone shows no such gap in PickScore
+  at 500 captions, and what it loses on a caption does not come back with a second seed.
+- **A style LoRA is mostly its bias too; the rest is where it differs, by degree.** The
+  same split on three public style LoRAs (50 captions): the bias alone keeps 70% to 108%
+  of the shift the LoRA gives every image. Without its bias a style LoRA keeps 17% to
+  38% and a few-step adapter 3% to 12%, both with the bias read from COCO captions. The
+  gap is there with guidance and without, at 25 steps and on top of LCM-LoRA at 4. It
+  is large on the pixel-art LoRA and small on the two Monet LoRAs. So few-step adapters
+  come closest to being their bias; they are not the only LoRAs that mostly are.
+- **The constants are a different sampler of equal score.** Read from the stored
+  embeddings of the 5,000-caption run: between the three seeds of a caption, images with
+  one constant per layer are 1.16 to 1.28 times as far apart as the full adapter's, and
+  recall against the photos rises by 0.08 to 0.10 on four methods, at some cost in
+  precision. The top direction samples as the full adapter does. So does the bias, which
+  has one vector per step: 1.01 to 1.09 times the full adapter's distance (200 captions,
+  two seeds).
+- **The agreement between methods, against a harder reference.** Two directions that
+  follow a layer's activations agree at 0.16 to 0.21, not at the 0.02 of random vectors.
+  The rule set for this test failed: only LCM-LoRA, TCD and PCM are above that null's
+  99th percentile in most layers. As a mean over layers all ten pairs are above it, and
+  three style LoRAs are below it. The methods' biases agree with their sign (+0.22 to
+  +0.79, the same sign in 87% to 99% of layers); a style LoRA's does not.
+- **The bias is close to the adapter as a function, not only in its score.** Given the
+  inputs the adapter saw, the bias makes 91% to 96% of the adapter's change of the
+  network's output, and at least 87% at every step. One constant per layer that is the
+  same at every step makes 71% to 86%, the adapter without its bias nothing. A fixed
+  offset at the output itself makes nothing either: the bias is constant inside the
+  network, not at its output (100 captions).
+- **The bias at other step counts.** Read and run at 2 and at 8 steps, the bias of the
+  top direction keeps 92% to 103% of the gain on LCM-LoRA, TCD and Hyper-SD. On
+  Hyper-SD's 1-step adapter it keeps 86% (200 captions; 100 at 1 step).
+- **With guidance an adapter is still its bias.** LCM-LoRA and PCM at 4 steps with
+  guidance 1.5 and 2: the bias alone keeps 100% to 122% of the gain, and the bias read
+  without guidance serves there too. Guidance itself costs these adapters 0.18 to 0.75
+  points at twice the network evaluations (100 captions).
+- **The laptop and the rented GPU give the same scores.** The same arms, captions and
+  seeds on both machines differ by at most 0.003 PickScore points on 500 captions, so a
+  laptop pilot and its repeat at scale can be compared.
+
+![PickScore of the base model, the full adapter, its bias alone and the adapter without its bias, for six methods](results/study/s22_parts.png)
+
+The sections below give the earlier studies in the order they were made, at their first
+sizes.
 
 The first study compares nine public acceleration adapters from five independent methods
 (LCM, TCD, PCM, Hyper-SD, Flash Diffusion), with three style adapters as controls. It uses
@@ -134,24 +211,50 @@ The runs of 29 and 30 November add, beside the numbers at scale above:
 adapter, full adapter, rank 1, one constant per layer and step, one constant per layer.
 Last row: the base model at 28 steps.*
 
-**Open:** the thresholds used to read the 5,000-caption run were proposed before the run
-and are still to be confirmed with the advisor; a FLUX.1-dev test at fewer steps; training
-the strengths with a full distillation loss. The current step is reading the closest
-papers ([study guide](research_ideas/study-guide.md)). A decision point is set for 6
-December 2026. A search on 3 and 4 December found two papers of November 2026 that make
-the same kind of claim for RL post-training and for language-model LoRAs; what that asks
-of this project is in the [paper plan](research_ideas/paper-plan.md) and in section 11 of
-the [literature review](docs/LITERATURE_REVIEW.md).
+**Open:** a FLUX.1-dev test at fewer steps (one RTX 4090 cannot hold FLUX.1-dev for
+these tests, so the next run covers it by weights only, in study 58); training the
+strengths with a full distillation loss. The thresholds used to read the 5,000-caption
+run were proposed before the run and were not agreed in time; they stay "proposed, not
+agreed". On 10 December 2026 the advisor agreed to an
+[analysis plan](docs/ANALYSIS_PLAN.md) that fixes how the tests are read from here on:
+PickScore with a 95% bootstrap interval over captions, a margin of 0.1 points that
+decides (0.2 as a sensitivity reading), the two-constant form as the form tested, at
+least four of five methods, and COCO captions 5,000 to 9,999 kept aside and used once, by
+study 45. Its section "Added on 12 December 2026" gives the rules of the studies added
+since, and how `s52_rules.py` prints the verdict.
+
+The December GPU run is prepared, not run. Beside studies 43 to 52 it now has seven new
+studies:
+
+- **s53:** the base model with guidance under more samplers and schedules at 8 and 16
+  network evaluations.
+- **s54:** whether global colour, tone or sharpness explains the gain.
+- **s55:** the bias against the base model's own guidance, timestep and trajectory, and
+  prompt-independent corrections outside the layers.
+- **s56:** the bias split into the part it shares with the other methods and the rest.
+- **s57:** the adapter's branch output exchanged between the two images of a pair.
+- **s58:** 29 unrelated public LoRAs of SD 1.5 as the reference for agreement, and four
+  more few-step groups, weights only.
+- **s59:** image-level readings: distances to the full adapter's image, brightness and
+  high-frequency share.
+
+Its downloads, and the list and licences of the 29 LoRAs, wait for the author's yes. The
+non-photo prompts are 800 of the HPS v2 benchmark; two subject LoRAs are trained for
+study 24 by study 51. A search on 3 and 4 December found two papers of November 2026
+that make the same kind of claim for RL post-training and for language-model LoRAs; what
+that asks of this project is in the [paper plan](research_ideas/paper-plan.md) and in
+section 11 of the [literature review](docs/LITERATURE_REVIEW.md).
 
 | Read | For |
 |---|---|
 | [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf) | The one-page course proposal |
 | [`research_ideas/proposal.md`](research_ideas/proposal.md) | Questions, hypotheses with their current state, plan, timeline and risks |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Every result so far, with tables, images and limits |
+| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 December) |
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
 | [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
-| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
+| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work, status notes up to 13 December; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
 
 ## Reproduce
 
@@ -176,9 +279,10 @@ photos. The full list of scripts, in order, is at the end of
 
 ```
 research_ideas/              Proposals, plain-language plan, study guide and GPU plan
-docs/RESULTS.md              All results so far (sections 1 to 18)
+docs/RESULTS.md              All results so far (sections 1 to 30)
+docs/ANALYSIS_PLAN.md        How the December run's tests are read (agreed 10 December)
 docs/LITERATURE_REVIEW.md    Background and related work
-scripts/study/               The studies, s1 to s21 (adapters.py holds the adapter list)
+scripts/study/               The studies, s1 to s59 (adapters.py holds the adapter list)
 results/study/               Their outputs: JSON tables, figures and image sheets
 scripts/pilots/              The first LCM-LoRA dissection and its controls
 results/pilots/              Their outputs

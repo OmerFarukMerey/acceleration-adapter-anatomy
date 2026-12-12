@@ -10,8 +10,14 @@ Per arm, on the captions that every arm has finished:
   lpips_full  LPIPS to the same adapter's full version on the same seed
 Differences in clip and pick against the adapter's full version come with paired bootstrap intervals.
 
-    python scripts/study/s7_score.py [--no-fid] [--trained] [--long] [--sdxl] [--ablation] [--transfer] [--steps] [--steptransfer] [--kinds] [--sd3] [--flux] [--ft_<model>] [--sdxlft_<model>]
+    python scripts/study/s7_score.py [--no-fid] [--trained] [--long] [--sdxl] [--ablation] [--transfer] [--steps] [--steptransfer] [--kinds] [--sd3] [--flux] [--necessity] [--solvers] [--specific] [--stepcounts] [--ft_<model>] [--sdxlft_<model>]
     python scripts/study/s7_score.py --seed K      # the images of s7_quality.py --seed K, into s7_scale_seed<K>.json
+    python scripts/study/s7_score.py --no-fid --necessity --pruned
+        --pruned is for a folder whose scored images were deleted to save disk: the number of captions is
+        then taken from the highest image number of each arm, and only images without cached features are read.
+    python scripts/study/s7_score.py --no-fid --nonphoto
+        A tag of PROMPTS below: the images were made from a file of prompts (s7_quality.py --prompts),
+        which have no photos. There is then no photo arm, no distance to photos and no FID.
     python scripts/study/s7_score.py --seed K --only 'lcm_*,tcd_*'
         Computes and caches the per-image features of the matching arms and stops. Several such runs can
         share a CUDA GPU; run --only real first, then the arms, then the command without --only for the table.
@@ -30,7 +36,7 @@ import torch.nn.functional as F
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from s7_quality import CAPTIONS, ROOT, coco_items, seed_root  # noqa: E402
+from s7_quality import CAPTIONS, ROOT, coco_items, prompt_items, seed_root  # noqa: E402
 
 from wspd import config  # noqa: E402
 from wspd.metrics import Evaluator, paired_bootstrap  # noqa: E402
@@ -43,11 +49,30 @@ OTHER = {
     "sdxl": "s11_sdxl_quality.json", "ablation": "s12_ablation_quality.json", "transfer": "s13_transfer_quality.json",
     "steps": "s16_steps_quality.json", "kinds": "s17_layer_types_quality.json",
     "long": "s10_long_quality.json", "steptransfer": "s19_steps_transfer_quality.json",
-    "sd3": "s20_sd3_quality.json", "flux": "s20_flux_quality.json",
+    "sd3": "s20_sd3_quality.json", "sd3t5": "s20_sd3t5_quality.json", "sd35": "s20_sd35_quality.json", "flux": "s20_flux_quality.json",
+    "necessity": "s22_necessity_quality.json", "necessity500": "s22_necessity500_quality.json", "necessityseed1": "s22_necessity_seed1_quality.json", "solvers": "s23_solvers_quality.json", "solvers500": "s23_solvers500_quality.json",
+    "specific": "s24_specificity_quality.json", "specificimg": "s24_specificity_more_quality.json", "specificg1": "s24_specificity_unguided_quality.json", "specificg1more": "s24_specificity_unguided_more_quality.json", "specificlcm": "s24_specificity_stacked_quality.json", "stepcounts": "s25_step_counts_quality.json",
+    "nonphoto": "s45_nonphoto_quality.json", "lcd": "s50_consistency_training_quality.json",
+    "basesamplers": "s53_base_samplers_quality.json", "basesamplers500": "s53_base_samplers500_quality.json", "tonenull": "s54_tone_null_quality.json", "guidancetime": "s55_guidance_time_quality.json",
+    "biasgeometry": "s56_bias_geometry_quality.json", "resample": "s57_resample_quality.json", "resamplestyle": "s57_resample_style_quality.json", "sd3split": "s20_sd3split_quality.json",
+    "sdxlfull": "s60_full_students_quality.json", "ftbiasds8": "s62_bias_transfer_ds8_quality.json", "ftbiascf25": "s62_bias_transfer_cf25_quality.json",
+    "factorial": "s28_factorial_quality.json", "manysteps": "s30_many_steps_quality.json", "dose": "s32_dose_quality.json", "sdxlnec": "s33_sdxl_necessity_quality.json", "sdxlimg": "s33_sdxl_per_image_quality.json", "fitted": "s34_fitted_quality.json", "samerecipe": "s35_same_recipe_quality.json", "yoso": "s36_yoso_quality.json", "blockshift": "s37_block_shift_quality.json", "guided": "s39_with_guidance_quality.json", "guidedout": "s44_guidance_outside_quality.json", "heldout": "s45_heldout_quality.json", "heldouts1": "s45_heldout_seed1_quality.json", "captionmeans": "s40_caption_means_quality.json", "perimage": "s40_per_image_quality.json", "specificsmoke": "s24_specificity_smoke_quality.json", "factorialsmoke": "s28_factorial_smoke_quality.json",
 }
+# Tags whose images are of captions from this item of the fixed order on (study 45's held-out captions).
+FIRST = {"heldout": 5_000, "heldouts1": 5_000}
+# Tags whose images are of the prompts of a file (one JSON object per line) instead of COCO captions.
+PROMPTS = {"nonphoto": ROOT.parent / "prompts" / "nonphoto.jsonl"}
 # --ft_<model> scores study 18's arms on that model and --sdxlft_<model> study 11's on a fine-tune of SDXL.
 BY_MODEL = {"ft_": "s18_finetune_{}_quality.json", "sdxlft_": "s11_sdxl_{}_quality.json"}
 PICK, PICK_PROCESSOR, CMMD_CLIP = "yuvalkirstain/PickScore_v1", "laion/CLIP-ViT-H-14-laion2B-s32B-b79K", "openai/clip-vit-large-patch14-336"
+
+
+def captions_of(tag: str | None, n: int | None) -> tuple[list[dict], bool]:
+    """The captions that the images of a tag were made from (the first n), and whether they come with photos."""
+    if tag in PROMPTS:
+        return prompt_items(PROMPTS[tag], n), False
+    first = FIRST.get(tag, 0)
+    return coco_items(first + n)[first:], True
 
 
 def real_image(item: dict) -> Image.Image:
@@ -122,9 +147,25 @@ def main() -> None:
         folders.update({p.name: p for p in (ROOT.parent / "quality_trained").iterdir() if p.is_dir()})
     arms = sorted(folders)
     hosts = {a[: -len("_full")] for a in arms if a.endswith("_full")}
-    n = min(len(list(folders[a].glob("*.png"))) for a in arms)
-    n -= n % 50
-    items = coco_items(n)
+    if "--pruned" in sys.argv:
+        # Scored images were deleted: an arm counts by its highest image number, or by its cached
+        # PickScore rows where another tag's scores were copied in and no image of them was made
+        # (study 22's `more`, the `best` modes of studies 23 and 53); its folder is then empty.
+        def count(a: str) -> int:
+            rows = FEATS / f"{tag}pick__{a}.npy"
+            top = max((int(p.stem) for p in folders[a].glob("*.png")), default=-1) + 1
+            return max(top, len(np.load(rows, mmap_mode="r")) if rows.exists() else 0)
+
+        n = min(count(a) for a in arms)
+    else:
+        n = min(len(list(folders[a].glob("*.png"))) for a in arms)
+    if other in PROMPTS:  # a file of prompts is scored to its end, whatever its length
+        n = min(n, len(captions_of(other, None)[0]))
+        assert "--no-fid" in sys.argv, "prompts from a file have no photos: add --no-fid"
+    else:
+        n -= n % 50
+    items, photos = captions_of(other, n)
+    real = ["real"] if photos else []
     prompts = [it["caption"] for it in items]
     print(f"{len(arms)} arms, {n} captions each", flush=True)
 
@@ -171,7 +212,8 @@ def main() -> None:
         sqrtm = fid.linalg.sqrtm
         fid.linalg = type("linalg", (), {"sqrtm": staticmethod(lambda m, disp=None: sqrtm(m) if disp is None else (sqrtm(m), 0.0))})
 
-        real_dir = ROOT.parent / "quality_real" / str(n)
+        # The photos of the same captions: a tag that starts later in the fixed order has a folder of its own.
+        real_dir = ROOT.parent / "quality_real" / (f"from{FIRST[other]}_{n}" if other in FIRST else str(n))
         if not real_dir.exists():
             # Written under another name and then renamed, so that no other run reads a half-filled folder.
             part = real_dir.with_name(f"{n}.part{os.getpid()}")
@@ -190,7 +232,7 @@ def main() -> None:
 
     with torch.no_grad():
         per = {}
-        for arm in ["real", *arms]:
+        for arm in [*real, *arms]:
             if not wanted(arm):
                 continue
             per[arm] = {"clip": cached(tag + "clip", arm, n, clip_score(arm)), "pick": cached(tag + "pick", arm, n, pick_score(arm)), "emb": cached(tag + "emb", arm, n, embedding(arm))}
@@ -203,10 +245,10 @@ def main() -> None:
         if only:
             return
         results = {}
-        for arm in ["real", *arms]:
+        for arm in [*real, *arms]:
             p = per[arm]
             results[arm] = r = {"clip": float(p["clip"].mean()), "pick": float(p["pick"].mean())}
-            if arm != "real":
+            if arm != "real" and photos:
                 r["cmmd"] = mmd(p["emb"], per["real"]["emb"])
                 r["cmmd_halves"] = [mmd(p["emb"][h::2], per["real"]["emb"][h::2]) for h in (0, 1)]
             if arm not in ("real", "ref_base25") and "ref_base25" in per:

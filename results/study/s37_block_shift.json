@@ -1,0 +1,39 @@
+{
+ "fit": {
+  "lcm": {
+   "blocks": 38,
+   "numbers": 130560,
+   "mean_gap_left": 3.557632629889342e-08,
+   "shift_against_mean_difference": 0.24254427447792565,
+   "seconds": 359.9074709415436
+  },
+  "tcd": {
+   "blocks": 38,
+   "numbers": 130560,
+   "mean_gap_left": 4.565502793887356e-08,
+   "shift_against_mean_difference": 0.2580899261469176,
+   "seconds": 377.27033710479736
+  },
+  "pcm": {
+   "blocks": 38,
+   "numbers": 130560,
+   "mean_gap_left": 4.503416024628088e-08,
+   "shift_against_mean_difference": 0.2908200751877233,
+   "seconds": 360.01650619506836
+  },
+  "hyper4": {
+   "blocks": 38,
+   "numbers": 130560,
+   "mean_gap_left": 3.816403424616504e-08,
+   "shift_against_mean_difference": 0.2617984211569667,
+   "seconds": 359.7277319431305
+  },
+  "flash": {
+   "blocks": 38,
+   "numbers": 130560,
+   "mean_gap_left": 3.5022900617789254e-08,
+   "shift_against_mean_difference": 0.34513050489326924,
+   "seconds": 361.0411419868469
+  }
+ }
+}

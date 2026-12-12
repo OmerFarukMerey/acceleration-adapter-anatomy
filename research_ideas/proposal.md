@@ -6,7 +6,7 @@
 |---|---|
 | Author | Ömer Faruk Merey (individual project) |
 | Course | Generative Models for Multimedia, METU |
-| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November). Two rows of the risk table and the related work were updated on 4 December after a search for the closest work |
+| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November). Two rows of the risk table and the related work were updated on 4 December after a search for the closest work. The results table and an update note carry the laptop runs that began on 5 December. The evaluation, plan of runs and timeline were brought to 13 December 2026: the analysis plan agreed on 10 December and the studies prepared for the December GPU run |
 | Status | Long version of the [one-page course proposal](proposal-one-page.pdf), which was due on 22 November 2026. Same hypotheses, with the plan, timeline and risks |
 
 Supporting documents: the [study results](../docs/RESULTS.md) behind every number here,
@@ -55,7 +55,10 @@ seeds), SDXL (500 captions), SD3 Medium (100) and FLUX.1-dev (100), on four SD 1
 fine-tunes (500) and two SDXL fine-tunes (200). On FLUX.1-dev the test has too little room
 to decide: at 8 steps the base model is 0.4 PickScore points below the adapters. Not done:
 a FLUX test at fewer steps, training the strengths with a full distillation loss, and the
-later items of the plan (guidance, relation to the time path).
+later items of the plan (guidance, relation to the time path). The December GPU run,
+prepared and not run, takes up guidance (studies 28, 43, 44 and 55) and reads the bias
+against the timestep and the sampling path (study 55); it covers FLUX.1-dev by its
+weights only.
 
 ## Motivation
 
@@ -121,13 +124,15 @@ FLUX. The numeric thresholds were to be agreed with the advisor before the 5,000
 run.
 
 **What happened.** The thresholds were not agreed in time. Those used were proposed on 29
-November, before any score of the run was read, and the advisor has still to confirm them:
+November, before any score of the run was read (the tests of the December run are read
+by the [analysis plan](../docs/ANALYSIS_PLAN.md) instead, agreed on 10 December):
 a reduced form holds if it keeps at least 90% of the full adapter's PickScore gain and
 raises FID by at most 2 points. Against them, H1 holds on four methods and is on the limit
 for Hyper-SD (FID 1.96 points higher on average over three seeds), and H3 holds on four
 methods and fails on Flash Diffusion (80% with one constant, 89% with two). The function
 tests held on SD3 Medium and were undecided on FLUX.1-dev. The larger control set of style
-adapters was not run.
+adapters was not run. These thresholds stay "proposed, not agreed"; the analysis plan
+does not change that, and reads only the tests from December on.
 
 ## Results so far
 
@@ -163,6 +168,18 @@ own sampler.
 | On four fine-tunes of SD 1.5, with nothing re-fitted: rank 1 keeps 91% to 103% of the gain; base-model constants 91% to 108% on three of them and 68% to 93% on an anime model (83% to 100% with the second constant); base-model trained strengths keep 79% to 94% of theirs | 500 captions, 4 fine-tunes | 16 |
 | On SD3 Medium the adapters add 1.9 to 4.1 PickScore points; rank 1 keeps 98% to 101% and one constant per layer 90% to 103%. On FLUX.1-dev the gain is 0.4 points at 8 steps, of which rank 1 keeps 90% and 71% and the constant 63% and 74% | 100 captions each | 17 |
 | The gradients of a distribution-matching and an adversarial loss at the base weights agree with the shared direction at 0.33 and 0.30, and with the plain and consistency gradients at 0.50 to 0.72 | 400 photos | 18 |
+| Read as "not worse by more than 0.1 points": two constants pass on four methods, one constant on three; Flash Diffusion fails. Against the base model with guidance at the same number of steps (twice the network evaluations) the adapters lead by 0.70 to 1.29 points | 5,000 captions, 3 seeds, read again | 19 |
+| An adapter's bias alone (the mean of what it adds, per layer and step) keeps 97% to 101% of the gain on all five methods; the adapter without its bias keeps 0% to 12%, also with its mean re-measured until it settles, and 2% to 19% with the means read from 64 COCO captions (up to 27% in CLIP score), of which a constant that follows the caption holds about two points; sign-flipped, random and layer-shuffled constants stay below 8%. A bias averaged from the other four methods is 0.25 and 0.11 points above the host's own adapter on LCM-LoRA and TCD. A second noise seed on the first 200 captions gives 95% to 101% and 0% to 11% | 500 captions (the controls: 200); two seeds on 200 | 20 |
+| YOSO, a sixth method not used to design the tests: 99% one direction per layer, agreement with the five 0.17 to 0.34, bias alone 96% to 100% of the gain, LoRA without its bias 1% to 3% | 200 captions | 21 |
+| The base model with guidance and the best of three solvers (DDIM, DPM-Solver++, UniPC), cost counted in network evaluations: 2.1 to 2.7 points below the adapters at their cost of 4, 0.69 to 1.29 below at 8, level with LCM-LoRA and TCD at 16; only Hyper-SD is above it at 50. The bias alone keeps 86% to 106% of the lead at 8 (88% to 101% on the other 300 captions) | 200 captions; 300 more for the chosen settings | 22 |
+| Read caption by caption: the top direction's losses do not come back with another seed (correlation 0.02 to 0.08); the constants' partly do (0.05 to 0.12) and are shared between methods. Captions that mention people are 0.07 to 0.18 points behind the others with one or two constants, on all five methods; two constants are still not below the full adapter there. The bias alone shows no such gap in PickScore (−0.03 [−0.07, +0.02]), and what it loses on a caption does not come back with a second seed (correlation −0.03 to +0.12) | 5,000 captions, 3 seeds, read again; the bias at 500 captions and one seed, and at 200 with two | 23 |
+| The same split on three public style LoRAs (two of them in most runs): one fixed bias alone keeps 70% to 108% of the shift the LoRA gives every image (CLIP embeddings); a few-step adapter's keeps 96% to 100%. Without its bias a style LoRA keeps 17% to 38% with the bias read from COCO captions (28% and 19% at 25 guided steps, 38% and 26% without guidance, 29%, 26% and 17% on top of LCM-LoRA at 4 steps), a few-step adapter 3% to 12%; control constants −15% to +6%. With the mean over positions taken again for every image: pixel art 21% to 38%, Monet A 3% with guidance and 17% to 18% without, Monet B 8%; few-step adapters 3% to 10%; another noise seed scores −5% to +8%. By size a style LoRA is a fixed bias as much as a few-step adapter is (95% and 97% of what it adds, against 77% to 90%) | 50 captions, 3 style LoRAs, one seed; 200 and 500 captions for the few-step adapters | 24 |
+| How varied the images are, from stored CLIP embeddings: between the three seeds of a caption, images with one constant per layer are 1.16 to 1.28 times as far apart as the full adapter's (two constants 1.08 to 1.14, the top direction 1.00 to 1.07); recall against the photos rises by 0.08 to 0.10 on four methods with either constant form, precision and density fall with one constant. The bias alone, which has one vector per step, is 1.01 to 1.09 times as far apart as the full adapter (two seeds) | 5,000 captions, 3 seeds, read again; the bias at 200 captions, 2 seeds | 25 |
+| The agreement between methods against a null drawn from the base model's activations: two directions that follow a layer's output covariance agree at 0.16 to 0.21 on average (99th percentile 0.45 to 0.59), against 0.02 to 0.03 for random vectors. The rule written beforehand fails: only the three pairs among LCM-LoRA, TCD and PCM are above the 99th percentile in most heavy layers (77% to 94%; pairs with Hyper-SD 39% to 63%, with Flash Diffusion 14% to 36%). As a weighted mean over layers all ten pairs are above the null (4.4 to 32.6 standard deviations); three style LoRAs are below it (0.02 to 0.07). Signed cosine of the biases: +0.22 to +0.79 between methods (same sign in 87% to 99% of layers), −0.02 to +0.04 for a style LoRA against a method | Weights and base-model activations, 16 prompts; 10 method pairs, 18 pairs with style LoRAs | 26 |
+| At the network's output, on the adapter's own sampling path: the bias (one vector per layer and step) explains 91% to 96% of the adapter's change of the output over the four steps and at least 87% at every step, on all five methods (rule: at least 70%); with its means from COCO captions the same, with the mean per image 93% to 98%. One constant per layer, the same at every step: 71% to 86%, and 45% to 64% at the first step; two constants 74% to 92%; the top direction 85% to 99%. A random direction: −8% to −3%. The adapter without its bias: 9% on LCM-LoRA, −8% to −58% on the other four. A fixed offset at the output itself: −2% | 100 captions, one seed, five methods; no image | 27 |
+| The bias of the top direction, read and run at other step counts: at 2 steps it keeps 103% (LCM-LoRA), 98% (TCD) and 92% (Hyper-SD) of the gain (rule: at least 85% on three of four methods; PCM not run), at 8 steps 100%, 103% and 97%. On Hyper-SD's 1-step adapter 86%, 0.52 points below the full adapter (top direction 91%). The same bias averaged over the steps is 0.14 to 0.21 points above the full adapter at 8 steps on LCM-LoRA and Hyper-SD. The top direction without its bias: −8% to +4% | 200 captions, one seed (100 at 1 step); three methods | 28 |
+| LCM-LoRA and PCM at 4 steps with guidance 1.5 and 2 (8 network evaluations): the bias read in that setting keeps 100%, 100%, 106% and 122% of the adapter's gain over the base model in the same setting; the bias read without guidance keeps 92% to 101% there (cosine 0.98 to 0.99 between the two). The adapter without its bias: 2% and 8% (LCM-LoRA), 20% and 26% (PCM). With guidance the adapters score 0.18 to 0.75 points below themselves without it. Against the base model's best arm at 8 evaluations: LCM-LoRA +0.48 and −0.10, PCM +0.80 and +0.42 | 100 captions, one seed, two methods; not in the paper plan | 29 |
+| The same arms, captions and seeds on the laptop and on the rented machine: PickScore differs by at most 0.003 points on 500 captions (25 arms, no interval excludes zero) and by at most 0.027 on four sets of 100 captions, SDXL and two fine-tunes among them (5 of 127 intervals exclude zero). The two machines' images of a caption have CLIP embeddings with a cosine of 0.99 or more; two noise seeds give 0.76 to 0.86 | Stored scores and embeddings of 127 arms; no image | 30 |
 
 ## Method
 
@@ -176,6 +193,8 @@ Each item says what is done and what is open.
    on SDXL for four methods (500 captions), on SD3 Medium for three and on FLUX.1-dev for
    three (100 captions each). Open: a FLUX.1-dev test at fewer steps, where the base model
    fails and the adapters have something to add; style-adapter controls on SD3 and FLUX.
+   The December run covers FLUX.1-dev by its weights only (study 58): one RTX 4090
+   cannot hold it for these tests.
 3. **Location.** Done by ablation on four methods. Open: by block depth on a transformer.
 4. **Step count.** Done for Hyper-SD's 1, 2, 4 and 8-step adapters, which share a
    starting point: one direction with one number per step count covers 2, 4 and 8 steps,
@@ -225,7 +244,9 @@ Each item says what is done and what is open.
 - **Same-method references**: Hyper-SD at different step counts, and two PCM versions.
 - **A starting-point check** on every new pair of adapters before calling it independent.
 - **Held-out captions** for anything estimated from data, with paired bootstrap intervals.
-  Three seeds in the 5,000-caption run, one elsewhere.
+  Three seeds in the 5,000-caption run, one elsewhere. From the December run on, COCO
+  captions 5,000 to 9,999 are kept aside and used once, by study 45; whatever is fitted
+  or trained, and the means of the bias, come from items 10,000 and later.
 - **A guided baseline** (base model with guidance at the same step count).
 
 ## Order of work
@@ -237,6 +258,7 @@ The project is done by one person. What is left, by what it needs:
 | Reading | The eight readings in the [study guide](study-guide.md), then a revised literature review |
 | The laptop | Done on 24 November: step count (A4), constant by layer type (B1), the free vector with plain gradient descent (C2), transfer to fine-tuned SD 1.5 models (C3) |
 | A GPU | Done on 29 and 30 November on a rented machine with two RTX 4090 cards, 41 hours: FID on 5,000 captions with 3 seeds (A1); function tests on SD3 and FLUX (A2); gradients of adversarial and distribution-matching losses (B2); longer training runs (C1, C2); the repeats left for the laptop (two constants on fresh captions and on fine-tunes, the shared direction at 2 and 8 steps, transfer at 1,000 captions, more fine-tunes). What was run and how is in the [GPU plan](gpu-plan.md). Left: a FLUX.1-dev test at fewer steps; a full distillation loss for C1 and C2; B3 and B4 |
+| A second GPU run | Prepared from 6 to 12 December, not run: the rest of the [paper plan](paper-plan.md) as studies 43 to 59 (held-out captions, guidance, GenEval, other scores, trained LoRAs and biases, and the new studies 53 to 59: more guided samplers, a colour and tone null, guidance and timestep, the shared part of the bias, an exchange of the adapter's output between images, a pool of 29 unrelated LoRAs, image-level readings). FLUX.1-dev is covered by weights only: one RTX 4090 cannot hold it for these tests. Each result is read by the [analysis plan](../docs/ANALYSIS_PLAN.md); the queue and its order are in the [GPU plan](gpu-plan.md) |
 
 ## Timeline
 
@@ -245,8 +267,8 @@ Assumes the term ends in mid-January 2027.
 | Dates | Work | Output | State |
 |---|---|---|---|
 | 16-22 Nov | One-page course proposal; results sections 5 to 13 | Proposal; results at 100 to 500 captions | Done |
-| 23 Nov - 6 Dec | Laptop tests A4, B1, C2 and C3 (done on 24 November, results sections 14 to 16); GPU runs A1, A2, B2, C1 and C2 and the repeats (done on 29 and 30 November, results sections 7 to 18); first reading pass | Results at scale; reading notes; revised literature review | Current |
-| 7-20 Dec | Review of the results and the thresholds with the advisor; decide on a FLUX.1-dev test at fewer steps and on a full distillation loss for the strengths | Narrowed claim; plan for any further GPU run | |
+| 23 Nov - 6 Dec | Laptop tests A4, B1, C2 and C3 (done on 24 November, results sections 14 to 16); GPU runs A1, A2, B2, C1 and C2 and the repeats (done on 29 and 30 November, results sections 7 to 18); first reading pass; laptop pilots of the paper plan (5 and 6 December, sections 19 to 30) | Results at scale; reading notes; revised literature review | Done |
+| 7-20 Dec | Review of the results and the thresholds with the advisor; decide on a FLUX.1-dev test at fewer steps and on a full distillation loss for the strengths; prepare the second GPU run | Narrowed claim; plan for any further GPU run | Current. The analysis plan was agreed on 10 December (extended 12 December); studies 43 to 59 are prepared, not run; FLUX.1-dev is covered by weights only in this run. The November thresholds stay proposed, not agreed |
 | 21-27 Dec | B3 (guidance) and B4 (relation to the time path), if kept | Mechanism results | |
 | 28 Dec - 12 Jan | Write the term report | Report and presentation | |
 | Jan - Apr | Remaining GPU work; paper draft | Submission | |
@@ -256,7 +278,9 @@ then, which now includes the 5,000-caption run. What that run narrows: the const
 layer is a claim about four of five methods, with Flash Diffusion needing a second
 constant and still falling short; the transfer between methods is full on three hosts and
 partial on two; and trained strengths do not reach the public adapters with the simple
-loss used.
+loss used. What the second GPU run decides, and how, was fixed on 10 December in the
+analysis plan: among other things, three outcomes that count against the main track,
+and the verb the paper may use for the bias.
 
 ## Resources
 
@@ -264,7 +288,12 @@ loss used.
   it, one job at a time.
 - **Used:** a rented machine with two RTX 4090 cards (24 GB each) for 41 hours on 29 and
   30 November, for the work listed under "A GPU" above. Any further GPU work needs the
-  same again.
+  same again. For the experiments added to the second run after 9 December, estimates
+  from the first run's speeds (good to a factor of 1.5, scoring included) are 14.6 GPU
+  hours for what must run, 7.6 for what should, 4.5 for two optional jobs (a rank ladder
+  and a text-embedding shift), about 4.5 for the changes to
+  existing jobs and about 3.5 for more GenEval seeds. Its downloads wait for the
+  author's yes when the machine is rented.
 - **Data:** MS-COCO 2014 validation captions and photos.
 - **Software:** PyTorch, diffusers, clean-fid, and the code in `scripts/study/`. All
   models and adapters are public; Flash Diffusion's licence is non-commercial.
@@ -275,14 +304,14 @@ loss used.
 |---|---|---|
 | Results weaken on FID at 5,000 captions and several seeds | Tested | They did not weaken: the 500-caption differences repeat at 5,000 captions and three seeds. The two exceptions were already visible: Flash Diffusion with constants, and a 2-point FID rise for Hyper-SD at rank 1 |
 | Samples are small | Medium | The main test now has 5,000 captions and three seeds; the other larger runs have 500 to 1,000 captions and one seed; SD3 Medium and FLUX.1-dev have 100. Intervals are reported |
-| The thresholds for the 5,000-caption run were not fixed with the advisor beforehand | Happened | The values used were written down before any score was read and are stated with the results. The advisor can still change them, and the report will then say they were set afterwards |
+| The thresholds for the 5,000-caption run were not fixed with the advisor beforehand | Happened | The values used were written down before any score was read and are stated with the results. The advisor can still change them, and the report will then say they were set afterwards. For the December run the rules were agreed beforehand, on 10 December, in the [analysis plan](../docs/ANALYSIS_PLAN.md) |
 | The constant shift is already known under another name | High since 4 December | MTEO and ReSeed were read by an automated reader and do not report it for existing adapters. A search on 3 and 4 December found two papers of November 2026 that show the same form for other kinds of fine-tuning: RL post-training of diffusion transformers ([2611.26627](https://arxiv.org/abs/2611.26627)) and language-model LoRAs ([2611.32991](https://arxiv.org/abs/2611.32991)). Neither covers step distillation, compares methods in weights, or reads the constant off without training. What is left to this project, and the tests it now needs (necessity, other kinds of LoRA, the same read-off on RL adapters), are in the [paper plan](paper-plan.md) |
 | The gradient result is what LoRA theory predicts | Medium | LoRA-GA and LoRA-One say a LoRA follows its first gradient. The new part is that different distillation losses share that direction: shown for four losses, two of them with their second network in its starting state |
 | Agreement comes from shared training data, not from the task | Medium | Cannot be ruled out with public adapters. The gradient at the base weights uses no adapter and agrees with the shared direction at 0.44, which overlap in the adapters' training images cannot explain; the rest of the agreement could still come from data. Record each method's training data from its paper |
 | The effect is mostly built-in guidance | Medium to high | Partly, at the first step. B3. A re-reading of section 7's scores on 4 December: the base model with guidance at 4 steps already reaches 57% to 79% of the adapters' gain, and measured against it one constant keeps 83% to 102% on four methods and 30% on Flash Diffusion. A stronger guided sampler and adapters that leave guidance to the sampler have not been tested (paper plan, experiments 1.2 to 1.4) |
 | Results on SD 1.5 look dated | Medium | Weights on SDXL, SD3 and FLUX; function on SDXL and SD3 Medium. On FLUX.1-dev the function test was undecided and needs a setting with fewer steps |
 | "LoRA ranks can be cut" is seen as known | High | It is known, including rank-1 resizes on model hubs. The claims are agreement, mechanism and use |
-| No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan |
+| No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan. The second run (studies 43 to 59) is prepared and waits; without it the paper plan's tests, the held-out captions among them, stay open |
 
 ## Expected outcomes
 
@@ -339,13 +368,53 @@ the same kind of claim for two other kinds of fine-tuning:
 
 Both are in section 11 of the literature review.
 
+## Update of 13 December
+
+- **The evaluation is agreed.** The [analysis plan](../docs/ANALYSIS_PLAN.md) was agreed
+  with the advisor on 10 December 2026: PickScore per caption against the full adapter,
+  a 95% bootstrap interval over captions, a margin of 0.1 points that decides and 0.2 as
+  a sensitivity reading, the two-constant form as the form tested, and a rule that holds
+  on at least four of five methods. COCO captions 5,000 to 9,999 are used once, by study
+  45. Its section "Added on 12 December 2026" gives the rules of the newer studies, reads
+  the necessity rule on means from COCO items 10,000 to 10,063 (the stricter reading),
+  adds secondary readings (the bias alone on held-out captions, on non-photo prompts and
+  on GenEval with pass@k), and says how `s52_rules.py` prints the verdict. The November
+  thresholds stay proposed, not agreed.
+- **Decisions of 10 December.** The non-photo prompts are 800 of the HPS v2 benchmark
+  (anime, concept art, paintings). Two subject LoRAs, a dog and a backpack from the
+  DreamBooth dataset, are trained by study 51 for study 24. LCM-LoRA and Hyper-SD get a
+  second seed on the held-out captions. FLUX.1-dev is covered by weights only.
+- **New studies, prepared, not run:** 53 (more guided samplers and schedules at equal
+  cost), 54 (a colour, tone and sharpness null), 55 (guidance, timestep and trajectory;
+  corrections outside the layers; a shift of the text embedding), 56 (the part of the
+  bias shared with the other methods), 57 (the adapter's output exchanged between
+  images), 58 (29 unrelated public LoRAs as the reference for agreement; four more
+  few-step groups; WaDi's statistics), 59 (image-level readings). Several earlier
+  studies were extended. There is no new result.
+
+## Update of 5 December
+
+- The results table has twelve more rows (results sections 19 to 30): the main test read
+  against a margin and against the base model with guidance, the bias alone and the
+  adapter without it, a sixth method, the base model with guidance and better solvers at
+  equal cost, the scores read caption by caption, the same split on style LoRAs, how
+  varied the images of each form are, the agreement between methods against a null
+  drawn from the activations, the reduced forms compared with the adapter at the
+  network's output, the bias at 1, 2 and 8 steps, two adapters run with guidance, and
+  a check that the laptop and the rented machine give the same scores. They come from
+  the laptop runs of the [paper plan](paper-plan.md), which were stopped on 6 December;
+  the rest of that plan is left for a rented GPU. Its scripts were written by 9
+  December; they have no results yet.
+- The hypotheses, the plan and the timeline below are those of 30 November and are not
+  rewritten here. The plan for what follows is the paper plan.
+
 ## Update of 30 November
 
 - Every status, table and plan item carries the results of the GPU runs of 29 and 30
   November (results sections 7 to 18). The hypotheses and the plan's structure are those
   of 24 November.
 - "What would end the main claim" now says what the 5,000-caption run showed, and that the
-  thresholds were proposed before the run and not yet confirmed by the advisor.
+  thresholds were proposed before the run and not agreed in time.
 
 ## Changes from the third version
 

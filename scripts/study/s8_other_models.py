@@ -8,6 +8,11 @@ Files that store no LoRA alpha (the transformer adapters) are read at scale 1. T
 directions and energy shares right and makes the reported norms a convention.
 
     python scripts/study/s8_other_models.py [sdxl sd3 flux]
+    python scripts/study/s8_other_models.py sd35
+        Stable Diffusion 3.5 Medium (plan 0.4): few-step LoRAs, LoRAs trained with a reward and
+        style LoRAs on one base model. Which files is a choice: they are listed in
+        runs/study/sd35.json if that file exists, else in the proposal sd35_default.json beside
+        this script. Not part of a run without arguments, since its files have to be fetched.
 """
 from __future__ import annotations
 
@@ -82,6 +87,12 @@ MODELS: dict[str, dict[str, File]] = {
     },
 }
 
+# Stable Diffusion 3.5 Medium: the adapters are listed in a file (see the top of this script).
+SD35_FILE = next((p for p in (config.RUNS / "study" / "sd35.json", Path(__file__).with_name("sd35_default.json")) if p.exists()), None)
+SD35 = json.loads(SD35_FILE.read_text()) if SD35_FILE else {"hosts": {}}
+MODELS["sd35"] = {k: File(h["repo"], h["file"], h.get("rev"), h.get("family", "")) for k, h in SD35["hosts"].items()}
+DEFAULT = ("sdxl", "sd3", "flux")  # the groups of a run without arguments
+
 # SDXL layer names in the original (SGM) layout, mapped to the diffusers layout.
 _SGM = {**{f"input_blocks_{i}_1": f"down_blocks_{1 + (i > 6)}_attentions_{(i - 4) % 3}" for i in (4, 5, 7, 8)}, "middle_block_1": "mid_block_attentions_0", **{f"output_blocks_{i}_1": f"up_blocks_{i // 3}_attentions_{i % 3}" for i in range(6)}}
 _PATTERNS = (
@@ -99,12 +110,61 @@ def layer_id(stem: str) -> str:
     return flat
 
 
+def located(a: File) -> str:
+    """The local path of an adapter's file. A pattern in place of a name takes the first match, in
+    name order, in the repository's copy on this machine."""
+    if "*" not in a.file:
+        return hf_hub_download(a.repo, a.file, revision=a.rev)
+    from huggingface_hub import snapshot_download
+
+    found = sorted(Path(snapshot_download(a.repo, revision=a.rev, allow_patterns=[a.file])).glob(a.file))
+    assert found, f"no file matches {a.file} in {a.repo}"
+    return str(found[0])
+
+
+def commit_of(path: str) -> str | None:
+    """The commit a cached file belongs to, from where the cache keeps it."""
+    parts = Path(path).parts
+    return parts[parts.index("snapshots") + 1] if "snapshots" in parts else None
+
+
+def read(path: str) -> dict:
+    """A weight file's tensors. A pickle is read with torch's restricted unpickler, which runs no code from the file."""
+    return load_file(path) if path.endswith(".safetensors") else torch.load(path, map_location="cpu", weights_only=True)
+
+
+def to_diffusers_names(raw: dict) -> dict:
+    """A transformer LoRA under diffusers' layer names. A file that already has them is returned as
+    it is; another naming goes through the conversion that diffusers' own pipeline applies when
+    it loads the file (which also puts the file's alpha into the matrices)."""
+    if any(re.fullmatch(_PATTERNS[2][0], k) for k in raw):
+        return raw
+    from diffusers import StableDiffusion3Pipeline
+
+    out = StableDiffusion3Pipeline.lora_state_dict(raw)
+    return out[0] if isinstance(out, tuple) else out
+
+
+def peft_scale(a: File) -> float | None:
+    """A PEFT adapter's scale, its alpha over its rank, from the adapter_config.json beside the weights."""
+    if Path(a.file).name != "adapter_model.safetensors":
+        return None
+    cfg = json.loads(Path(hf_hub_download(a.repo, str(Path(a.file).with_name("adapter_config.json")), revision=a.rev)).read_text())
+    return cfg["lora_alpha"] / cfg["r"]
+
+
 def load(model: str, key: str):
     cache = config.RUNS / "study" / f"factors_{model}_{key}.pt"
     if cache.exists():
         return {n: f for n, f in torch.load(cache).items() if float(f[1][0]) > 0}  # some files hold untrained, all-zero layers
     a = MODELS[model][key]
-    raw = load_file(hf_hub_download(a.repo, a.file, revision=a.rev))
+    raw = read(located(a))
+    if model == "sd35":  # five namings are in use for this model's LoRAs: bring them to one
+        try:
+            raw = to_diffusers_names(raw)
+        except Exception as e:  # a file diffusers cannot read stays out of the comparison instead of stopping it
+            print(f"{model} {key}: not in a naming diffusers reads ({type(e).__name__}: {str(e)[:80]}); first keys {sorted(raw)[:2]}", flush=True)
+            return {}
     out = {}
     for k in sorted(raw):
         for pattern, up_name, alpha_name in _PATTERNS:
@@ -116,6 +176,9 @@ def load(model: str, key: str):
             alpha = raw.get(alpha_name.format(prefix)) if alpha_name else None
             scale = float(alpha) / down.shape[0] if alpha is not None else 1.0
             out[layer_id(m.group(1))] = factorize(up, down, scale)
+    if model == "sd35" and not out:
+        print(f"{model} {key}: no LoRA layers recognised in {a.file}; first keys {sorted(raw)[:2]}", flush=True)
+        return {}
     assert out, f"no LoRA layers recognised in {a.file}"
     cache.parent.mkdir(parents=True, exist_ok=True)
     torch.save(out, cache)
@@ -171,8 +234,8 @@ def compare(fa, fb) -> dict | None:
 def main() -> None:
     out = config.RESULTS / "study" / "s8_other_models.json"
     results = json.loads(out.read_text()) if out.exists() else {}
-    for model in sys.argv[1:] or list(MODELS):
-        factors = {k: load(model, k) for k in MODELS[model]}
+    for model in sys.argv[1:] or DEFAULT:
+        factors = {k: f for k, f in ((k, load(model, k)) for k in MODELS[model]) if f}
         profiles = {k: profile(f) for k, f in factors.items()}
         for k, p in profiles.items():
             print(f"{model:5s} {k:15s} {p['layers']:4d} layers rank {p['rank']:3d} | top-1 energy {p['top1_energy_share']:.3f} | median layer {p['top1_share_median_layer']:.3f}", flush=True)
@@ -184,6 +247,16 @@ def main() -> None:
             pairs[f"{a}|{b}"] = r
             print(f"{model:5s} {a:15s} {b:15s} {r['layers']:4d} layers | out {r['out_cos_weighted']:.3f} (random {r['random_out_cos']:.3f}, mismatched {r['mismatched_out_cos_weighted']:.3f}) | in {r['in_cos_weighted']:.3f} | delta {r['delta_cos_global']:+.3f} | same sign {r['same_sign_share']:.2f} | start overlap {r['input_tail_overlap']:.3f} (unrelated {r['input_tail_unrelated']:.3f})", flush=True)
         results[model] = {"adapters": {k: {"repo": a.repo, "file": a.file, "rev": a.rev, "method": a.method} for k, a in MODELS[model].items()}, "profiles": profiles, "pairs": pairs}
+        if model == "sd35":  # which family agrees with which: the mean over pairs of each block of the table
+            results[model]["list"] = str(SD35_FILE)
+            family = {k: a.method for k, a in MODELS[model].items()}
+            blocks = defaultdict(list)
+            for name, r in pairs.items():
+                a, b = name.split("|")
+                blocks[" x ".join(sorted((family[a], family[b])))].append(r["out_cos_weighted"])
+            results[model]["families"] = {k: {"pairs": len(v), "out_cos_weighted_mean": float(np.mean(v)), "min": float(min(v)), "max": float(max(v))} for k, v in blocks.items()}
+            for k, v in results[model]["families"].items():
+                print(f"{model:5s} {k:24s} {v['pairs']:3d} pairs | top output directions {v['out_cos_weighted_mean']:.3f} ({v['min']:.3f} to {v['max']:.3f})", flush=True)
         out.write_text(json.dumps(results, indent=1))
 
 
