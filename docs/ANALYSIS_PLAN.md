@@ -323,6 +323,65 @@ whether c's share is stated as a floor, and study 62 whether the bias is said to
 to the checkpoint. If a or b of study 61 is not calibrated, the rule table says so, and
 what the paper then says is decided by the author and the advisor.
 
+## Added on 14 December 2026
+
+Written before the run, after the code was read against this plan on 13 December. No
+rule above is changed. The first part lists corrections to the code that reads the rules,
+so that a rule cannot hold on less than it asks for. The second adds one arm, which is
+reported. The third records two readings that are not settled, and what the code does
+until they are.
+
+### Corrections to the code
+
+- **A whole table.** A rule holds only on what it names: all five methods, the captions
+  of the run at scale (5,000 held-out captions, 800 prompts that are not photos), the
+  controls of rule 0.9a, the random control of rule 0.7, and study 53 beside study 23 in
+  rule 0.9b. A table that falls short is "incomplete", and a rule read on a pilot is
+  marked as one. Two methods outside a margin fail a four-of-five rule on any table.
+- **The set distance.** The CMMD estimator leaves each set's diagonal out, so between two
+  samples of one distribution it scatters around zero and can be negative. A distance is
+  written in seed distances only where the two seeds are a positive distance apart.
+  Otherwise that part of rule 2.1 is "indeterminate" and cannot hold. Both distances are
+  stored with and without the diagonal.
+- **Shares.** The rules on a remainder do not read a share whose gain is within 10
+  standard errors of zero, as "References and shares" says.
+- **The held-out captions** open only when `WSP_HELDOUT` is exactly 1.
+- **The trained vector** of study 28 is taken by the record that its training writes
+  beside it, not by the dates of other files. A vector file without a fitting record is
+  not reused.
+- **Study 57** resamples pairs of captions: the two captions of a pair are drawn together
+  and exchange their outputs, so their scores are not independent.
+
+### One more arm, reported
+
+Study 40 also runs the adapter with the very vector of its bias-alone arm taken out,
+without measuring the mean again (`nc64o`). The bias-alone arm puts in the mean on the
+adapter's own path; the remainder of rule 0.9a takes out the mean on its own changed
+path. In the pilot the two means differ by 43% to 66% of the bias's size. The new arm
+asks whether taking out exactly what was put in does the same. It is reported beside rule
+0.9a and decides nothing. Seen: study 22's arm of the same kind, with the development
+prompts' means on 200 captions, keeps 6%, 7%, 12%, −42% and −8% of the gain.
+
+### Two readings that are not settled
+
+Both were found on 13 December. They are to be settled with the advisor, as a dated
+deviation in the section below, before the held-out job runs. Until then:
+
+- **What a share divides by.** "References and shares" names one reference for every
+  method, the base model at 4 DDIM steps. The studies divide by the gain over the base
+  model with the method's own sampler, and the pilots quoted in this plan (0 to 12%, 2 to
+  19%) were computed that way. The two differ for LCM-LoRA, TCD and Flash Diffusion. In
+  the pilot of study 40 their remainders keep 2%, 8% and 2% by the own sampler and −32%,
+  −7% and −29% by the DDIM base; the bias alone keeps 99%, 98% and 95% against 99%, 97%
+  and 93%. The own sampler is the stricter reading of a rule that says "at most", the
+  DDIM base of one that says "at least". The rule reader decides by the own sampler and
+  prints the other beside rule 0.9a. The PickScore margins of the main test do not depend
+  on this.
+- **The image set in rule 2.1.** Between two seeds of one adapter on the same captions
+  the estimator's expected value is zero, so "1.5 seed distances" has no stable size at
+  5,000 captions. The PickScore part of the rule is read as written. The set-distance
+  part is reported, and is "indeterminate" where the seed distance is not positive.
+
 ## Deviations
 
 None so far. A deviation from this plan is listed here with its date and its reason, and
