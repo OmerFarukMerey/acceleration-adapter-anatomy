@@ -289,6 +289,7 @@ research_ideas/              Proposals, plain-language plan, study guide and GPU
 docs/RESULTS.md              All results so far (sections 1 to 30)
 docs/ANALYSIS_PLAN.md        How the December run's tests are read (agreed 10 December)
 docs/LITERATURE_REVIEW.md    Background and related work
+first_presentation/          Slides, speaker script and expected questions of the first talk
 scripts/study/               The studies, s1 to s62 (adapters.py holds the adapter list)
 results/study/               Their outputs: JSON tables, figures and image sheets
 scripts/pilots/              The first LCM-LoRA dissection and its controls
