@@ -402,12 +402,17 @@ def images_more(n: int, block: int, hosts: list) -> None:
 
 
 def kept(x: np.ndarray, floor: np.ndarray, full: np.ndarray, n: int = 5000, seed: int = 0) -> dict:
-    """Share of the full adapter's gain over `floor` that an arm keeps, with a bootstrap interval over captions."""
+    """Share of the full adapter's gain over `floor` that an arm keeps, with a bootstrap interval over captions.
+    `gain_in_standard_errors` says how far that gain, the share's denominator, is from zero: the analysis plan
+    writes no share where it is under 10 (None where the gain has no standard error to measure it by)."""
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(x), size=(n, len(x)))
     r = (x[idx].mean(1) - floor[idx].mean(1)) / (full[idx].mean(1) - floor[idx].mean(1))
     lo, hi = np.percentile(r, [2.5, 97.5])
-    return {"share": float((x.mean() - floor.mean()) / (full.mean() - floor.mean())), "lo": float(lo), "hi": float(hi)}
+    gain = np.asarray(full, dtype=np.float64) - np.asarray(floor, dtype=np.float64)
+    se = float(gain.std(ddof=1) / len(gain) ** 0.5) if len(gain) > 1 else 0.0
+    room = float(gain.mean() / se) if se > 0 and np.isfinite(se) else None
+    return {"share": float((x.mean() - floor.mean()) / (full.mean() - floor.mean())), "lo": float(lo), "hi": float(hi), "gain_in_standard_errors": room}
 
 
 def host_rows(tag: str, h: str, variants: tuple, n: int, start: int = 0) -> dict:

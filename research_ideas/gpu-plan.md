@@ -36,6 +36,13 @@ prepared, not run: the second run has no result yet.
 Update, 13 December: three optional studies, 60 to 62, were added as waiting jobs (49 job
 files), with their rules in the analysis plan's section "Added on 13 December 2026".
 
+Update, 14 December: the code was read against the analysis plan, and what that found is
+corrected (the plan's section "Added on 14 December 2026"): a rule now holds only on a
+whole table, the held-out captions open only with `WSP_HELDOUT=1`, and study 28's trained
+vector carries a record of its training. Job a/03 makes one more arm per method, about
+0.4 GPU hours. Two readings are still to be settled before job wait/06 (the held-out
+captions) runs: what a share divides by, and the image-set part of rule 2.1.
+
 ## Before the first run
 
 1. **Code.** Clone the repository and install with `pip install -e '.[dev,study]'`. Run
@@ -409,7 +416,7 @@ files (13 December): 14 in lane `a`, 11 in lane `b` and 24 waiting.
 |---|---|---|---:|
 | a | `01_references` | Study 7's arms, where their images are not on the machine; the others link them | 1,000 |
 | a | `02_necessity` | 22 (plan 1.1, first tier): bias alone, adapter without it, controls; a second seed | 1,000; 500 for the second seed |
-| a | `03_caption_means` | 40: means from COCO captions (items 10,000 to 10,063); the mean per image | 1,000; 500 |
+| a | `03_caption_means` | 40: means from COCO captions (items 10,000 to 10,063), with the bias-alone vector itself taken out as a third arm; the mean per image | 1,000; 500 |
 | a | `04_yoso` | 36: the sixth method, its means from COCO items 10,000 to 10,063; its bias against the five methods' biases of job 03 | 500 |
 | a | `05_solvers` | 23 (plan 1.2): the base model with guidance and three solvers; its best arms; the guidance curve at 25 steps | 500; 1,000; 200 |
 | a | `06_guided` | 39: LCM-LoRA and PCM with guidance 1.5 and 2, means from COCO items 10,000 to 10,063; the bias without guidance is job 03's | 500 |

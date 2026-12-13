@@ -80,6 +80,8 @@ def summarize(rows: list[dict]) -> dict:
         "signed_rank1_weighted": float(col("signed_rank1") @ w),
         "same_sign_share": float((col("signed_rank1") > 0).mean()),
         "out_topk_weighted": float(col("out_topk") @ w),
+        # The layers' cosines weighted by the product of the two changes' norms in the layer. Not the cosine of the two
+        # changes flattened over all layers, which divides by the product of the whole norms and is never larger.
         "delta_cos_global": float(col("inner").sum() / np.array([r["weight"] for r in rows]).sum()),
         "random_out_cos": float(col("random_out") @ w),
         "random_topk": float(col("random_topk") @ w),

@@ -118,13 +118,18 @@ def pick_scorer(device):
     return score
 
 
-def mmd(x: np.ndarray, y: np.ndarray, sigma: float = 10.0) -> float:
-    """CMMD (Jayasumana et al., 2024): squared MMD with a Gaussian kernel on unit CLIP embeddings, times 1000."""
+def mmd(x: np.ndarray, y: np.ndarray, sigma: float = 10.0, diagonal: bool = False) -> float:
+    """CMMD (Jayasumana et al., 2024): squared MMD with a Gaussian kernel on unit CLIP embeddings, times 1000.
+    As the paper has it, each set's own term leaves out the diagonal: between two samples of one distribution
+    the estimate then scatters around zero and can be negative. With `diagonal` the diagonals stay in, which
+    is the squared distance between the two sets' mean kernel embeddings and is never negative."""
     x, y = torch.from_numpy(x).double(), torch.from_numpy(y).double()
     g = 1 / (2 * sigma**2)
     k = lambda a, b: torch.exp(-g * torch.cdist(a, b).pow(2))  # noqa: E731
     kxx, kyy, kxy = k(x, x), k(y, y), k(x, y)
     m, n = len(x), len(y)
+    if diagonal:
+        return float(1000 * (kxx.mean() + kyy.mean() - 2 * kxy.mean()))
     return float(1000 * ((kxx.sum() - kxx.trace()) / (m * (m - 1)) + (kyy.sum() - kyy.trace()) / (n * (n - 1)) - 2 * kxy.mean()))
 
 

@@ -165,6 +165,14 @@ Every study is a script there, every number in the talk is in `docs/RESULTS.md`,
 rules of the next run are in `docs/ANALYSIS_PLAN.md`, and the December run's results will
 be added as they come in.
 
+**24. Which baseline are the shares measured against?**
+The base model at 4 steps with the same sampler as the adapter. For PCM and Hyper-SD
+that is DDIM. For LCM-LoRA, TCD and Flash Diffusion it is their own sampler, which gives
+the base model a lower score. Against one common DDIM base the bias alone keeps 93% to
+100% instead of 95% to 100%, and the adapter without its bias −32% to 19% instead of 2%
+to 19% (a negative share means below that base). The differences in PickScore points,
+which decide the main test, do not depend on the baseline.
+
 ## Key numbers
 
 | What | Number | Where |

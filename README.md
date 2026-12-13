@@ -10,9 +10,10 @@ one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
 version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
 far are in [`docs/RESULTS.md`](docs/RESULTS.md). Results last updated 6 December 2026;
-the plan on 4 December and the related work on 5 December 2026. The
+the paper plan was written on 4 December and has status notes up to 14 December; the
+related work was last extended on 10 December. The
 [analysis plan](docs/ANALYSIS_PLAN.md), which fixes how the next tests are read, was
-agreed with the advisor on 10 December 2026 and extended on 12 December.
+agreed with the advisor on 10 December 2026 and extended on 12, 13 and 14 December.
 
 ## Current direction
 
@@ -23,8 +24,9 @@ FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned m
 The laptop tests of the paper plan ran on 5 and 6 December. They were stopped then: what
 they did not reach is left for a rented GPU, at the plan's sizes. The scripts for that
 run were written from 7 to 13 December (studies 43 to 62, and additions to earlier
-studies); they are prepared, not run, and have no results yet. Status on 13 December
-2026.**
+studies); they are prepared, not run, and have no results yet. On 14 December the code
+was read against the analysis plan and corrected where a rule could hold on too little.
+Status on 14 December 2026.**
 
 At scale, in short (4 steps without guidance, PickScore):
 
@@ -222,7 +224,9 @@ decides (0.2 as a sensitivity reading), the two-constant form as the form tested
 least four of five methods, and COCO captions 5,000 to 9,999 kept aside and used once, by
 study 45. Its section "Added on 12 December 2026" gives the rules of the studies added
 since, and how `s52_rules.py` prints the verdict; the section "Added on 13 December 2026"
-gives those of three optional studies, 60 to 62.
+gives those of three optional studies, 60 to 62. The section of 14 December lists
+corrections to the code that reads the rules, made after the code was read against the
+plan, and two readings that are to be settled before the held-out captions are used.
 
 The December GPU run is prepared, not run. Beside studies 43 to 52 it now has ten new
 studies, the last three optional:
@@ -257,11 +261,12 @@ section 11 of the [literature review](docs/LITERATURE_REVIEW.md).
 | [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf) | The one-page course proposal |
 | [`research_ideas/proposal.md`](research_ideas/proposal.md) | Questions, hypotheses with their current state, plan, timeline and risks |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Every result so far, with tables, images and limits |
-| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 and 13 December) |
+| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 to 14 December) |
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
 | [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
-| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work, status notes up to 13 December; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
+| [`research_ideas/workshop-ideas.md`](research_ideas/workshop-ideas.md) | Side results that could be short workshop papers beside the main paper: what is in hand and what each needs (a note of 14 December) |
+| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work, status notes up to 14 December; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
 
 ## Reproduce
 

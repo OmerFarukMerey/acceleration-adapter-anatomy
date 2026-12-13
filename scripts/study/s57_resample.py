@@ -380,13 +380,17 @@ def host_table() -> dict:
             continue
         # Study 40's arms only where they reach as far: a shorter copy must not cut the rule's captions.
         here = own + [a for a in REFERENCES if f"{h}_{a}" in have and rows(f"{h}_{a}") >= n]
+        n -= n % 2  # whole pairs only
         top, bottom = np.load(have[full])[:n], np.load(have[floor])[:n]
-        out[h] = rows = {"captions": n, "none": float(bottom.mean()), "full": float(top.mean()), "gain": paired_bootstrap(top - bottom), "arms": {}}
+        # The two captions of a pair are drawn in one batch and exchange their branch outputs, so their scores are
+        # not independent: every interval here resamples pairs, through each pair's mean (the means stay the same).
+        two = lambda a: a.reshape(-1, 2).mean(1)  # noqa: E731
+        out[h] = rows = {"captions": n, "resampled": "pairs of captions", "none": float(bottom.mean()), "full": float(top.mean()), "gain": paired_bootstrap(two(top) - two(bottom)), "arms": {}}
         print(f"{h}: {n} captions | no adapter {bottom.mean():.2f} | full {top.mean():.2f}", flush=True)
         scores = {}
         for a in here:
             x = scores[a] = np.load(have[f"{h}_{a}"])[:n]
-            rows["arms"][a] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(x - top), "gain_kept": kept(x, bottom, top)}
+            rows["arms"][a] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(two(x) - two(top)), "gain_kept": kept(two(x), two(bottom), two(top))}
             line = f"  {a:7s} pick {r['pick']:.2f} | minus full {r['minus_full']['mean']:+.2f} [{r['minus_full']['lo']:+.2f}, {r['minus_full']['hi']:+.2f}] | gain kept {100 * r['gain_kept']['share']:5.1f}% [{100 * r['gain_kept']['lo']:.0f}, {100 * r['gain_kept']['hi']:.0f}]"
             if all(k in emb and len(np.load(emb[k], mmap_mode="r")) >= n for k in (f"{h}_{a}", full, floor)):
                 r["consistent"] = c = consistent(np.load(emb[f"{h}_{a}"])[:n], np.load(emb[floor])[:n], np.load(emb[full])[:n])
@@ -394,7 +398,7 @@ def host_table() -> dict:
             print(line, flush=True)
         for x, y in (("swap", "roll"), ("swap", "swapnp")):
             if x in scores and y in scores:
-                rows[f"{x}_minus_{y}"] = g = share_gap(scores[x], scores[y], bottom, top)
+                rows[f"{x}_minus_{y}"] = g = share_gap(two(scores[x]), two(scores[y]), two(bottom), two(top))
                 print(f"  {x} minus {y}: {100 * g['mean']:+.1f} points of the gain [{100 * g['lo']:+.0f}, {100 * g['hi']:+.0f}]", flush=True)
     return out
 

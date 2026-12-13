@@ -138,7 +138,8 @@ def main() -> None:
     parser.add_argument("--prompts", default=None)
     args = parser.parse_args()
     n, block = args.n, args.block
-    if not args.prompts and args.first + n > HELD_OUT[0] and args.first < HELD_OUT[1] and not os.environ.get("WSP_HELDOUT"):
+    # Only the exact value 1 opens them: "0" or "false" are non-empty strings and would pass a plain truth test.
+    if not args.prompts and args.first + n > HELD_OUT[0] and args.first < HELD_OUT[1] and os.environ.get("WSP_HELDOUT") != "1":
         raise SystemExit(f"captions {HELD_OUT[0]:,} to {HELD_OUT[1] - 1:,} are held out until the analysis plan is committed; set WSP_HELDOUT=1 to run on them")
     assert bool(args.first or args.prompts) == bool(args.root) and not (args.first and args.prompts), "other captions or prompts need --root, a folder of their own"
     root, offset = ROOT.parent / args.root if args.root else seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000

@@ -11,6 +11,7 @@ Here the same two means are read from 64 COCO captions that no table scores (ite
     <host>_b64c    the bias alone: the mean of the coefficient with the adapter running, on those captions
     <host>_nc64c   the adapter without its bias: the remainder's own mean on those captions, measured
                    again until a round moves it by less than 1% of its size
+    <host>_nc64o   read beside them: the adapter with the very vector of b64c taken out, not measured again
 
 64 further captions (items 10,064 to 10,127) only check how much mean is left, for these means and
 for study 22's.
@@ -60,6 +61,10 @@ RESULT = config.RESULTS / "study" / "s40_caption_means.json"
 CHECK = (READ[0] + READ[1], 64)  # the captions after the ones the means are read from (study 22's READ), only to check how much mean is left
 SETTLED, MAX_ROUNDS = 0.01, 8
 ARMS = {"b64c": "b64", "nc64c": "nc64s"}  # this study's arm -> study 22's arm with the development prompts' means
+# Read beside them, where it is scored: the adapter with the very vector of b64c taken out, not measured again. b64c
+# puts in the mean on the adapter's own path and nc64c takes out the mean on the changed path; the two differ by 43% to
+# 66% of the bias's size, so this arm asks whether taking out what was put in does the same.
+EXTRA = {"nc64o": "nc64on"}
 FIRST = 200  # captions of the first run; the ones after it are also read on their own
 ROOT_IMG, TAG_IMG = STUDY / "quality_perimage", "perimage"  # a folder of their own: the scorer counts a folder by its shortest arm
 IMG_ARMS = {"b64i": "b64c", "nc64i": "nc64c"}  # per-image arm -> the arm with the mean over captions
@@ -122,6 +127,7 @@ def images(n: int, block: int, hosts: list, per_image: bool = False) -> None:
             m = means(b, h)
             arms[f"{h}_b64c"] = (h, None, lambda f=f, m=m: bias_hooks(b, f, m["on"], state))
             arms[f"{h}_nc64c"] = (h, f, lambda f=f, m=m: bias_hooks(b, f, m["off"], state, sign=-1.0))
+            arms[f"{h}_nc64o"] = (h, f, lambda f=f, m=m: bias_hooks(b, f, m["on"], state, sign=-1.0))
     root, tag = (ROOT_IMG, TAG_IMG) if per_image else (ROOT, TAG)
     refs = [f"{h}_full" for h in hosts] + [f"none_{s}" for s in sorted({ADAPTERS[h].sampler for h in hosts})] + ["base4_guided"]
     link_references(root, tag, refs, n)
@@ -204,16 +210,16 @@ def table() -> None:
     if have:
         n = min(have.values())
         results["n_captions"] = n
-        results["hosts"] = {h: host_rows(TAG, h, tuple(ARMS), n) for h in have}
+        results["hosts"] = {h: host_rows(TAG, h, (*ARMS, *EXTRA), n) for h in have}
         print("\nAgainst the same part with the development prompts' means (study 22), same captions and seed", flush=True)
-        against(results["hosts"], TAG, ARMS, TAG500, n, "the_development_prompts_arm", "with the development prompts' means")
+        against(results["hosts"], TAG, {**ARMS, **EXTRA}, TAG500, n, "the_development_prompts_arm", "with the development prompts' means")
         if n > FIRST:
             print(f"\nThe same arms on captions {FIRST} to {n - 1} alone", flush=True)
-            results["new_captions"] = {"first": FIRST, "n_captions": n - FIRST, "hosts": {h: host_rows(TAG, h, tuple(ARMS), n, FIRST) for h in have}}
+            results["new_captions"] = {"first": FIRST, "n_captions": n - FIRST, "hosts": {h: host_rows(TAG, h, (*ARMS, *EXTRA), n, FIRST) for h in have}}
         print(f"\nHow the gain over no adapter is spread over the {n} captions", flush=True)
-        spread(results["hosts"], TAG, tuple(ARMS), n)
+        spread(results["hosts"], TAG, (*ARMS, *EXTRA), n)
         print(f"\nGain kept by other measures ({n} captions)", flush=True)
-        results["other_measures"] = {"n_captions": n, "arms": other_measures(TAG, "s40_caption_means_quality.json", tuple(ARMS), n)}
+        results["other_measures"] = {"n_captions": n, "arms": other_measures(TAG, "s40_caption_means_quality.json", (*ARMS, *EXTRA), n)}
         dev = lengths(TAG500, dict.fromkeys(ARMS.values()))
         if dev:
             m = min(dev.values())

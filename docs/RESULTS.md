@@ -361,6 +361,20 @@ From the laptop runs that began on 5 December:
   0.69 to 1.29 points, not 2.7 to 3.6; at 16 the base model is level with two of them.
   The solvers are general-purpose ones at library settings; a solver built or tuned for
   very few steps was not run.
+- **A share depends on what it divides by.** Every share in this document is of the gain
+  over the base model run with the method's own sampler. The analysis plan names the
+  base model at 4 DDIM steps as the one reference. For PCM and Hyper-SD the two are the
+  same. For LCM-LoRA, TCD and Flash Diffusion they are not: in section 20's reading with
+  COCO means, the adapter without its bias keeps 2%, 8% and 2% by the own sampler and
+  −32%, −7% and −29% by the DDIM base, where a negative share means a score below that
+  base; the bias alone keeps 99%, 98% and 95% against 99%, 97% and 93%. Differences in
+  PickScore points do not depend on this. Which of the two a rule reads is to be settled
+  before the held-out captions are used (analysis plan, section of 14 December).
+- **Two removals of a mean are two things.** Section 20 puts in the mean measured with
+  the adapter running and takes out the mean measured again on the changed path. The two
+  vectors differ by 43% to 66% of the bias's size. With the first one taken out instead
+  (development prompts' means, 200 captions) the adapter keeps 6%, 7%, 12%, −42% and
+  −8%. The December run reads that arm with COCO means as well.
 
 ## Setup
 
@@ -459,7 +473,11 @@ No single layer type is enough alone; the decoder alone is most of it.
 | Random directions | 0.02 to 0.03 | | 0 |
 | Same pair, layers of equal shape mismatched | 0.02 to 0.04 | | |
 
-The independent methods are LCM-LoRA, TCD, PCM, Hyper-SD 4-step and Flash Diffusion.
+The independent methods are LCM-LoRA, TCD, PCM, Hyper-SD 4-step and Flash Diffusion. The
+last column is the layers' cosines weighted by the sizes of the two changes in each layer
+(the summed inner products over the summed products of the layers' norms). It is not the
+cosine of the two changes laid out as one long vector, which divides by the two whole
+norms and is never larger; that one was not computed.
 
 - **The closest pair is LCM-LoRA and TCD** (0.76), both consistency methods. **The
   furthest is Hyper-SD and Flash Diffusion** (0.29). Agreement falls as the training

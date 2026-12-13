@@ -197,9 +197,12 @@ def place(n: int, geneval: int | None = None) -> tuple:
         return prompt_items(PROMPTS[tag], n), ROOT.parent / f"quality_{tag}{SMOKE}", tag + SMOKE.replace("_", ""), f"the prompts of {tag}"
     if SMOKE:
         return coco_items(n), ROOT.with_name(ROOT.name + SMOKE), TAG + SMOKE.replace("_", ""), "the first captions of study 7, which stand in for the held-out ones in a quick pass"
-    assert os.environ.get("WSP_HELDOUT"), "captions 5,000 to 9,999 are held out until the analysis plan is committed; set WSP_HELDOUT=1 to run on them"
+    # An error, not an assert, so that it also stops a run with assertions switched off; only the exact value 1 opens the captions.
+    if os.environ.get("WSP_HELDOUT") != "1":
+        raise SystemExit("captions 5,000 to 9,999 are held out until the analysis plan is committed; set WSP_HELDOUT=1 to run on them")
     first = HELD_OUT[0]
-    assert first + n <= HELD_OUT[1]
+    if first + n > HELD_OUT[1]:
+        raise SystemExit(f"{n:,} captions from item {first:,} would run past the held-out captions, which end at item {HELD_OUT[1] - 1:,}")
     return coco_items(first + n)[first:], ROOT, TAG, "the held-out captions"
 
 
@@ -256,20 +259,24 @@ def caption_means(host: str) -> dict:
 
 def trained_vector() -> dict:
     """Study 28's free vector of the cell g_to_4, layer -> steps x width. Refused unless it is the vector trained on at least
-    VEC_CAPTIONS captions: the file's name does not say, and the pilot's file has the same name. Study 28's record of the training
-    says so. That record is a result file, and a later copy of the laptop's results puts the pilot's record over it; the vector is
-    then also taken when a file of the teacher's paths for that many captions is there and is not newer than the vector, since the
-    training reads that file before it writes the vector."""
-    import s28_factorial as S28  # here, not above: only this arm needs the name of study 28's teacher file
+    VEC_CAPTIONS captions: the file's name does not say, and the pilot's file has the same name. The record that study 28 writes
+    beside the vector says how many captions it saw, and it stays with the file. Without that record, study 28's result file is
+    asked; nothing else stands in for a record, since the age of another file does not say what this one was trained on."""
+    import s28_factorial as S28  # here, not above: only this arm needs study 28's record of a training
 
     path, record = STUDY / f"factorial_{VEC_CELL}.pt", RESULT.with_name("s28_factorial.json")
     without = "to go on without the trained vector: --arms '*_b64,*_nc64'"
-    assert path.exists(), f"{path} is not there: job b/02 (s28_factorial.py train) writes it; {without}"
-    seen = json.loads(record.read_text()).get("training", {}).get(VEC_CELL, {}).get("train_captions") if record.exists() else None
-    teachers = {p: p.stem.rpartition("_n")[2] for p in STUDY.glob(f"teacher_g{S28.GUIDANCE:g}_s{S28.GRID}_from{S28.FIRST}_n*.pt")}
-    before = sorted(int(k) for p, k in teachers.items() if k.isdigit() and int(k) >= VEC_CAPTIONS and p.stat().st_mtime <= path.stat().st_mtime)
-    assert (seen is not None and seen >= VEC_CAPTIONS) or before, f"{record} says {VEC_CELL} was trained on {seen} captions and no teacher file for {VEC_CAPTIONS:,} captions or more is older than {path.name}; {VEC} is to be the vector trained on {VEC_CAPTIONS:,} (job b/02); {without}"
-    print(f"{VEC}: {path.name}, " + (f"trained on {seen:,} captions by study 28's record" if seen is not None and seen >= VEC_CAPTIONS else f"written after the teacher's paths for {before[-1]:,} captions (study 28's record here says {seen})"), flush=True)
+    if not path.exists():
+        raise SystemExit(f"{path} is not there: job b/02 (s28_factorial.py train) writes it; {without}")
+    made = S28.record_of(path)
+    if made is not None:
+        seen, source = made.get("train_captions"), f"the record beside it ({path.with_suffix('.json').name})"
+    else:
+        seen = json.loads(record.read_text()).get("training", {}).get(VEC_CELL, {}).get("train_captions") if record.exists() else None
+        source = f"study 28's result file ({record.name}); the vector has no record beside it"
+    if seen is None or seen < VEC_CAPTIONS:
+        raise SystemExit(f"{path.name} was trained on {seen} captions by {source}; {VEC} is to be the vector trained on {VEC_CAPTIONS:,} (job b/02); {without}")
+    print(f"{VEC}: {path.name}, trained on {seen:,} captions by {source}", flush=True)
     return torch.load(path)
 
 
@@ -378,9 +385,9 @@ def necessity(share: dict, gain: np.ndarray) -> dict:
     (`share`, from kept()) is at most 25%, and the upper end of its interval at most 35%. `gain` is the full adapter's gain per
     caption; where its mean is within ROOM standard errors of zero the share means nothing and is not read."""
     se = float(gain.std(ddof=1) / len(gain) ** 0.5)
-    room = float(gain.mean() / se) if se > 0 else None
-    if room is not None and not room >= ROOM:
-        return {"gain_in_standard_errors": room, "not_read": f"the full adapter's gain is within {ROOM} standard errors of zero"}
+    room = float(gain.mean() / se) if se > 0 and np.isfinite(se) else None
+    if room is None or not room >= ROOM:  # a standard error of zero or one that is not a number has no room to speak of either
+        return {"gain_in_standard_errors": room, "not_read": f"the full adapter's gain is within {ROOM} standard errors of zero" if room is not None else "the full adapter's gain has no usable standard error"}
     low, high = bool(share["share"] <= ACTS_AS[0]), bool(share["hi"] <= ACTS_AS[1])
     return {"share": share["share"], "upper_end": share["hi"], f"at_most_{100 * ACTS_AS[0]:.0f}": low, f"upper_end_at_most_{100 * ACTS_AS[1]:.0f}": high, "acts_as": low and high, "gain_in_standard_errors": room}
 
@@ -395,6 +402,8 @@ def plan_commit() -> dict | None:
 def score_margin(full_means: dict) -> dict:
     """The margin of a score that has none in points, from the methods' full-adapter means on the same captions (method -> mean): one sixth of their range."""
     out = {"margin": None, "full_means": full_means, "missing": [h for h in HOSTS if h not in full_means]}
+    # The plan's margin is of the five full adapters. From fewer the range can only be smaller, so the margin is the stricter
+    # one and never passes a form the plan's margin would fail; `missing` says which methods it lacks, and the rule reader repeats it.
     if len(full_means) < 2:
         return {**out, "not_computed": "fewer than two methods have a full-adapter mean of this score"}
     if not np.isfinite(list(full_means.values())).all():
@@ -466,7 +475,15 @@ def table() -> None:
         print(f"\n{h}: {n} {'prompts of ' + other if other else 'held-out captions'} | no adapter {x_floor.mean():.2f} | full {x_full.mean():.2f} | gain {rows['gain']['mean']:+.2f}", flush=True)
         floor_distance = None
         if full in seed and len(np.load(seed[full], mmap_mode="r")) >= n:  # two seeds of the full adapter: the distance that means nothing
-            rows["cmmd_between_two_seeds"] = floor_distance = mmd(get("emb", full), np.load(seed[full])[:n])
+            second = np.load(seed[full])[:n]
+            rows["cmmd_between_two_seeds"] = floor_distance = mmd(get("emb", full), second)
+            rows["cmmd_between_two_seeds_with_diagonal"] = mmd(get("emb", full), second, diagonal=True)
+            # The estimator leaves the diagonal out, so between two samples of one distribution it scatters around zero and can
+            # be negative. A distance in units of such a number means nothing, and a negative one would turn a far set into a
+            # "near" one: the ratio is written only for a positive, finite seed distance.
+            rows["seed_distance_usable"] = bool(np.isfinite(floor_distance) and floor_distance > 0)
+            if not rows["seed_distance_usable"]:
+                print(f"  the distance between two seeds of the full adapter is {floor_distance:+.4f}: not positive, so no distance is written in its units", flush=True)
         for form in FORMS:
             arm = f"{h}_{form}"
             if arm not in have["pick"]:
@@ -488,7 +505,8 @@ def table() -> None:
                 r[f"{score}_minus_full"].update(p_holm=q, holm_over=len(family), passes_holm=bool(q <= LEVEL))
             if arm in have["emb"]:
                 r["cmmd_to_full"] = mmd(get("emb", arm), get("emb", full))
-                if floor_distance:
+                r["cmmd_to_full_with_diagonal"] = mmd(get("emb", arm), get("emb", full), diagonal=True)
+                if rows.get("seed_distance_usable") and np.isfinite(r["cmmd_to_full"]):
                     r["cmmd_to_full_in_seed_distances"] = r["cmmd_to_full"] / floor_distance
             p = r["pick_minus_full"]
             line = f"  {form:10s} pick minus full {p['mean']:+.3f} [{p['lo']:+.3f}, {p['hi']:+.3f}] | margin {MARGINS[0]:g}, which decides: {'passes' if p[f'within_{MARGINS[0]:g}'] else 'FAILS'}; margin {MARGINS[1]:g}, for sensitivity: {'passes' if p[f'within_{MARGINS[1]:g}'] else 'fails'}"

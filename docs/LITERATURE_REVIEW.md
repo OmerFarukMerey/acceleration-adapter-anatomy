@@ -541,7 +541,12 @@ November 2026 is concurrent.
   2026 [E]) splits each weight update of 31 released fine-tunes of small decision models
   into a constant offset and a remainder, and finds that a shared offset alone yields much
   of the gain. It is study 22's split, on another object; concurrent, but the nearest
-  design a reviewer will know.
+  design a reviewer will know. Its abstract, read again on 14 December, also gives the
+  other half: without its offset a release keeps a median 94% of its gain, so the offset
+  is "sufficient, not necessary". The pilots here point the other way for few-step
+  adapters, which keep 2% to 19% without their bias. The objects, the measures and the
+  way of removing differ, so the two numbers are not one comparison; study 40's two
+  removals and study 24's families are what would make it one.
 - **Bias-only adaptation** ([2505.18706](https://arxiv.org/abs/2505.18706), 24 May 2025
   [E]): one steering vector per layer, trained with reinforcement learning, matches fully
   RL-tuned reasoning models. With Small Vectors, Big Effects

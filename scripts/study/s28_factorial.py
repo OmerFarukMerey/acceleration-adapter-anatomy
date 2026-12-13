@@ -146,13 +146,25 @@ def bias_hooks(b, layers: list, params, state: dict) -> list:
     return [mods[n].register_forward_hook(lambda m, a, out, n=n: out + shaped(m, params[n][state["step"]])) for n in layers]
 
 
+def record_of(path: Path) -> dict | None:
+    """What a trained object was trained on, from the small file written beside it (same name, .json); None without one."""
+    made = path.with_suffix(".json")
+    return json.loads(made.read_text()) if made.exists() else None
+
+
 def train(b, name: str, layers: list) -> None:
     path = STUDY / f"factorial_{name}{SMOKE}.pt"
-    if path.exists():
-        print(f"{name}: already trained", flush=True)
-        return
     cell, form = split(name)
     t_guidance, steps, s_guidance, n, epochs = CELLS[cell]
+    if path.exists():
+        # A file of this name is reused only if it was trained as this run asks: a pilot's file has the same name.
+        made = record_of(path)
+        if made is None:
+            raise SystemExit(f"{path} is there without a record of how it was trained ({path.with_suffix('.json').name}): move it away to train again")
+        if (made.get("train_captions"), made.get("epochs")) != (n, epochs):
+            raise SystemExit(f"{path.name} was trained on {made.get('train_captions')} captions in {made.get('epochs')} passes; this run asks for {n} in {epochs}. Move it away to train again")
+        print(f"{name}: already trained ({n} captions, {epochs} passes)", flush=True)
+        return
     data = teacher(b, t_guidance, max(c[3] for c in CELLS.values() if c[0] == t_guidance))[:n]
     device = b.device
     timesteps, move = grid(b, steps)
@@ -207,6 +219,10 @@ def train(b, name: str, layers: list) -> None:
     learned = {layer: vectors[layer].detach().cpu() for layer in layers}  # steps x width, whatever was trained
     part = path.with_name(f"{path.name}.part{os.getpid()}")
     torch.save(learned, part)
+    # The record goes beside the vector, and first, so that a vector is never there without it. It stays with the file:
+    # the result file below can be replaced by a copy from another machine, and a file's name does not say what it saw.
+    made = {"name": name, "form": form, "teacher_guidance": t_guidance, "student_steps": steps, "student_guidance": s_guidance, "train_captions": n, "first_item": FIRST, "epochs": epochs, "lr": lr}
+    path.with_suffix(".json").write_text(json.dumps(made))
     os.replace(part, path)
     results = json.loads(RESULT.read_text()) if RESULT.exists() else {}
     results.setdefault("training", {})[name] = {

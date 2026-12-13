@@ -1,7 +1,7 @@
 # Makale planı: ICML 2027
 
 3 Aralık 2026'da yazıldı. 4 Aralık'ta, en yakın çalışmalar için yapılan bir taramadan ve
-taslak planın deneme hakemliğinden sonra yeniden düzenlendi; durum notları 13 Aralık'a
+taslak planın deneme hakemliğinden sonra yeniden düzenlendi; durum notları 14 Aralık'a
 kadar güncel. Bu bir öneridir; sondaki kararlar açık. Sonuçların tamamı
 [`../docs/RESULTS.md`](../docs/RESULTS.md) içinde,
 ilgili çalışmalar [`../docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md) içinde
@@ -60,6 +60,17 @@ fotoğraf, ve sırt çantası, 6 fotoğraf; çalışma 24'te `trained-dog` ve
 FLUX.1-dev tek bir RTX 4090'a bu testler için sığmıyor; bu koşuda yalnızca ağırlıklarıyla
 (çalışma 58) yer alıyor. Aynı gün seçmeli listenin kalan üç deneyi de yazıldı (çalışma
 60–62); kuralları analiz planının "Added on 13 December 2026" bölümünde.
+
+**14 Aralık durumu:** kod, analiz planına karşı baştan okundu (13 Aralık'ta otomatik bir
+incelemenin işaret ettiği yerler tek tek doğrulanarak). Bulunanlar düzeltildi ve planın
+"Added on 14 December 2026" bölümüne yazıldı; hiçbir kural değişmedi. Kural okuyucu
+artık yalnızca tam tabloda "holds" diyor (beş yöntem, planlanan caption sayısı, adı
+geçen kontroller); ayrılmış caption'lar yalnızca `WSP_HELDOUT=1` ile açılıyor; çalışma
+28'in eğitilmiş vektörü eğitim kaydını yanında taşıyor; çalışma 57 caption çiftlerini
+yeniden örnekliyor. Çalışma 40'a raporlanan bir kol eklendi: tek başına yeten vektörün
+aynısı adaptörden çıkarılıyor (`nc64o`). Karara bağlanmamış iki okuma "Açık kararlar"da
+(7 ve 8). Ana makaleye sığmayan yan sonuçlar için not:
+[`workshop-ideas.md`](workshop-ideas.md).
 
 Yeni çalışmalar (script'i ve işi hazır, koşulmadı):
 
@@ -174,6 +185,7 @@ okunmalı.
 |---|---|---|
 | arXiv 2611.26627 (19 Kasım 2026), RL post-training is activation steering | Block çıktılarına eklenen, prompt'tan bağımsız, **eğitilerek fit edilen** vektörler altı görüntü modelinde RL kazancının %90,0–96,3'ünü veriyor (model başına 17 H100 saate kadar). Eğitimsiz mean-difference vektörleri %12,2–79,0; RL LoRA'sı rank 1'e kesilince %43,1 ve %62,8. "No claim of necessity" diyor. Distillation yok, ağırlık karşılaştırması yok | ICML kuralına göre prior work (iki ay sınırını 3 günle aşıyor). Deneyle karşılaştırma zorunlu: aynı okuma, aynı checkpoint'ler |
 | arXiv 2611.32991 (24 Kasım 2026, ICLR 2027 gönderimi), LLM LoRA'ları | LoRA çıktısının bütün girdilerde ortak kısmı tek başına kazancın %85'ini tutuyor; o kısım çıkarılınca hâlâ %61; layer başına tek sabit vektör rank-8 LoRA'ya eşit. Random bir LoRA'da bile ortak kısımla cosine 0,84 ve 0,66 | Concurrent. "Her LoRA zaten bias mı?" sorusunu zorunlu kılıyor; yeterlilik gerekliliği göstermiyor |
+| arXiv 2611.39674 (29 Kasım 2026), One Offset, Many Models | 31 fine-tune edilmiş karar modelinde (dil modeli) aynı ayrıştırma: offset tek başına kazancın büyük kısmını veriyor ve gruplar arasında değiştirilebiliyor; offset çıkarılınca bir sürüm kazancının medyan %94'ünü koruyor, yani "sufficient, not necessary" (özetinden; 14 Aralık'ta arXiv sayfasından kontrol edildi) | En yakın deney tasarımı; 22 Kasım sınırından sonra yayımlandığı için concurrent. Bizim pilotlarda tersi görülüyor: bias'ı çıkarılmış few-step adaptör kazancın %2–19'unu tutuyor. Nesne, ölçü ve çıkarma biçimi farklı olduğundan iki sayı tek bir karşılaştırma değil; ama gereklilik bulgusunu bu makaleden ayıran şey tam olarak bu, ve çalışma 40'ın iki çıkarma kolu ile çalışma 24'ün LoRA aileleri karşılaştırmayı aynı ölçüye getirir |
 | ReSeed (2610.37110), ReDiverse (2611.18550), Gandikota ve Bau (2503.10637) | Distilled modellerde çeşitlilik kaybı ilk adımda; ilk adıma sabit bir bias ya da base model'in ilk adımı çeşitliliği geri getiriyor | Çeşitlilik gözlemi yeni değil; ölçü olarak aynı prompt'un seed'leri arasındaki DINO uzaklığı bekleniyor |
 | Decoupled DMD (2511.22677, ICLR 2026), Guidance Matters (2602.22570, ICLR 2026) | DMD'nin few-step motoru "CFG augmentation" terimi; preference skorları guidance ile yükseliyor, karşılaştırma eşit guidance'ta yapılmalı | Beş SD 1.5 adaptörü, script ve makalelerinin söylediği kadarıyla, guided teacher'dan distill edilmiş (TCD'nin SD 1.5 adaptörü ve Hyper-SD için ayarlar tam belgelenmemiş) ve guidance'sız çalışıyor: "sabit, saklanmış guidance'tır" itirazı |
 | S-Finish (2612.05142), PAS, LD3, S4S, DyWeight | SD 1.5'te guided DPM-Solver++ 4 adımda PickScore 20,46, 8 adımda 21,14 (8 ve 16 network evaluation) | Eşit evaluation sayısında solver baseline'ı zorunlu |
@@ -573,6 +585,24 @@ Main track yetişmezse yedek: ICML workshop'u ve NeurIPS 2027 (tarihleri doğrul
    bölüm 19–21 olarak `RESULTS.md`'ye eklenecek mi? Faz 0 bunu zaten gerektiriyor.
 6. SD3.5 Medium lisansı Hugging Face'te kabul edilecek mi? 2.2 ve 1.7 buna bağlı; kabul
    edilmezse transformer kanıtı SD3 Medium'a (1.3, 1.9) dayanır.
+7. **Bir pay neye bölünür?** (14 Aralık; ayrılmış caption'lardan önce danışmanla.) Analiz
+   planı her yöntem için tek referans diyor: 4 DDIM adımında base model. Çalışmalar ise
+   yöntemin kendi sampler'ındaki base model'e bölüyor ve planda anılan pilot sayıları
+   (%0–12, %2–19) böyle hesaplandı. Fark LCM-LoRA, TCD ve Flash Diffusion'da: bias'sız
+   kalan kendi sampler'ına göre %2, %8, %2; DDIM'e göre −%32, −%7, −%29. "En çok" diyen
+   bir kural için kendi sampler'ı, "en az" diyen için DDIM daha sıkı okuma. Öneri: her
+   pay kuralı iki referansta da okunsun ve ikisinde de tutsun; ya da plan, pilotların
+   hesaplandığı referansa göre netleştirilsin ve diğeri yanında yazılsın. Ana testin
+   PickScore marjları bundan etkilenmiyor.
+8. **Kural 2.1'in görüntü kümesi kısmı.** (14 Aralık.) "Seed uzaklığının 1,5 katı"
+   ölçüsü, CMMD tahmincisi aynı dağılımın iki örneği arasında sıfır etrafında saçıldığı
+   ve negatif olabildiği için 5.000 caption'da sabit bir büyüklük vermiyor. Kod artık
+   pozitif olmayan bir seed uzaklığında "indeterminate" diyor. Seçenekler: (a) ölçü
+   caption başına görüntü uzaklığına çevrilsin (formun görüntüsü ile tam adaptörünki
+   arasındaki uzaklık, aynı adaptörün iki seed'i arasındakinin en çok 1,5 katı; çalışma
+   59'un ölçüsü); (b) bu kısım karar kuralından çıkarılıp betimleyici olarak raporlansın,
+   çünkü özet zaten "aynı görüntüler değil" diyor. Hangisi seçilirse seçilsin, planın
+   "Deviations" bölümüne tarihli olarak yazılır.
 
 ## Kaynaklar
 

@@ -377,6 +377,13 @@ Every script starts with a description of what it asks and how to run it. Read t
   24). The stored embeddings of the run at scale were read for how varied each form's
   images are: the constants give more varied images than the adapter they came from, at
   equal score (section 25).
+- **14 December.** The code was read against the analysis plan. What that found is
+  corrected, with no rule changed: the rule reader holds a rule only on a whole table, the
+  held-out captions open only on an exact switch, and a trained vector carries a record
+  of its training. Two readings are open and go to the advisor before the held-out
+  captions are used: what a share divides by, and the image-set part of the main rule
+  (analysis plan, section of 14 December). Side results that could be short papers are
+  noted in [workshop-ideas.md](workshop-ideas.md).
 - **10 to 13 December.** The advisor agreed to the
   [analysis plan](../docs/ANALYSIS_PLAN.md) on 10 December. Studies 53 to 59 were written
   for the December run: the base model under more samplers, a colour and tone null,
