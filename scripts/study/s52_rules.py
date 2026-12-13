@@ -5,10 +5,10 @@ script reads the result files that are there and says, rule by rule, what came o
 file is not there yet is listed as not run. It is the last step of a run: one table instead of
 twenty.
 
-The rules are those of docs/ANALYSIS_PLAN.md, agreed on 10 December 2026, with its section "Added
-on 12 December 2026". A margin of 0.1 PickScore points decides; the reading at 0.2 is printed
-beside it as a sensitivity reading. A file whose caption count is below the run at scale is named
-as a pilot.
+The rules are those of docs/ANALYSIS_PLAN.md, agreed on 10 December 2026, with its sections "Added
+on 12 December 2026" and "Added on 13 December 2026" (studies 60 to 62, optional). A margin of 0.1
+PickScore points decides; the reading at 0.2 is printed beside it as a sensitivity reading. A file
+whose caption count is below the run at scale is named as a pilot.
 
 After the rule table the plan's own readings are printed from the rules' numbers, with the numbers
 that set each one:
@@ -46,12 +46,12 @@ FACTORS = config.RUNS / "study"  # where load_factors caches an adapter's factor
 RULES = []
 SEEN = {}  # result file -> its caption count, for the files the rule being read opened
 # The job of runs/pod/queue_dec that writes each result file the verdict reads (make_jobs.py, 12 December 2026).
-JOBS = {"s22_necessity": "a/02", "s40_caption_means": "a/03", "s23_solvers": "a/05", "s26_fidelity": "a/11", "s53_base_samplers": "a/14", "s24_specificity": "b/01 (other kinds of LoRA: wait/12, wait/17)", "s28_factorial": "b/02", "s29_margins": "b/07", "s44_guidance_outside": "wait/02", "s47_geneval": "wait/05", "s45_heldout": "wait/06", "s45_nonphoto": "wait/08", "s20_sd35_quality": "wait/16", "s55_guidance_time": "b/09"}
+JOBS = {"s22_necessity": "a/02", "s40_caption_means": "a/03", "s23_solvers": "a/05", "s26_fidelity": "a/11", "s53_base_samplers": "a/14", "s24_specificity": "b/01 (other kinds of LoRA: wait/12, wait/17)", "s28_factorial": "b/02", "s29_margins": "b/07", "s44_guidance_outside": "wait/02", "s47_geneval": "wait/05", "s45_heldout": "wait/06", "s45_nonphoto": "wait/08", "s20_sd35_quality": "wait/16", "s55_guidance_time": "b/09", "s60_full_students": "wait/20", "s61_planted": "wait/22", "s62_bias_transfer": "wait/23"}
 # Plan 1.5's families of other LoRAs in study 24's table, and the job that adds each: "not specific" is cleared only once
 # every one of them has been read, since a family not read yet could still meet the few-step adapters' range.
 PANEL = {"style": "b/01", "preference": "wait/12", "subject": "wait/17"}
 # Captions of the run at scale, for the files that write n_captions at their top: below it a file is a pilot.
-PLANNED = {"s22_necessity": 1000, "s40_caption_means": 1000, "s26_fidelity": 200, "s36_yoso": 500, "s39_with_guidance": 500, "s45_heldout": 5000, "s45_nonphoto": 800}
+PLANNED = {"s22_necessity": 1000, "s40_caption_means": 1000, "s26_fidelity": 200, "s36_yoso": 500, "s39_with_guidance": 500, "s45_heldout": 5000, "s45_nonphoto": 800, "s60_full_students": 500, "s62_bias_transfer": 500}
 HOSTS = ("lcm", "tcd", "pcm", "hyper4", "flash")  # the five methods of the main test
 STEPS = 4  # the main test's steps, for the size of the bias per step
 
@@ -792,6 +792,62 @@ def readings_look():
     return outcome, detail, {"brightness_minus_full": light, "high_frequency_ratio": fine, "inside": inside}
 
 
+# The section "Added on 13 December 2026" of the analysis plan: three optional studies.
+@rule("study 60", "a fully fine-tuned 4-step SDXL student (SDXL-Lightning, DMD2) acts as its mean shift if the mean shifts alone on the base weights keep at least 85% of its PickScore gain over the 4-step base model (lower end at least 75%), the student without them at most 25% (upper end at most 35%) and the shifts in random directions at most 10%, on both students; the shifts under 50% or the student without them over 50% on both: a property of the LoRA; otherwise a difference of degree, reported beside the LoRA twins")
+def full_students():
+    d = get("s60_full_students")
+    rows, fits = d["students"], d["fit"]
+    numbers, readings = {}, {}
+    for k in ("lightningunet", "dmd2unet"):
+        s, f = rows[k], fits[k]
+        if f["read_from"] != READ_FROM or not f["moved_per_round"]:
+            raise ValueError(f"{k}: mean shifts read from {f['read_from']}, {len(f['moved_per_round'])} rounds")
+        g = {a: s["arms"][a]["gain_kept"] for a in ("bias", "rest", "rand")}
+        twin = {v: r["gain_kept"]["share"] for v, r in s.get("twin", {}).get("arms", {}).items()}
+        numbers[k] = {"bias": g["bias"]["share"], "bias_lo": g["bias"]["lo"], "rest": g["rest"]["share"], "rest_hi": g["rest"]["hi"], "rand": g["rand"]["share"], "gain": s["gain"], "moved_in_the_last_round": f["moved_per_round"][-1], "captions": s["captions"], "twin": twin}
+        if f["moved_per_round"][-1] >= SETTLED or s["gain"]["lo"] <= 0:
+            readings[k] = "not read"
+        elif g["bias"]["share"] >= 0.85 and g["bias"]["lo"] >= 0.75 and g["rest"]["share"] <= 0.25 and g["rest"]["hi"] <= 0.35 and g["rand"]["share"] <= 0.10:
+            readings[k] = "mean shift"
+        elif g["bias"]["share"] < 0.5 or g["rest"]["share"] > 0.5:
+            readings[k] = "LoRA property"
+        else:
+            readings[k] = "degree"
+    values = set(readings.values())
+    outcome = "not read" if "not read" in values else verdict(True) if values == {"mean shift"} else verdict(False) if values == {"LoRA property"} else "reported"
+    said = {"holds": "the claim is written for step distillation", "fails": "a property of the LoRA: 'LoRAs' stays in the title", "reported": "a difference of degree", "not read": "a remainder's mean had not settled or a student's gain was not above zero"}[outcome]
+    detail = "; ".join(f"{k}: shifts alone {pct(v['bias'])} (from {pct(v['bias_lo'])}), without them {pct(v['rest'])} (up to {pct(v['rest_hi'])}), random directions {pct(v['rand'])}, {readings[k]}" + (f" (LoRA twin: bias {pct(v['twin']['b64'])}, without it {pct(v['twin']['nc64'])})" if {"b64", "nc64"} <= set(v["twin"]) else "") for k, v in numbers.items())
+    return outcome, f"{detail} ({min(v['captions'] for v in numbers.values())} captions): {said}", {"readings": readings, "students": numbers}
+
+
+@rule("study 61", "the split is calibrated if, for rank-64 LoRAs distilled from teachers with a planted constant (a: LCM-LoRA's bias; b: a constant of its size per layer and step, turned by 90 degrees), the student's bias has a signed cosine of at least 0.9 with the planted vector (as one vector), explains at least 90% of the student's change at the output (study 26's measure) and the student holds at least 93% of its energy in its top direction, and for a teacher whose change has no mean (c: LCM-LoRA at 3 times its strength without its mean per image) the bias explains at most 25%. c at 80% or more in its top direction with a bias that explains over 50%: the split over-reports, and c's share is the floor beside every bias share. c is dropped if its teacher's change at the output is under a tenth of a's")
+def planted_teacher():
+    r = get("s61_planted")["rule"]
+    if not r["complete"]:
+        raise KeyError(f"the three planted cases trained and read (read: {', '.join(r['cases']) or 'none'})")
+    c = r["cases"]
+    learnt = ", ".join(f"{k} {pct(v['learned'])}" for k, v in c.items())
+    detail = "; ".join(f"{k}: cosine with the planted vector {c[k]['cos']:+.2f}, bias explains {pct(c[k]['explained'])}, top direction {pct(c[k]['top'])}" for k in ("a", "b"))
+    detail += f"; c: bias explains {pct(c['c']['explained'])}, top direction {pct(c['c']['top'])}, its teacher's change {r['c_loss_against_a']:.2f} of a's" + (" (dropped)" if r["c_dropped"] else "")
+    detail += f"; the students learnt {learnt} of their teacher's change ({c['a']['captions']} captions)"
+    outcome = {"calibrated": verdict(True), "not calibrated": verdict(False)}.get(r["outcome"], r["outcome"])
+    return outcome, detail, {"cases": c, "outcome": r["outcome"], "floor": r["floor"], "c_dropped": r["c_dropped"], "over_reports": r["over_reports"]}
+
+
+@rule("study 62", "on DreamShaper 8 and on Counterfeit V2.5 the base model's bias (study 40's b64c, read from COCO items 10,000 to 10,063) keeps at least 85% of the adapter's gain on that model, and its difference to the full adapter is at most 0.2 points below the same difference on the base model, on four of five methods on both models; under 70% on two or more methods of a model on which the bias read again on that model keeps at least 85% says the bias belongs to the checkpoint")
+def bias_transfer():
+    r = get("s62_bias_transfer")["rule"]
+    if not r["complete"]:
+        raise KeyError(f"both fine-tunes, the five methods' three arms and study 40's side on {r['thresholds']['captions']} captions")
+    parts = []
+    for model, v in r["models"].items():
+        worse = v["worse_than_on_the_base_model"]
+        parts.append(f"{model} ({v['captions']} captions): the base model's bias keeps {span(v['b64'].values())}, the bias read on {model} {span(v['b64ft'].values())}, the adapter without the bias {span(v['nc64on'].values())}; "
+                     f"further below the full adapter than on the base model by {span(worse.values(), lambda x: f'{x:+.2f}')} points; carries over on {len(v['carries_over'])} of {len(v['b64'])} ({', '.join(v['carries_over']) or 'none'}); the checkpoint's on {', '.join(v['checkpoint']) or 'none'}")
+    numbers = {model: {k: v[k] for k in ("b64", "b64ft", "nc64on", "worse_than_on_the_base_model", "carries_over", "checkpoint")} for model, v in r["models"].items()}
+    return r["outcome"], "; ".join(parts), numbers
+
+
 def ran(r: dict | None) -> bool:
     return r is not None and r["outcome"] != "not run"
 
@@ -973,6 +1029,13 @@ def framing(rules: dict, flags: dict, said: dict, allowed: dict, reading: dict) 
     reward = sd["numbers"].get("reward", {}) if ran(sd) else {}
     row("LoRAs trained with a reward reduce the same way", "a joint statement with arXiv 2611.26627; what is new is the agreement across methods and the necessity", max(reward.values()) >= 0.85 if reward else None, "rule 2.2: the reward LoRA's constant keeps " + (", ".join(f"{k} {pct(v)}" for k, v in reward.items()) if reward else "not read"), {"reward": reward}, [] if reward else [job(sd, "s20_sd35_quality")])
     row("SD3.5 Medium does not run or does not hold", "UNet models and SD3 Medium; the contrast with reward training is written as one between papers", sd["outcome"] != "holds" if sd else True, f"rule 2.2 {sd['outcome'] if sd else 'not run'}" + ("" if ran(sd) else f" ({job(sd, 's20_sd35_quality')}): met while it is not run"), {})
+    # The section "Added on 13 December 2026": a row for each optional study whose rule says what the paper then writes.
+    fs, pt, bt = r("full_students"), r("planted_teacher"), r("bias_transfer")
+    read = ran(fs) and fs["outcome"] != "not read"
+    row("full few-step students are their mean shift too", "the claim is written for few-step distillation, not only for LoRAs, and 'LoRAs' can leave the title; where it is a property of the LoRA, 'LoRAs' stays, with study 60's number", fs["outcome"] == "holds" if read else None, f"study 60 {fs['outcome'] if fs else 'not run'}" + (f": {fs['detail']}" if ran(fs) else ""), fs["numbers"] if ran(fs) else {}, [] if ran(fs) else [job(fs, "s60_full_students")])
+    floor = None if not ran(pt) or pt["numbers"]["c_dropped"] else pt["numbers"]["over_reports"]
+    row("the split finds a bias where the teacher's change has no mean", "the share that c's student gives its bias is stated as a floor beside every bias share", floor, f"study 61 {pt['outcome'] if pt else 'not run'}" + (f": {pt['detail']}" if ran(pt) else ""), {"floor": pt["numbers"]["floor"], "c_dropped": pt["numbers"]["c_dropped"]} if ran(pt) else {}, [] if ran(pt) else [job(pt, "s61_planted")])
+    row("the bias belongs to the checkpoint", "the bias is read again on each fine-tuned checkpoint; carrying over to fine-tunes is said of the adapter, not of its bias", bt["outcome"] == "belongs to the checkpoint" if ran(bt) else None, f"study 62 {bt['outcome'] if bt else 'not run'}" + (f": {bt['detail']}" if ran(bt) else ""), bt["numbers"] if ran(bt) else {}, [] if ran(bt) else [job(bt, "s62_bias_transfer")])
     return rows
 
 

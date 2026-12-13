@@ -25,7 +25,8 @@ and one seed, with a second seed for three arms of section 20. Findings 26 onwar
 summarise them. The laptop runs were stopped on 6 December. The tests of the plan that
 they did not reach are left for a rented GPU, where they can run at the plan's sizes;
 section 30 checks that the two machines give the same scores. The scripts of those
-tests (studies 43 to 52) were written by 9 December and studies 53 to 59 by 12 December.
+tests (studies 43 to 52) were written by 9 December, studies 53 to 59 by 12 December and
+three optional studies, 60 to 62, on 13 December.
 Together they make the December GPU run, which is prepared and has not run
 ([GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started));
 this document has no result of theirs yet. How their results will be read was fixed
@@ -3977,7 +3978,7 @@ After the laptop runs of December (sections 19 to 29). Each row is a rule from t
 their thresholds were proposals when these runs were read; the advisor agreed to them on
 10 December 2026 ([analysis plan](ANALYSIS_PLAN.md)). The runs are smaller than the
 plan's: 50 to 500 captions and one seed. The rules of the December run, those of its new
-studies 53 to 59 among them, are in the analysis plan; that run is prepared and has not
+studies 53 to 62 among them, are in the analysis plan; that run is prepared and has not
 run, and `s52_rules.py` reads every rule, with the verdict, once its files are there.
 
 | Rule in the paper plan | Outcome |
@@ -4129,7 +4130,7 @@ reason.
 .venv/bin/python scripts/study/s52_rules.py                       # the table of plan rules above; no image generation; reads the result files
 ```
 
-The December GPU run (studies 43 to 59, with changes to several earlier studies) is
+The December GPU run (studies 43 to 62, with changes to several earlier studies) is
 prepared and has not run. Its queue is in `runs/pod/queue_dec/`, outside git, with
 `pipeline.sh` as the entry point; the
 [GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started)

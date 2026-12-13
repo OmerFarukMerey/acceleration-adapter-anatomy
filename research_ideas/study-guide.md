@@ -377,10 +377,13 @@ Every script starts with a description of what it asks and how to run it. Read t
   24). The stored embeddings of the run at scale were read for how varied each form's
   images are: the constants give more varied images than the adapter they came from, at
   equal score (section 25).
-- **10 to 12 December.** The advisor agreed to the
+- **10 to 13 December.** The advisor agreed to the
   [analysis plan](../docs/ANALYSIS_PLAN.md) on 10 December. Studies 53 to 59 were written
   for the December run: the base model under more samplers, a colour and tone null,
   guidance and timestep readings of the bias, its geometry, an exchange of the adapter's
-  output between images, a pool of 29 unrelated LoRAs, and image-level readings. They are
-  prepared, not run. A search of 10 December placed the work they answer to (section 12 of
-  the literature review, and the seven readings of 10 December above).
+  output between images, a pool of 29 unrelated LoRAs, and image-level readings. On 13
+  December three optional studies followed: two fully fine-tuned students against their
+  LoRA twins (60), teachers with a planted constant (61), and the bias on fine-tuned
+  checkpoints (62). All of them are prepared, not run. A search of 10 December placed the
+  work they answer to (section 12 of the literature review, and the seven readings of 10
+  December above).

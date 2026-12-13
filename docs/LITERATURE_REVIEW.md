@@ -570,11 +570,14 @@ November 2026 is concurrent.
   ([2510.07364](https://arxiv.org/abs/2510.07364), 8 October 2025 [E]) finds that RL
   re-orchestrates what the base model has while supervised fine-tuning installs new
   mechanisms, a prior against "distillation is a shift" that the paper has to answer.
+  Study 61 calibrates the read-off on teachers with a planted constant and on one whose
+  change has no mean.
 - **Distilling a shifted teacher.** Subliminal learning
   ([2606.00995](https://arxiv.org/abs/2606.00995), 31 May 2026 [E]): a student trained on
   the outputs of a steered teacher learns the steering vector, and needs an adaptive
   optimiser to do so. If a guided teacher differs from the unguided student by a nearly
-  constant shift, it predicts a bias; it bears on study 50 and on the gradient account.
+  constant shift, it predicts a bias; it bears on study 50 and on the gradient account,
+  and study 61 distils a teacher with a planted constant on purpose.
 - **The names of the controls.** Optimal ablation
   ([2409.09951](https://arxiv.org/abs/2409.09951), 16 September 2024 [E]) compares ways of
   replacing a component's output. In its terms the bias read off is a mean ablation of the
@@ -637,7 +640,8 @@ the column norms, the direction change the mean distance between the unit column
 58 computes both for the five adapters with these definitions and calls the result
 "direction, not norm" if their ratio is 5 or more on all five. How the paper averages over
 layers is not spelled out there; study 58 takes a plain mean. It is concurrent under the
-ICML rule.
+ICML rule. Study 60 reads the mean shift of two fully fine-tuned few-step students, the
+kind of change this paper describes.
 
 **Guidance as a mean shift.** Study 55 asks whether the bias is the base model's own
 guidance, a moved timestep or a correction that could sit outside the layers; these papers
@@ -667,9 +671,12 @@ are why.
   ([2609.38154](https://arxiv.org/abs/2609.38154), 29 September 2026 [E]) and Decompose
   the Distillation ([2611.05755](https://arxiv.org/abs/2611.05755), 3 November 2026 [E])
   store guidance, or guidance and few steps, as plug-in modules that read the input. None
-  of their abstracts claims a constant. [2611.27288](https://arxiv.org/abs/2611.27288) (20
-  November 2026 [E]) keeps the base model's guidance contrast as a prior during RL
-  fine-tuning; study 55 (c) reads the bias against that contrast, caption by caption.
+  of their abstracts claims a constant. LongLive-Plug plugs its modules into 54
+  downstream models without retraining; study 62 asks whether the bias read on the base
+  model carries over to two fine-tunes as the adapter does.
+  [2611.27288](https://arxiv.org/abs/2611.27288) (20 November 2026 [E]) keeps the base
+  model's guidance contrast as a prior during RL fine-tuning; study 55 (c) reads the bias
+  against that contrast, caption by caption.
 - **Tone, brightness and frequency.** Common noise schedules are flawed
   ([2305.08891](https://arxiv.org/abs/2305.08891), 15 May 2023 [E]): they keep Stable
   Diffusion's images at medium brightness; its rescaled guidance is one of study 53's

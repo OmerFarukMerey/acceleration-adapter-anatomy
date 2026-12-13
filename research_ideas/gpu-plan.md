@@ -33,6 +33,9 @@ run's tests was agreed with the advisor on 10 December. Studies 53 to 59 and cha
 earlier studies were added to the second run's queue, which now has 46 job files. They are
 prepared, not run: the second run has no result yet.
 
+Update, 13 December: three optional studies, 60 to 62, were added as waiting jobs (49 job
+files), with their rules in the analysis plan's section "Added on 13 December 2026".
+
 ## Before the first run
 
 1. **Code.** Clone the repository and install with `pip install -e '.[dev,study]'`. Run
@@ -376,15 +379,16 @@ The queue scripts and their logs are kept outside git, in `runs/pod/queue/` and
 The laptop ran parts of the paper plan on 5 and 6 December, with 50 to 500 captions and
 one seed (results, sections 19 to 29). A second rented machine is to repeat those studies
 at larger sizes, to run the ones the laptop did not reach, and to run studies 53 to 59,
-written on 10 to 12 December (prepared, not run). The laptop's runs stand as
+written on 10 to 12 December, and the optional studies 60 to 62, written on 13 December
+(prepared, not run). The laptop's runs stand as
 pilots: the same arms on the laptop and on the first rented machine differ by at most
 0.003 PickScore points on 500 captions (results, section 30). The run's tests are read
-by the [analysis plan](../docs/ANALYSIS_PLAN.md), agreed on 10 December, with its section
-"Added on 12 December 2026".
+by the [analysis plan](../docs/ANALYSIS_PLAN.md), agreed on 10 December, with its sections
+"Added on 12 December 2026" and "Added on 13 December 2026".
 
 The queue is in `runs/pod/queue_dec/`, outside git like the first one. Every job is the
-laptop queue's command with the caption counts as variables at its top. There are 46 job
-files (12 December): 14 in lane `a`, 11 in lane `b` and 21 waiting.
+laptop queue's command with the caption counts as variables at its top. There are 49 job
+files (13 December): 14 in lane `a`, 11 in lane `b` and 24 waiting.
 
 | File | What it does |
 |---|---|
@@ -454,7 +458,10 @@ person has to give, and is moved into a lane's folder by hand once that is there
 | `17_subject_loras` | 51, then 24, for two subjects (plan 1.5's panel): LoRAs trained here on LCM-LoRA's 278 layers at rank 64 from the DreamBooth data set's dog (5 photos) and backpack (6 photos), `trained-dog` and `trained-backpack` in study 24; 200 captions | a yes to the 11 photos, 1.7 MB, CC-BY-4.0 (`pipeline.sh subjects` fetches them and writes their folders); job b/01 |
 | `18_lora_pool` | 58: agreement among 29 unrelated public LoRAs of SD 1.5, chosen by a fixed rule from the hub's listing of 12 December 2026, as the reference for the few-step adapters; four more few-step groups (SLAM, TLCM, TDM, TLCM for FLUX.1-dev); WaDi's direction and norm statistics. Weights only, apart from a few GPU minutes | a yes to the list, file by file and licence by licence, and to the downloads: 1.66 GB for the pool, 1.65 GB for the four groups, study 8's files where the volume lacks them, 1.98 GB optional (`pipeline.sh fetch lora_pool`) |
 | `19_sd3_split` | 20 with `--split` on SD3 Medium with T5: the bias of all ranks, the adapter without it and a random control, means from COCO items 10,000 to 10,031; 300 captions; about 3 GPU hours | job 03 (the model, its text encoders and the reference arms) |
+| `20_full_students` | 60 (optional): the mean shift of two fully fine-tuned 4-step SDXL students, the UNets of SDXL-Lightning and DMD2, alone on the base weights and taken out of the student, with a random control; their LoRA twins' rows from study 33; 500 captions; about 2 GPU hours | a yes to two UNet files of 5.14 GB each (DMD2's is non-commercial; `pipeline.sh fetch full_twins`); job b/06 |
 | `21_rank_ladder` | 35 at rank 1 and rank 256, the learning rate searched per rank, with study 22's split on each and means from COCO items 10,000 to 10,063; 500 captions | job b/03 and a yes to about 3 GPU hours |
+| `22_planted` | 61 (optional): LoRAs of LCM-LoRA's shape distilled from the base model plus a planted constant (LCM-LoRA's bias, or one of its size turned by 90 degrees) and from a teacher whose change has no mean; the split read on each; no image; about 2.5 GPU hours | jobs a/03 and b/02 and a yes to the hours |
+| `23_bias_transfer` | 62 (optional): the base model's bias, the adapter without it and the bias read again on DreamShaper 8 and Counterfeit V2.5, with the fine-tunes' own reference arms; 500 captions; about 2.5 GPU hours | job a/03, a yes to the two checkpoints (about 6.4 GB; `pipeline.sh fetch finetunes`) and to the hours |
 | `24_text_shift` | 55, one more arm: a constant shift of the 77 by 768 text embedding, trained as study 28's vector is | job b/09 and a yes to about 1.5 GPU hours |
 
 - **Order.** A lane runs its jobs one at a time in name order; with one GPU, lane `b`
@@ -465,14 +472,16 @@ person has to give, and is moved into a lane's folder by hand once that is there
   of a lane. Among the waiting jobs: 01 before 02 and 09; 03 before 19; 05 and 10 before
   11; 07 before 12; 08 before 06, since it is the first use of study 45's code for the
   secondary forms; 06 and 08 after a/14, which chooses study 53's arms; 14 and 21 after
-  b/03; 24 after b/09.
+  b/03; 24 after b/09; 20 after b/06; 22 after a/03 and b/02; 23 after a/03.
 - **Downloads.** `fetch.py` lists every hub file by group, with its size, and
   `pipeline.sh fetch GROUP` fetches a group after a yes. The groups: `lanes` (every
   adapter and base model of lanes `a` and `b`, SDXL-Lightning's 4-step LoRA among them),
   `twins` (waiting jobs 01, 02 and 09), `preference` (07), `sd3_t5` (03 and 19),
   `sd35_weights` and `sd35` (15 and 16), `prompts` (08, through `pipeline.sh prompts`),
   `subjects` (17, through `pipeline.sh subjects`), `lora_pool` (18: 58 files, 29 of them
-  the pool, whose list and licences the owner approves) and `lora_pool_optional`. Not
+  the pool, whose list and licences the owner approves), `lora_pool_optional`,
+  `full_twins` (20: two UNet files of 5.14 GB) and `finetunes` (23: DreamShaper 8 and
+  Counterfeit V2.5, the files study 18 loaded in November). Not
   from the hub, each after a yes: the COCO photos (`pipeline.sh coco`, 6.2 GB; jobs 06,
   13 and 14), the scorers of study 46 (`pipeline.sh more`) and GenEval
   (`pipeline.sh geneval`).
@@ -491,7 +500,9 @@ person has to give, and is moved into a lane's folder by hand once that is there
   resample 1.5, LoRA pool 0.3, SD3 split 3.0), 4.5 for two optional jobs (rank ladder
   3.0, text shift 1.5), about 4.5 for the changes to existing jobs and about 3.5 for
   GenEval's extra seeds. That puts the two lanes near 56 to 61 GPU hours and the whole
-  queue near 165 to 205. None of these numbers is measured.
+  queue near 165 to 205. The three optional studies of 13 December add about 7 more, all
+  in waiting jobs (full students 2, planted teachers 2.5, the bias on fine-tunes 2.5):
+  near 170 to 210 for the whole queue. None of these numbers is measured.
 - **What was tried, and where.** Everything on Stable Diffusion 1.5 and SDXL was run
   once on the laptop with one or two captions, or on made-up scores where only a table
   changed. The two training loops written last (studies 50 and 51) were run on a small
@@ -505,8 +516,8 @@ person has to give, and is moved into a lane's folder by hand once that is there
   prompt file option of study 11, and the three repeated losses of study 49. The two
   copy scripts were run dry, which showed that as first written they would not have
   connected; that is fixed. A first failure on the machine costs a minute, not a run:
-  each of these stops before its first image. The jobs added on 10 to 12 December
-  (a/13, a/14, b/09 to b/11, and waiting jobs 18, 19, 21 and 24) have no result. Each
+  each of these stops before its first image. The jobs added on 10 to 13 December
+  (a/13, a/14, b/09 to b/11, and waiting jobs 18 to 24) have no result. Each
   begins with a quick pass that stops it before the long run if something is wrong, and
   five of them (a/14, b/09, b/10, b/11, wait/19) first draw an image of an earlier study
   again and stop if it does not come back.

@@ -88,8 +88,9 @@ before planning around it.
   now the [analysis plan](../docs/ANALYSIS_PLAN.md): a margin of 0.1 PickScore points
   decides, and the main test is the one on captions 5,000 to 9,999, which nothing has
   used. The pilots of sections 19 to 30 had been seen when it was agreed. Its section
-  "Added on 12 December 2026" sets the rules of studies 53 to 59 before any of them ran.
-  The plan does not make the November thresholds agreed; they stay "proposed".
+  "Added on 12 December 2026" sets the rules of studies 53 to 59 before any of them ran,
+  and its section of 13 December those of three optional studies, 60 to 62. The plan
+  does not make the November thresholds agreed; they stay "proposed".
 - The function test on FLUX.1-dev decided nothing: at 8 steps the base model is already
   0.4 PickScore points from the adapters.
 - The project's first experiment, on LLM-driven weight editing, and the pilots of four

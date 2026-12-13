@@ -5,7 +5,7 @@ generative AI. It explains what the project asks, what has been found so far, wh
 left, and what each result would mean. Updated 30 November 2026, after the runs on a rented
 GPU machine; one row of the risk table was updated on 4 December, and section 9 was added
 on 5 December and extended on 6 December. The part of section 11 on the December run was
-added on 13 December. The numbers are from the
+added on 13 December, with three optional studies the same day. The numbers are from the
 studies in this repository; the full tables are in
 [`docs/RESULTS.md`](../docs/RESULTS.md).
 
@@ -474,6 +474,20 @@ GenEval, a test of whether the right objects, counts and colours are in the pict
   get the split of section 9 (study 24).
 - **Same pictures, or only the same score?** How far the push's pictures are from the
   full adapter's, against how far two random starts are apart (study 59).
+
+Three more studies were added on 13 December as optional, with their rules written down
+in a second dated part before the run:
+
+- **Is a whole fast model a push too?** Two speed-ups for SDXL also come as a complete
+  retrained network, not only as an add-on. Their fixed push is put on the original
+  network and taken out of the retrained one (study 60). If the push carries those too,
+  the claim is about fast sampling in general, not only about add-ons.
+- **Does the method find a push where we put one?** We train add-ons to copy a model to
+  which we added a known push, and one whose change has no fixed part at all. The method
+  should give back the push we put in, and say "no push" for the other (study 61).
+- **Does the push carry over to other versions of the model?** The push read on the
+  original model is put on two community versions of SD 1.5, as the add-ons themselves
+  are, and compared with a push read on each version (study 62).
 
 The earlier tests of this run ask whether adapters that leave guidance to the sampler
 are still a push (studies 43 and 44), whether two more scores agree (study 46), whether

@@ -58,7 +58,8 @@ subject LoRA'ları burada eğitiliyor (çalışma 51, DreamBooth veri setinin k�
 fotoğraf, ve sırt çantası, 6 fotoğraf; çalışma 24'te `trained-dog` ve
 `trained-backpack`); ayrılmış caption'lardaki ek seed'ler LCM-LoRA ve Hyper-SD'de.
 FLUX.1-dev tek bir RTX 4090'a bu testler için sığmıyor; bu koşuda yalnızca ağırlıklarıyla
-(çalışma 58) yer alıyor.
+(çalışma 58) yer alıyor. Aynı gün seçmeli listenin kalan üç deneyi de yazıldı (çalışma
+60–62); kuralları analiz planının "Added on 13 December 2026" bölümünde.
 
 Yeni çalışmalar (script'i ve işi hazır, koşulmadı):
 
@@ -73,6 +74,9 @@ Yeni çalışmalar (script'i ve işi hazır, koşulmadı):
 | 59 | Görüntü düzeyinde okumalar: her kolun görüntüsünün tam adaptörünkine DINOv2 ve CLIP uzaklığı, seed'ler arası tabana karşı; parlaklık ve yüksek frekans payı | 1.5'in DINOv2 ölçüsü, 2.1'in görüntü uzaklıkları; özetteki "aynı görüntüler değil" cümlesi | b/07 |
 | 20 `--split` | SD3 Medium'da (T5 ile) bias tek başına, bias'sız adaptör ve random kontrol | 1.9 ve 1.1'in transformer'daki karşılığı | wait/19 |
 | 35, rank 1 ve 256 | Aynı recipe'le rank merdiveni | 1.10 ve 2.7 | wait/21 |
+| 60 (seçmeli) | Tam fine-tune edilmiş iki 4-step SDXL student'ı (SDXL-Lightning ve DMD2 UNet'leri): her değişen modülün ortalama kayması base ağırlıklarda tek başına, student'tan çıkarılmış hali ve random kontrol; LoRA ikizleri çalışma 33'ten | Başlıktaki "LoRAs": iddia tam student'lara da uzuyor mu | wait/20 |
+| 61 (seçmeli) | Yerleştirilmiş sabitli teacher'lardan (LCM-LoRA'nın bias'ı ya da onun boyunda 90 derece döndürülmüş bir sabit) ve ortalaması olmayan bir teacher'dan distill edilen LoRA'lar; ayrıştırma cevabı bilinen durumda kalibre ediliyor | Ana ölçümün kalibrasyonu; "okuma her şeyde bias bulur" itirazı | wait/22 |
+| 62 (seçmeli) | Base model'de okunan bias DreamShaper 8 ve Counterfeit V2.5'te; fine-tune'ların kendi referans kolları ve her birinde yeniden okunan bias | Bias da adaptör gibi fine-tune'lara taşınıyor mu | wait/23 |
 
 Mevcut çalışmalardaki değişiklikler: çalışma 35 eğitim caption'larının iki yarısında iki
 LoRA daha eğitiyor ve hiçbir varyantı ortalamaların okunduğu 64 caption'da eğitilmiyor
@@ -87,12 +91,13 @@ SDXL base). 25, 33, 36, 39 ve 44'ün bias ve kalan ortalamaları, çalışma 40'
 yazdırıyor ("Sonuca göre çerçeve"nin altında).
 
 Kuyruk `runs/pod/queue_dec` içinde (git'te değil; giriş noktası `pipeline.sh`): lane a'da
-14, lane b'de 11 iş, 21 bekleyen iş (46 iş dosyası). Bekleyen bir iş, koşulu sağlanınca
+14, lane b'de 11 iş, 24 bekleyen iş (49 iş dosyası). Bekleyen bir iş, koşulu sağlanınca
 (yazarın onayladığı bir indirme, bir lisans, analiz planının commit'i) elle bir lane'e
 alınır. İndirmeler makine kiralandığında yazarın onayını bekliyor; `fetch.py` grupları
-listeliyor (yeni: `prompts`, `subjects`, `lora_pool` ve `lora_pool_optional`; `lora_pool`
-58 dosya, 29'u havuz, havuzun listesini ve lisanslarını yazar onaylıyor). GPU saati
-tahmini "Maliyet ve bırakma sırası"nda. Planın maddeleri ve işleri:
+listeliyor (yeni: `prompts`, `subjects`, `lora_pool`, `lora_pool_optional`, `full_twins`
+ve `finetunes`; `lora_pool` 58 dosya, 29'u havuz, havuzun listesini ve lisanslarını yazar
+onaylıyor; `full_twins` 5,14 GB'lık iki UNet, DMD2'ninki ticari olmayan lisanslı). GPU
+saati tahmini "Maliyet ve bırakma sırası"nda. Planın maddeleri ve işleri:
 
 | Plan maddesi | Çalışma | İş (`queue_dec`) |
 |---|---|---|
@@ -117,7 +122,7 @@ tahmini "Maliyet ve bırakma sırası"nda. Planın maddeleri ve işleri:
 | 2.4 | 34 | b/04 |
 | 2.5 | 11, 33, 47 (SDXL) | wait/10, b/06, wait/11 |
 | 2.6 | 25 | a/07, wait/09 |
-| Numaralı bir madde değil | referans kollar; 36 (YOSO), 39, 37 (block çıktıları), 54, 56, 59 ve yeniden okumalar | a/01; a/04, a/06, a/09, a/13, b/10, b/07 |
+| Numaralı bir madde değil | referans kollar; 36 (YOSO), 39, 37 (block çıktıları), 54, 56, 59 ve yeniden okumalar; seçmeli 60, 61, 62 | a/01; a/04, a/06, a/09, a/13, b/10, b/07; wait/20, wait/22, wait/23 |
 
 | Plan maddesi | Durum (6 Aralık) | Sonuç |
 |---|---|---|
@@ -338,9 +343,9 @@ ortalamaları 0,5, görüntü okumaları 0,3, renk null'u 0,8, base sampler'lar 
 caption'larda bias kolları 7,5, guidance ve zaman 3,0); sıradaki 7,6 (bias geometrisi 2,8,
 resample 1,5, LoRA havuzu 0,3, SD3 split 3,0); seçmeli listeden alınanlar rank merdiveni
 3,0 ve text embedding kayması 1,5; mevcut işlerdeki değişiklikler yaklaşık 4,5; GenEval
-seed'leri yaklaşık 3,5. Hazırlanmayanlar (dışarıda): tam bir fine-tune ile LoRA'sının
-karşılaştırması, yerleştirilmiş bir sabit taşıyan teacher, bias'ın başka fine-tune'lara
-taşınması.
+seed'leri yaklaşık 3,5. Seçmeli listenin kalan üç deneyi de 13 Aralık'ta bekleyen iş
+olarak eklendi, yaklaşık 7 saat: tam student'lar 2, yerleştirilmiş sabitli teacher'lar
+2,5, bias'ın fine-tune'larda okunması 2,5. Bütün kuyruk böylece yaklaşık 170–210 GPU saat.
 
 Fizibilite kontrolünün vardığı sonuç: GPU bütçesi ve takvim yetiyor, yetmeyen tek
 öğrencinin mühendislik zamanı (yaklaşık on iki yeni script, ikinci bir yazılım ortamı,
@@ -368,7 +373,9 @@ sonra ve commit'ten önce yazıldı. İçinde: yeni çalışmaların kuralları 
 kollarına karşı da; ikincil okumalar (ayrılmış caption'larda ve fotoğraf dışı prompt'larda
 bias tek başına ve bias'sız kalan, GenEval'da bias tek başına ve pass@k); ve
 `s52_rules.py`'nin kararı nasıl yazdırdığı (main track'e karşı üç bayrak, fiil, "are"nin
-kullanılıp kullanılamayacağı, "Sonuca göre çerçeve"nin satırları). 29 Kasım koşusunun
+kullanılıp kullanılamayacağı, "Sonuca göre çerçeve"nin satırları). "Added on 13 December
+2026" bölümü 12 Aralık bölümü commit'lendikten sonra ve koşudan önce yazıldı: üç seçmeli
+çalışmanın (60–62) kuralları; önceki hiçbir kuralı değiştirmiyor. 29 Kasım koşusunun
 eşikleri "önerildi, onaylanmadı" olarak kalıyor; analiz planı bunu değiştirmiyor.
 
 Aşağıdaki liste 4 Aralık'taki öneriler olarak duruyor. Bu plandaki eşiklerle analiz planı
@@ -453,6 +460,9 @@ Fizibilite kontrolünün plana eklediği, planda adı geçmeyen riskler:
 | GenEval'da ya da fotoğraf dışı prompt'larda kayıp | "Fotoğraf prompt'larında bütünsel kalite"; kayıp, prompt'a bağlı kalanın taşıdığı şey olarak raporlanır |
 | RL LoRA'ları da aynı okumayla indirgenir | 2611.26627 ile ortak bir ifade; yenilik yöntemler arası uyum ve gereklilikte |
 | SD3.5 Medium koşmaz ya da tutmaz | UNet modelleri ve SD3 Medium; RL karşıtlığı "makaleler arası" diye yazılır |
+| Tam few-step student'lar da ortalama kaymalarından ibaret (çalışma 60, iki student'ta da) | İddia yalnızca LoRA'lar için değil, few-step distillation için yazılır; "LoRAs" başlıktan çıkabilir. LoRA'ya özgü çıkarsa "LoRAs" kalır, çalışma 60'ın sayısıyla |
+| Ayrıştırma, değişiminin ortalaması olmayan bir teacher'da da bias buluyor (çalışma 61, c) | c'nin payı her bias payının yanında taban olarak verilir |
+| Bias checkpoint'e ait (çalışma 62) | Bias her fine-tune'da yeniden okunur; fine-tune'lara taşınma bias'ın değil adaptörün özelliği olarak yazılır |
 
 `scripts/study/s52_rules.py`, kural tablosundan sonra bu tablonun koşulları sayılarla
 sağlanan satırlarını, her birini sağlayan sayılarla birlikte yazdırır; ayrıca main
@@ -476,7 +486,8 @@ Her durumda özet şunları söylemeli: tek sabit aynı kalitede ama farklı bir
 - **SD 1.5 ve SDXL'de daha çok caption.** Genellemeyi sınırlayan caption sayısı değil,
   adaptör sayısı.
 - **Tam fine-tune'ların bias kısmı.** Başlık "LoRAs" diyor; tam fine-tune'lar kapsam dışı
-  olarak yazılır.
+  olarak yazılır. 13 Aralık: iki SDXL student'ında seçmeli çalışma 60 olarak geri alındı;
+  sonucu "Sonuca göre çerçeve"de başlığın kelimesini belirliyor.
 - **RL makalesinin fit prosedürünü SD3.5 Medium'da yeniden kurmak.** Kodu yayımlanmadı;
   SD 1.5'teki 2.4 yeter.
 - **Üçüncü taraf LCM-LoRA checkpoint'leri, toy model, Qwen-Image ve video modelleri,

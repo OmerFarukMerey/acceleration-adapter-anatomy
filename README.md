@@ -22,7 +22,7 @@ three seeds on Stable Diffusion 1.5; the function tests cover SDXL, SD3 Medium a
 FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned models.
 The laptop tests of the paper plan ran on 5 and 6 December. They were stopped then: what
 they did not reach is left for a rented GPU, at the plan's sizes. The scripts for that
-run were written from 7 to 12 December (studies 43 to 59, and additions to earlier
+run were written from 7 to 13 December (studies 43 to 62, and additions to earlier
 studies); they are prepared, not run, and have no results yet. Status on 13 December
 2026.**
 
@@ -221,10 +221,11 @@ PickScore with a 95% bootstrap interval over captions, a margin of 0.1 points th
 decides (0.2 as a sensitivity reading), the two-constant form as the form tested, at
 least four of five methods, and COCO captions 5,000 to 9,999 kept aside and used once, by
 study 45. Its section "Added on 12 December 2026" gives the rules of the studies added
-since, and how `s52_rules.py` prints the verdict.
+since, and how `s52_rules.py` prints the verdict; the section "Added on 13 December 2026"
+gives those of three optional studies, 60 to 62.
 
-The December GPU run is prepared, not run. Beside studies 43 to 52 it now has seven new
-studies:
+The December GPU run is prepared, not run. Beside studies 43 to 52 it now has ten new
+studies, the last three optional:
 
 - **s53:** the base model with guidance under more samplers and schedules at 8 and 16
   network evaluations.
@@ -237,6 +238,12 @@ studies:
   more few-step groups, weights only.
 - **s59:** image-level readings: distances to the full adapter's image, brightness and
   high-frequency share.
+- **s60:** two fully fine-tuned 4-step SDXL students (SDXL-Lightning, DMD2): is a full
+  few-step student its mean shift too, as its LoRA twin is?
+- **s61:** LoRAs distilled from teachers with a planted constant, and from one whose
+  change has no mean: what the split returns when the answer is known.
+- **s62:** the base model's bias on two fine-tuned checkpoints (DreamShaper 8,
+  Counterfeit V2.5): does it carry over as the adapter does?
 
 Its downloads, and the list and licences of the 29 LoRAs, wait for the author's yes. The
 non-photo prompts are 800 of the HPS v2 benchmark; two subject LoRAs are trained for
@@ -250,7 +257,7 @@ section 11 of the [literature review](docs/LITERATURE_REVIEW.md).
 | [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf) | The one-page course proposal |
 | [`research_ideas/proposal.md`](research_ideas/proposal.md) | Questions, hypotheses with their current state, plan, timeline and risks |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Every result so far, with tables, images and limits |
-| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 December) |
+| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 and 13 December) |
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
 | [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
@@ -282,7 +289,7 @@ research_ideas/              Proposals, plain-language plan, study guide and GPU
 docs/RESULTS.md              All results so far (sections 1 to 30)
 docs/ANALYSIS_PLAN.md        How the December run's tests are read (agreed 10 December)
 docs/LITERATURE_REVIEW.md    Background and related work
-scripts/study/               The studies, s1 to s59 (adapters.py holds the adapter list)
+scripts/study/               The studies, s1 to s62 (adapters.py holds the adapter list)
 results/study/               Their outputs: JSON tables, figures and image sheets
 scripts/pilots/              The first LCM-LoRA dissection and its controls
 results/pilots/              Their outputs
