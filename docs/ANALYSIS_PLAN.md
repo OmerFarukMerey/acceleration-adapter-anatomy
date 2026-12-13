@@ -284,6 +284,45 @@ whose conditions the numbers meet. A flag whose study has not run is undetermine
 the job that would run it is named. The script prints; the decision is taken by the
 author and the advisor.
 
+## Added on 13 December 2026
+
+Written after the section above was committed and before the run, for three optional
+studies added to the run on 13 December. Like that section, it was written after the
+meeting of 10 December. It adds rules and changes none of the rules above, so it is not a
+deviation. No number of these studies had been seen. `s52_rules.py` reads these rules too.
+
+### The studies
+
+| Study | Rule | Seen |
+|---|---|---|
+| 60 | Two fully fine-tuned 4-step SDXL students, the UNets of SDXL-Lightning and DMD2, each under its LoRA twin's sampler, on captions 0 to 499. A student acts as its mean shift if the mean shift of every changed module, alone on the base weights, keeps at least 85% of the student's PickScore gain over the 4-step base model (lower end at least 75%), the student without it at most 25% (upper end at most 35%), and the shifts turned to random directions at the same size at most 10%. On both students, the claim is written for few-step distillation, not only for LoRAs. The shifts under 50% or the student without them over 50% on both: a property of the LoRA, and "LoRAs" stays in the title with this number. Otherwise a difference of degree, reported beside the LoRA twins of study 33. A student whose remainder had not settled after 6 rounds, or whose gain has a lower end at or below zero, is not read | No |
+| 61 | The split calibrated on a known answer: LoRAs of rank 64 on LCM-LoRA's 278 layers, distilled from the base model plus a constant planted per layer and step, LCM-LoRA's bias (a) or a constant of its size turned by 90 degrees (b). Calibrated if, for a and b, the student's bias has a signed cosine of at least 0.9 with the planted vector, explains at least 90% of the student's change at the network's output (study 26's measure), and the student holds at least 93% of its energy in its top direction; and if, for a teacher whose change has no mean (c: LCM-LoRA at three times its strength without its mean per image), the student's bias explains at most 25% | No |
+| 61 | If c's student holds 80% or more of its energy in its top direction and its bias explains over 50%, the split over-reports, and the paper states c's share as a floor beside every bias share. c is not read if its teacher's change at the output is under a tenth of a's | No |
+| 62 | On DreamShaper 8 and Counterfeit V2.5 (study 18's fine-tunes), 4 steps, captions 0 to 499: the base model's bias carries over if it keeps at least 85% of the adapter's PickScore gain on that model and its difference to the full adapter there is at most 0.2 points worse than the same difference on the base model (study 40, paired per caption), on four of five methods on both models. Read only when both models, the three arms of all five methods and study 40's side cover 500 captions | No |
+| 62 | If on a model the base model's bias keeps under 70% on two or more methods on which the bias read again on that model keeps at least 85%, the bias belongs to the checkpoint, and the paper says so. Any other outcome fails the rule | No |
+
+### Data of these studies
+
+- Study 60 reads each student's mean shifts on the student's own path from COCO items
+  10,000 to 10,063 and makes its images on captions 0 to 499, seed 0. The rows of the
+  4-step base model and of the LoRA twins are study 33's (job b/06), on the same captions
+  and seed.
+- Study 61 trains on study 28's unguided teacher paths from COCO item 10,064 on (1,000
+  captions, two passes), reads each student's bias from items 10,000 to 10,063, and
+  measures it at the output on items 11,064 to 11,263, which it did not train on.
+- Study 62 reads the base model's means as study 40 does and each fine-tune's own means
+  from the same items. It makes its own reference arms on each fine-tune, the fine-tune
+  alone and the full adapters, since study 18's scores come from the November run.
+
+### How they enter the verdict
+
+None of the three changes the three flags of "What the outcomes decide". `s52_rules.py`
+prints their rules with the others, and three rows after those of the paper plan's table
+"Sonuca göre çerçeve": study 60 says whether "LoRAs" can leave the title, study 61
+whether c's share is stated as a floor, and study 62 whether the bias is said to belong
+to the checkpoint. If a or b of study 61 is not calibrated, the rule table says so, and
+what the paper then says is decided by the author and the advisor.
+
 ## Deviations
 
 None so far. A deviation from this plan is listed here with its date and its reason, and
