@@ -134,9 +134,22 @@ def measure(b, parts: dict, minus: dict | None, items: list, run, steps: int = S
             calls[n][state["step"]] += 1
             if state["first"] and not reads_prompt(n):
                 # The same mean from the dense change, once per layer: guards the shapes and strides.
-                dense = ((u * s) @ vh).view_as(module.weight)
-                d = F.conv2d(x, dense, stride=module.stride, padding=module.padding).mean((0, 2, 3)) if isinstance(module, torch.nn.Conv2d) else F.linear(x, dense).flatten(0, -2).mean(0)
-                worst[0] = max(worst[0], float((d - u @ (s * c)).norm() / d.norm().clamp_min(1e-12)))
+                # Both sides are computed again here in full float32. TF32 (on by default for cuDNN
+                # convolutions) rounds to 10-bit mantissas, and against a small mean (rank 1, a style
+                # LoRA) that error alone exceeds the limit. The mean recorded above is not touched.
+                tf32 = torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32
+                torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
+                try:
+                    dense = ((u * s) @ vh).view_as(module.weight)
+                    if isinstance(module, torch.nn.Conv2d):
+                        exact = F.conv2d(x, v, stride=module.stride, padding=module.padding).mean((0, 2, 3))
+                        d = F.conv2d(x, dense, stride=module.stride, padding=module.padding).mean((0, 2, 3))
+                    else:
+                        exact = F.linear(x, v).flatten(0, -2).mean(0)
+                        d = F.linear(x, dense).flatten(0, -2).mean(0)
+                finally:
+                    torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = tf32
+                worst[0] = max(worst[0], float((d - u @ (s * exact)).norm() / d.norm().clamp_min(1e-12)))
         return hook
 
     b.install(parts if install else None)
