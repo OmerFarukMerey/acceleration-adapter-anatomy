@@ -446,3 +446,34 @@ and commit this file before opening COCO items 5,000–9,999.
   static removal controls. S26 replays matched stepwise interventions on the full
   trajectory. The extra controls and the optional S17 and S28 experiments are
   exploratory. The [run notes](EVALUATION.md) give commands and scope.
+
+### 14 December 2026 · Decisions at the start of the run
+
+Recorded on 14 December 2026 at 21:20 UTC. The two lanes had started at 20:05 UTC. Only
+jobs a/01 (study 7's reference images) and b/02 (study 28's teacher paths and training)
+were running. No job that reads a bias split had finished, study 35 had not started, and
+no held-out caption had been opened.
+
+1. **Study 50 runs whatever study 35 shows.** The paper plan and the queue ran study 50
+   (job wait/14) only if study 35's outcome was in favour. The owner lifted that
+   condition before study 35 (job b/03) started.
+2. **Study 58 keeps its 29 LoRAs.** Two entries of `lora_pool_default.json` could not be
+   fetched as listed. The hub no longer serves the listed revision of
+   `neonforestmist/sd15-storybook-anime-lora`; its current revision holds a file of the
+   same name and size. The file of `Saitun/catconcept` has a name that begins with a
+   space. The approved list `runs/study/lora_pool.json` corrects these two fields and
+   says so. No file of the pool had been opened and no cosine seen.
+3. **The second held-out seed stays as agreed**: LCM-LoRA and Hyper-SD only. The option
+   `S45_ALL_SEEDS` is not used.
+4. **The self-check of studies 22 and 33 runs in full float32** (commit f74e92c). On the
+   run's CUDA card PyTorch computes convolutions in TF32, whose rounding alone put the
+   check over its limit of 0.01 for a small mean (rank 1 of PCM and Hyper-SD, a style
+   LoRA). The check now computes its two sides again without TF32. No recorded mean and
+   no rule changes.
+5. **The held-out job runs under this plan as it stands.** The entry "Pre-run changes
+   proposed for review" above asks for the final decision to be recorded and committed
+   before COCO items 5,000–9,999 are opened. The owner decided on 14 December to run
+   the held-out job (wait/06) before that discussion with the advisor. What the advisor
+   decides about those changes is recorded here afterwards. Until then both readings
+   that the entry names are reported: the proposed PickScore outcome beside
+   `numbers.original_joint`, and the shares against both references.
