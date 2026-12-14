@@ -9,11 +9,16 @@ It is an individual term project for Generative Models for Multimedia at METU. T
 one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
 version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
-far are in [`docs/RESULTS.md`](docs/RESULTS.md). Results last updated 6 December 2026;
-the paper plan was written on 4 December and has status notes up to 14 December; the
+far are in [`docs/RESULTS.md`](docs/RESULTS.md). The development analysis was corrected
+on 14 December 2026. No new images were generated for that correction. The
+paper plan was written on 4 December and has status notes up to 14 December. The
 related work was last extended on 10 December. The
 [analysis plan](docs/ANALYSIS_PLAN.md), which fixes how the next tests are read, was
 agreed with the advisor on 10 December 2026 and extended on 12, 13 and 14 December.
+
+**Before the next run**, review the [proposed amendments](docs/ANALYSIS_PLAN.md#deviations)
+and [evaluation commands and checks](docs/EVALUATION.md). The new readings still
+need advisor review. The reserved COCO evaluation has not run.
 
 ## Current direction
 

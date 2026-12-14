@@ -11,9 +11,9 @@ image itself (`stats`). This table reads them for every arm of the studies named
   to_ref25      the same to the base model's 25-step image with guidance
   seed_floor    the distance between the full adapter's own images of noise seeds 0 and 1: what
                 "another image of the same caption" means in this embedding. For CLIP the two
-                seeds of the run at scale, for DINOv2 study 22's second seed. Where a study's
-                captions have no second seed, the floor of study 7's captions is used and the row
-                says that it is not paired
+                seeds of the run at scale, for DINOv2 study 22's second seed. Fresh S45
+                samples require both seeds of the same captions and the same scorer.
+                Without a second seed the absolute paired distances are still reported.
   ratio         the median of to_full over the median of seed_floor on the same captions, with a
                 bootstrap interval over captions. 0: the same image; 1: as far from the
                 adapter's image as another seed is
@@ -48,6 +48,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+import evaluation_cache as provenance  # noqa: E402
 from adapters import ADAPTERS  # noqa: E402
 from s46_more_scores import STATS  # noqa: E402
 
@@ -98,12 +99,17 @@ def middle(x: np.ndarray) -> dict:
     return {"median": float(np.median(x)), "lo": float(lo), "hi": float(hi), "mean": float(x.mean())}
 
 
-def against(x: np.ndarray, y: np.ndarray, paired: bool, centre=np.median) -> dict:
+def against(x: np.ndarray, y: np.ndarray, paired: bool, centre=np.median) -> dict | None:
     """The centre of x over the centre of y with a bootstrap interval: the same captions drawn for
     both where the two are paired, each drawn on its own otherwise."""
+    if not np.isfinite(x).all() or not np.isfinite(y).all() or centre(y) <= 0:
+        return None
     ix = draws(len(x))
     iy = ix if paired else draws(len(y), 1)
-    lo, hi = np.percentile(centre(x[ix], axis=1) / centre(y[iy], axis=1), [2.5, 97.5])
+    denom = centre(y[iy], axis=1)
+    if (denom <= 0).any():
+        return None
+    lo, hi = np.percentile(centre(x[ix], axis=1) / denom, [2.5, 97.5])
     return {"ratio": float(centre(x) / centre(y)), "lo": float(lo), "hi": float(hi)}
 
 
@@ -135,10 +141,15 @@ def seed_pair(kind: str, family: str, h: str) -> tuple | None:
     longest pair of files of these captions that one folder holds, and the two file names."""
     best = None
     for first, second in PAIRS.get(family, []):
-        for folder in (FEATS, POD):
+        for folder in ((FEATS,) if family == "heldout" else (FEATS, POD)):
             a, b = folder / f"{first}{kind}__{h}_full.npy", folder / f"{second}{kind}__{h}_full.npy"
             if a.exists() and b.exists():
                 n = min(len(np.load(a, mmap_mode="r")), len(np.load(b, mmap_mode="r")))
+                if family == "heldout":
+                    one, two = (provenance.read_features(folder, tag, [kind]) for tag in ("heldout", "heldouts1"))
+                    provenance.check_pair(one, two, kind)
+                    if any(len(np.load(path, mmap_mode="r")) != len(one["ids"]) for path in (a, b)):
+                        continue
                 if best is None or n > best[0]:
                     best = (n, a, b)
     if best is None:
@@ -148,14 +159,9 @@ def seed_pair(kind: str, family: str, h: str) -> tuple | None:
 
 
 def seed_floor(kind: str, tag: str, h: str) -> tuple | None:
-    """The seed-to-seed distances for a tag's captions and whether they are of those captions. A
-    tag without a second seed gets study 7's captions' distances, not paired."""
-    family = TAGS[tag][0]
-    own = seed_pair(kind, family, h)
-    if own is not None:
-        return own[0], True, own[1]
-    other = seed_pair(kind, "coco", h)
-    return None if other is None else (other[0], False, other[1])
+    """Only a second seed of this same set of captions can serve as its reference."""
+    own = seed_pair(kind, TAGS[tag][0], h)
+    return (own[0], True, own[1]) if own is not None else None
 
 
 def reading(kind: str, tag: str, h: str, arm: str) -> dict | None:
@@ -182,8 +188,11 @@ def reading(kind: str, tag: str, h: str, arm: str) -> dict | None:
         f, paired, source = floor
         m = min(n, len(f)) if paired else n
         f = f[:m] if paired else f
+        ratio = against(d[:m], f, paired)
+        if ratio is None:
+            return r
         r["seed_floor"] = {"median": float(np.median(f)), "captions": len(f), "paired": paired, "from": source}
-        r["ratio"] = {**against(d[:m], f, paired), "captions": m, "paired": paired}
+        r["ratio"] = {**ratio, "captions": m, "paired": paired}
         if paired:
             r["closer_than_the_other_seed"] = float((d[:m] < f).mean())
     return r
@@ -268,9 +277,9 @@ def between_seeds() -> dict:
             out.setdefault(h, {})[kind] = rows = {"captions": n, "arms": {}}
             for v, d in dist.items():
                 rows["arms"][v] = r = {"distance": middle(d)}
-                if v != "full":
-                    r["against_the_full_adapter"] = against(d, dist["full"], True, centre=np.mean)
-            print(f"  {h:7s} {KINDS[kind]:7s} ({n} captions): " + " | ".join(f"{v} {r['distance']['mean']:.3f}" + (f" (x full {r['against_the_full_adapter']['ratio']:.2f} [{r['against_the_full_adapter']['lo']:.2f}, {r['against_the_full_adapter']['hi']:.2f}])" if v != "full" else "") for v, r in rows["arms"].items()), flush=True)
+                if v != "full" and (ratio := against(d, dist["full"], True, centre=np.mean)) is not None:
+                    r["against_the_full_adapter"] = ratio
+            print(f"  {h:7s} {KINDS[kind]:7s} ({n} captions): " + " | ".join(f"{v} {r['distance']['mean']:.3f}" + (f" (x full {r['against_the_full_adapter']['ratio']:.2f} [{r['against_the_full_adapter']['lo']:.2f}, {r['against_the_full_adapter']['hi']:.2f}])" if "against_the_full_adapter" in r else "") for v, r in rows["arms"].items()), flush=True)
     return out
 
 

@@ -22,16 +22,17 @@ that is nc1 and nc64, the exact complements of b1 and b64. nc64own subtracts the
 the remainder's own sampling path instead, the arm study 22 samples with. The row b64+nc64 adds
 the changes of the two parts; what it leaves unexplained is their interaction in the network.
 
-Three forms come from study 40: b64c is the bias with its mean read from 64 COCO captions and
-not from the 16 development prompts; b64i takes the mean over positions again for every image as
-the network runs (it follows the caption and the noise, not the position); nc64i is the adapter
-with that per-image mean subtracted.
+Study 40 supplies b64c, the full-path mean from 64 COCO captions. nc64o removes that exact
+mean. nc64c removes the one refitted on the changed path. rot64c and nrot64c insert and remove
+an orthogonal stepwise vector of the same norm at each layer, step and token group as b64c.
+The older rand2 control matches const2. b64i and nc64i use each image's own positional mean.
 
 Two rows use nothing inside the network: out adds one fixed offset to the network's output per
 step (per latent pixel and channel: the mean of the adapter's change of the output over the other
 half of the captions), outc one number per channel and step. They say how much of the adapter's
 change is a constant at the output itself.
 
+    python scripts/study/s40_caption_means.py fit   # after S7 and S22, before replay
     python scripts/study/s26_fidelity.py [n_captions] [--hosts lcm,hyper4]
     Writes results/study/s26_fidelity.json. No images are saved.
 """
@@ -50,10 +51,11 @@ import torch.nn.functional as F
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import ADAPTERS, SAMPLERS, bench, load_factors, rank1  # noqa: E402
 from s3_mechanism import shaped  # noqa: E402
-from s7_quality import STEPS, coco_items, token_constants  # noqa: E402
+from s7_quality import HELD_OUT, STEPS, coco_items, token_constants  # noqa: E402
 from s22_necessity import bias_hooks, bias_vectors, fit, settled, vector_hooks  # noqa: E402
 from s32_dose import image_mean_hooks  # noqa: E402
 from s37_block_shift import shift_hooks  # noqa: E402
+from s40_caption_means import stepwise_forms  # noqa: E402
 
 from wspd import config  # noqa: E402
 from wspd.store import device_lock  # noqa: E402
@@ -73,7 +75,7 @@ def path_of(b, host: str, items: list) -> list:
         sched.set_timesteps(STEPS, device=b.device)
         seed = it["image_id"]
         z = torch.randn((1, 4, 64, 64), generator=torch.Generator("cpu").manual_seed(seed)).to(b.device) * sched.init_noise_sigma
-        noise = torch.Generator("cpu").manual_seed(seed + 1)
+        noise = torch.Generator("cpu").manual_seed(it.get("scheduler_seed", seed + 1))
         rows = []
         for t in sched.timesteps:
             zin = sched.scale_model_input(z, t)
@@ -101,12 +103,20 @@ def replay(b, path: list, state: dict) -> list:
 def main() -> None:
     rest = [a for a in sys.argv[1:] if a.isdigit()]
     n = int(rest[0]) if rest else 100
+    if not 2 <= n <= HELD_OUT[0]:
+        raise SystemExit("S26 needs 2–5000 development captions for its two halves")
     hosts = sys.argv[sys.argv.index("--hosts") + 1].split(",") if "--hosts" in sys.argv else HOSTS
+    means = {h: STUDY / f"means_{h}_captions.pt" for h in hosts}
+    missing = [h for h, path in means.items() if not path.exists()]
+    if missing:
+        raise SystemExit(f"Run s40_caption_means.py fit --hosts {','.join(missing)} before S26")
     items = coco_items(n)
     b = bench()
     device = b.device
     state = {"step": 0}
     results = json.loads(RESULT.read_text()) if RESULT.exists() else {}
+    if results.get("n_captions") != n:
+        results = {}  # never label a previous pilot's hosts with the new sample size
     results["n_captions"] = n
     results.setdefault("hosts", {})
     every = {k: bias_vectors(load_factors(k), fit(b, k)["r64"]["on"]) for k in HOSTS}  # every method's bias as vectors
@@ -153,22 +163,21 @@ def main() -> None:
         if blocks.exists():
             shift = torch.load(blocks)["shift"]
             forms["blk"] = (None, lambda: shift_hooks(b, shift, state))
-        captions = STUDY / f"means_{h}_captions.pt"  # study 40's means, when they have been read
-        if captions.exists():
-            from_captions = torch.load(captions)["on"]
-            forms["b64c"] = (None, lambda: bias_hooks(b, f, from_captions, state))
+        forms.update(stepwise_forms(b, f, torch.load(means[h]), state))
         forms["b64i"] = (None, lambda: image_mean_hooks(b, f))
         forms["nc64i"] = (f, lambda: image_mean_hooks(b, f, sign=-1.0))
         results["hosts"][h] = rows = {}
 
-        def rate(got: list) -> dict:
+        def rate(got: list, path=path, base=base) -> dict:
             err, dot, ee, aa = (np.zeros(STEPS) for _ in range(4))
             for (cond, per), mine, zero in zip(path, got, base):
                 for s in range(STEPS):
                     full = (per[s][2] - zero[s]).double().flatten()
                     arm = (mine[s] - zero[s]).double().flatten()
-                    err[s] += float((arm - full).pow(2).sum()); dot[s] += float(arm @ full)
-                    ee[s] += float(full.pow(2).sum()); aa[s] += float(arm.pow(2).sum())
+                    err[s] += float((arm - full).pow(2).sum())
+                    dot[s] += float(arm @ full)
+                    ee[s] += float(full.pow(2).sum())
+                    aa[s] += float(arm.pow(2).sum())
             return {
                 "explained": [float(1 - err[s] / ee[s]) for s in range(STEPS)],
                 "cosine": [float(dot[s] / (ee[s] * aa[s]) ** 0.5) for s in range(STEPS)],
@@ -219,7 +228,7 @@ def main() -> None:
         del change
         print(f"{h:7s} done in {time.time() - t0:.0f} s", flush=True)
         RESULT.write_text(json.dumps(results, indent=1))
-        del path, base
+        del path, base, rate
 
 
 if __name__ == "__main__":

@@ -1943,14 +1943,16 @@ rented machine).
   model at 4 DDIM steps with guidance 7.5, which costs 8 network evaluations (20.42). The
   base model at 25 guided steps scores 21.51.
 
-Difference from the full adapter in PickScore points, with 95% intervals. "Step" is one
-constant per layer and step (one seed); the other forms have three seeds.
+Difference from the full adapter in PickScore points, with 95% intervals. The per-step
+constant uses image seed 0 for the form, the full adapter and both floors. The other forms
+and the standalone full and base scores use all three image seeds. This corrects an earlier
+comparison of single-seed results with three-seed references. The margin decisions are unchanged.
 
 | Method (full) | Rank 1 | One constant per layer | Two constants | One per layer and step | Full minus guided base (B) |
 |---|---:|---:|---:|---:|---:|
 | LCM-LoRA (21.13) | −0.01 [−0.01, 0.00] | −0.12 [−0.13, −0.10] | +0.17 [+0.15, +0.18] | −0.21 [−0.23, −0.19] | +0.70 |
-| TCD (21.26) | −0.02 [−0.02, −0.01] | +0.01 [0.00, +0.02] | +0.11 [+0.10, +0.12] | −0.07 [−0.09, −0.05] | +0.84 |
-| PCM (21.41) | +0.03 [+0.03, +0.04] | +0.02 [+0.01, +0.03] | +0.13 [+0.12, +0.14] | −0.05 [−0.07, −0.04] | +0.98 |
+| TCD (21.26) | −0.02 [−0.02, −0.01] | +0.01 [0.00, +0.02] | +0.11 [+0.10, +0.12] | −0.07 [−0.08, −0.06] | +0.84 |
+| PCM (21.41) | +0.03 [+0.03, +0.04] | +0.02 [+0.01, +0.03] | +0.13 [+0.12, +0.14] | −0.07 [−0.08, −0.05] | +0.98 |
 | Hyper-SD (21.71) | −0.04 [−0.05, −0.04] | −0.03 [−0.04, −0.01] | +0.05 [+0.04, +0.06] | −0.16 [−0.17, −0.14] | +1.29 |
 | Flash Diffusion (21.45) | −0.20 [−0.20, −0.19] | −0.72 [−0.74, −0.71] | −0.39 [−0.40, −0.38] | −0.57 [−0.59, −0.55] | +1.03 |
 
@@ -1958,11 +1960,11 @@ Share of the gain kept against floor A and against floor B:
 
 | Method | Rank 1 (A / B) | One constant (A / B) | Two constants (A / B) | One per layer and step (A / B) |
 |---|---:|---:|---:|---:|
-| LCM-LoRA | 100% / 99% | 95% / 83% | 107% / 124% | 92% / 71% |
+| LCM-LoRA | 100% / 99% | 95% / 83% | 107% / 124% | 91% / 70% |
 | TCD | 99% / 98% | 100% / 101% | 104% / 113% | 97% / 92% |
-| PCM | 101% / 103% | 101% / 102% | 105% / 113% | 98% / 95% |
+| PCM | 101% / 103% | 101% / 102% | 105% / 113% | 98% / 93% |
 | Hyper-SD | 99% / 97% | 99% / 98% | 102% / 104% | 95% / 88% |
-| Flash Diffusion | 93% / 81% | 74% / 30% | 86% / 62% | 79% / 45% |
+| Flash Diffusion | 93% / 81% | 74% / 30% | 86% / 62% | 79% / 44% |
 
 - **At a margin of 0.1 points, two constants pass on four methods and one constant on
   three.** Two constants are above the full adapter on LCM-LoRA, TCD, PCM and Hyper-SD.
@@ -1982,21 +1984,43 @@ Share of the gain kept against floor A and against floor B:
   used each method's own sampler; with the LCM sampler the base model scores 17.85, with
   DDIM 18.71. That made the gain of LCM-LoRA and Flash Diffusion 0.86 points larger. With
   the common floor Flash Diffusion's one-constant share is 74%, not 80%.
-- **The adapter built from the other four methods (section 11, 1,000 captions, one seed)**
+- **The adapter built from the other four methods (section 11, 1,000 captions, image seed 0)**
   is above the host's own adapter on LCM-LoRA (+0.09 [+0.04, +0.14]) and TCD (+0.15
   [+0.12, +0.18]) and fails either margin on PCM (−0.62), Hyper-SD (−0.88) and Flash
-  Diffusion (−0.25). Against floor B it keeps 112%, 117%, 40%, 34% and 76%.
-- **The trained forms of section 8 (500 captions) are above the guided base and below
-  every public adapter.** The free vector scores 21.10: 0.65 [0.59, 0.72] above the base
-  model with guidance at twice the cost, and 0.10 [0.03, 0.17] below LCM-LoRA, 0.70 below
-  Hyper-SD. The 1,112 strengths are 0.57 above the guided base, a random direction 0.53
-  below it.
+  Diffusion (−0.25). Against floor B on the same seed it keeps 112%, 117%, 40%, 33% and 76%.
+- **The free vector and the trained strengths on the shared direction (section 8) are
+  above the guided base and below every public adapter.** All comparisons use 500 captions
+  and image seed 0, averaging the trained forms over three training seeds. The free vector
+  scores 21.10, or 0.67 [0.60, 0.74] above the guided base at twice the cost and
+  0.11 [0.04, 0.19] below LCM-LoRA, 0.69 below Hyper-SD. The 1,112 strengths score
+  0.59 above the guided base and the random direction scores 0.51 below it.
 - **For planning:** with 1,000 captions and one seed the interval of such a difference is
   about ±0.02 to ±0.05 points wide on each side.
-- **Limits.** The margins were proposals when this was read; the choice between 0.1 and
-  0.2 changes what is said about one constant on LCM-LoRA and about nothing else.
+- **Limits.** The margins were proposals when this was read. Raising the margin from 0.1
+  to 0.2 also lets one constant on LCM-LoRA and the per-step constant on Hyper-SD pass.
   PickScore is one learned score. Floor B uses plain DDIM with guidance 7.5; section 22
   looks for a better setting of the base model at the same cost.
+
+### Development CMMD sensitivity
+
+On 14 December 2026 I recomputed the three CMMD estimates on the 5,000 existing
+development CLIP embeddings per arm. The seed comparison uses the full adapter at
+seeds 0 and 1. The form comparison uses `const2` and full at seed 0. All rows use
+the same caption order, Gaussian bandwidth 10 and multiplier 1,000.
+
+| Method | Kernel pairs | Full vs second seed | Two constants vs full | Ratio |
+|---|---|---:|---:|---:|
+| LCM-LoRA | Original | −0.00101046 | 0.0256991 | Undefined |
+| LCM-LoRA | Omit same-caption pairs throughout | 0.00001715 | 0.0269962 | Descriptive only |
+| LCM-LoRA | Include all pairs | 0.00077119 | 0.0275272 | 35.7× |
+| Hyper-SD | Original | −0.00114840 | 0.1817775 | Undefined |
+| Hyper-SD | Omit same-caption pairs throughout | −0.00000067 | 0.1830999 | Descriptive only |
+| Hyper-SD | Include all pairs | 0.00060899 | 0.1835879 | 301.5× |
+
+The original 1.5× criterion is indeterminate here. Both all-pairs ratios exceed
+1.5. Removing the same-caption pairs leaves seed estimates close to zero. These
+development results motivated the [proposed separation of PickScore and CMMD](ANALYSIS_PLAN.md#deviations).
+They say nothing yet about the held-out split.
 
 ## 20. The constant part alone, and the adapter without it
 

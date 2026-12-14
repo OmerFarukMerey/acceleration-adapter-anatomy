@@ -34,10 +34,12 @@ single waves, whose four numbers are known) and the table could be tried.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
 from fnmatch import fnmatch
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +47,7 @@ import torch
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import evaluation_cache as cache  # noqa: E402
 from s7_quality import ROOT, seed_root  # noqa: E402
 from s7_score import BY_MODEL, FEATS, OTHER, PROMPTS, REAL, cached, captions_of, real_image  # noqa: E402
 
@@ -67,7 +70,7 @@ HPS_FILE = ("xswu/HPSv2", "HPS_v2.1_compressed.pt")
 BATCH = 16
 
 
-def hps_scorer(device: str):
+def hps_scorer(device: str, revisions=None):
     """HPS v2.1 as a function of images and their prompts. The package's own `score` loads the
     checkpoint again on every call, so the model is built once here, as that function builds it."""
     from hpsv2.src.open_clip import create_model_and_transforms, get_tokenizer
@@ -78,7 +81,10 @@ def hps_scorer(device: str):
         force_image_size=None, pretrained_image=False, image_mean=None, image_std=None, light_augmentation=True, aug_cfg={}, output_dict=True,
         with_score_predictor=False, with_region_predictor=False,
     )
-    model.load_state_dict(torch.load(hf_hub_download(*HPS_FILE), map_location="cpu")["state_dict"])
+    path = Path(hf_hub_download(*HPS_FILE))
+    if revisions is not None:
+        revisions.update({HPS_FILE[0]: path.parent.name, "checkpoint": HPS_FILE[1], "hpsv2": version("hpsv2")})
+    model.load_state_dict(torch.load(path, map_location="cpu")["state_dict"])
     model = model.to(device).eval()
     tokenizer = get_tokenizer("ViT-H-14")
 
@@ -89,17 +95,27 @@ def hps_scorer(device: str):
     return score
 
 
-def ir_scorer(device: str):
+def ir_scorer(device: str, revisions=None):
     import ImageReward
 
     model = ImageReward.load("ImageReward-v1.0", device=device)
+    if revisions is not None:
+        # ImageReward.load does not expose the checkpoint revision. Hash the actual loaded weights.
+        digest = hashlib.sha256()
+        for name, value in sorted(model.state_dict().items()):
+            digest.update(name.encode())
+            digest.update(value.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
+        revisions.update({"image-reward": version("image-reward"), "ImageReward-v1.0_sha256": digest.hexdigest()})
     return lambda images, prompts: np.array([float(model.score(p, im)) for im, p in zip(images, prompts)], dtype=np.float32)
 
 
-def dino_embedder(device: str):
+def dino_embedder(device: str, revisions=None):
     from transformers import AutoImageProcessor, AutoModel
 
-    proc, model = AutoImageProcessor.from_pretrained(DINO), AutoModel.from_pretrained(DINO).to(device).eval()
+    rev = cache.hf_revision(DINO) if revisions is not None else None
+    if revisions is not None:
+        revisions.update({DINO: rev, "transformers": version("transformers")})
+    proc, model = AutoImageProcessor.from_pretrained(DINO, revision=rev), AutoModel.from_pretrained(DINO, revision=rev).to(device).eval()
     return lambda images, prompts: model(pixel_values=proc(images=images, return_tensors="pt")["pixel_values"].to(device)).pooler_output.float().cpu().numpy()
 
 
@@ -161,10 +177,12 @@ def features() -> None:
         print(f"{len(arms)} arms, the shortest without a block of images: nothing to read", flush=True)
         return
     items, photos = captions_of(other, n)
+    if other in cache.REPLICATES:
+        cache.register_features(root, FEATS, items, other)
     prompts = [it["caption"] for it in items]
     print(f"{len(arms)} arms, {n} captions each, kinds: {', '.join(kinds)}", flush=True)
     device = best_device()
-    makers = {"hps": hps_scorer, "ir": ir_scorer, "dino": dino_embedder, "stats": lambda device: stats}
+    makers = {"hps": hps_scorer, "ir": ir_scorer, "dino": dino_embedder, "stats": lambda device, revisions: stats}
 
     def load(arm: str, start: int, stop: int) -> list:
         if arm == "real":
@@ -210,10 +228,15 @@ def features() -> None:
 
     with torch.no_grad():
         for kind in kinds:
-            fn = makers[kind](device)
+            revisions = {"torch": version("torch")} if other in cache.REPLICATES else None
+            fn = makers[kind](device, revisions)
+            if revisions is not None:
+                if kind == "stats":
+                    revisions.update({"columns": list(STATS), "side": SIDE, "cut": CUT})
+                cache.scorer(FEATS, other, kind, revisions)
             for arm in [*(["real"] if photos and kind in ("dino", "stats") else []), *arms]:  # the photos have no prompt-following to score twice
                 if (only is None or any(fnmatch(arm, p) for p in only)) and ready(kind, arm):
-                    cached(f"{tag}{kind}", arm, n, lambda start, stop, arm=arm: np.concatenate([fn(load(arm, a, min(a + BATCH, stop)), prompts[a : min(a + BATCH, stop)]) for a in range(start, stop, BATCH)]))
+                    cached(f"{tag}{kind}", arm, n, lambda start, stop, arm=arm, fn=fn: np.concatenate([fn(load(arm, a, min(a + BATCH, stop)), prompts[a : min(a + BATCH, stop)]) for a in range(start, stop, BATCH)]))
             del fn
             print(f"features {kind}", flush=True)
 

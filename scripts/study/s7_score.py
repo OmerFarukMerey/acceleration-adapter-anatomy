@@ -28,6 +28,7 @@ import json
 import os
 import sys
 from fnmatch import fnmatch
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,7 @@ import torch.nn.functional as F
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import evaluation_cache as cache  # noqa: E402
 from s7_quality import CAPTIONS, ROOT, coco_items, prompt_items, seed_root  # noqa: E402
 
 from wspd import config  # noqa: E402
@@ -51,6 +53,7 @@ OTHER = {
     "long": "s10_long_quality.json", "steptransfer": "s19_steps_transfer_quality.json",
     "sd3": "s20_sd3_quality.json", "sd3t5": "s20_sd3t5_quality.json", "sd35": "s20_sd35_quality.json", "flux": "s20_flux_quality.json",
     "necessity": "s22_necessity_quality.json", "necessity500": "s22_necessity500_quality.json", "necessityseed1": "s22_necessity_seed1_quality.json", "solvers": "s23_solvers_quality.json", "solvers500": "s23_solvers500_quality.json",
+    "specificmatched": "s24_matched_quality.json",
     "specific": "s24_specificity_quality.json", "specificimg": "s24_specificity_more_quality.json", "specificg1": "s24_specificity_unguided_quality.json", "specificg1more": "s24_specificity_unguided_more_quality.json", "specificlcm": "s24_specificity_stacked_quality.json", "stepcounts": "s25_step_counts_quality.json",
     "nonphoto": "s45_nonphoto_quality.json", "lcd": "s50_consistency_training_quality.json",
     "basesamplers": "s53_base_samplers_quality.json", "basesamplers500": "s53_base_samplers500_quality.json", "tonenull": "s54_tone_null_quality.json", "guidancetime": "s55_guidance_time_quality.json",
@@ -71,6 +74,8 @@ def captions_of(tag: str | None, n: int | None) -> tuple[list[dict], bool]:
     """The captions that the images of a tag were made from (the first n), and whether they come with photos."""
     if tag in PROMPTS:
         return prompt_items(PROMPTS[tag], n), False
+    if tag in FIRST and (os.environ.get("WSP_HELDOUT") != "1" or n is None or not 0 < n <= 5000):
+        raise SystemExit("held-out scoring needs WSP_HELDOUT=1 and 1–5,000 captions")
     first = FIRST.get(tag, 0)
     return coco_items(first + n)[first:], True
 
@@ -93,7 +98,10 @@ def cached(name: str, arm: str, n: int, compute) -> np.ndarray:
     new = compute(start, n)
     out = new if have is None else np.concatenate([have, new])
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.save(path, out)
+    part = path.with_suffix(f".part{os.getpid()}")
+    with part.open("wb") as f:
+        np.save(f, out)
+    os.replace(part, path)
     return out
 
 
@@ -102,12 +110,12 @@ def feats(x) -> torch.Tensor:
     return x if torch.is_tensor(x) else x.pooler_output
 
 
-def pick_scorer(device):
+def pick_scorer(device, revision=None, processor_revision=None):
     """PickScore v1 as a function of a list of images and their prompts."""
     from transformers import AutoModel, AutoProcessor
 
-    model = AutoModel.from_pretrained(PICK).to(device).eval()
-    proc = AutoProcessor.from_pretrained(PICK_PROCESSOR)
+    model = AutoModel.from_pretrained(PICK, revision=revision).to(device).eval()
+    proc = AutoProcessor.from_pretrained(PICK_PROCESSOR, revision=processor_revision)
 
     def score(images: list[Image.Image], prompts: list[str]) -> np.ndarray:
         inputs = proc(images=images, text=prompts, padding="max_length", truncation=True, max_length=77, return_tensors="pt").to(device)
@@ -118,19 +126,39 @@ def pick_scorer(device):
     return score
 
 
-def mmd(x: np.ndarray, y: np.ndarray, sigma: float = 10.0, diagonal: bool = False) -> float:
-    """CMMD (Jayasumana et al., 2024): squared MMD with a Gaussian kernel on unit CLIP embeddings, times 1000.
-    As the paper has it, each set's own term leaves out the diagonal: between two samples of one distribution
-    the estimate then scatters around zero and can be negative. With `diagonal` the diagonals stay in, which
-    is the squared distance between the two sets' mean kernel embeddings and is never negative."""
-    x, y = torch.from_numpy(x).double(), torch.from_numpy(y).double()
-    g = 1 / (2 * sigma**2)
-    k = lambda a, b: torch.exp(-g * torch.cdist(a, b).pow(2))  # noqa: E731
-    kxx, kyy, kxy = k(x, x), k(y, y), k(x, y)
+def mmd_estimates(x: np.ndarray, y: np.ndarray, sigma: float = 10.0) -> dict:
+    """Three CMMD estimates from the same kernels, in blocks to bound memory at 5,000 captions.
+
+    The historical estimate keeps all cross pairs. For caption-matched samples the paired
+    estimate drops i=j in XX, YY and XY. The empirical squared distance includes all pairs.
+    Both off-diagonal estimates can be negative. Paired requires equal lengths and ordering.
+    """
+    x, y = torch.as_tensor(x, dtype=torch.float64), torch.as_tensor(y, dtype=torch.float64)
     m, n = len(x), len(y)
-    if diagonal:
-        return float(1000 * (kxx.mean() + kyy.mean() - 2 * kxy.mean()))
-    return float(1000 * ((kxx.sum() - kxx.trace()) / (m * (m - 1)) + (kyy.sum() - kyy.trace()) / (n * (n - 1)) - 2 * kxy.mean()))
+    if min(m, n) < 2 or sigma <= 0:
+        raise ValueError("CMMD needs two or more rows per set and a positive bandwidth")
+
+    def kernel_means(a, b):
+        total = diag = 0.0
+        for i in range(0, len(a), 512):
+            k = torch.cdist(a[i : i + 512], b).square_().mul_(-0.5 / sigma**2).exp_()
+            total += k.sum().item()
+            diag += k.diagonal(offset=i).sum().item()
+        return total / (len(a) * len(b)), (total - diag) / (len(a) * len(b) - min(len(a), len(b)))
+
+    xx, xx_off = kernel_means(x, x)
+    yy, yy_off = kernel_means(y, y)
+    xy, xy_off = kernel_means(x, y)
+    return {
+        "legacy": 1000 * (xx_off + yy_off - 2 * xy),
+        "paired": 1000 * (xx_off + yy_off - 2 * xy_off) if m == n else None,
+        "with_diagonal": 1000 * (xx + yy - 2 * xy),
+    }
+
+
+def mmd(x: np.ndarray, y: np.ndarray, sigma: float = 10.0, diagonal: bool = False) -> float:
+    """Keep historical callers comparable. Use mmd_estimates for matched-caption reports."""
+    return mmd_estimates(x, y, sigma)["with_diagonal" if diagonal else "legacy"]
 
 
 def main() -> None:
@@ -182,9 +210,25 @@ def main() -> None:
     evaluator = Evaluator(device)
     from transformers import CLIPModel, CLIPProcessor
 
-    pick = pick_scorer(device)
-    big = CLIPModel.from_pretrained(CMMD_CLIP).to(device).eval()
-    big_proc = CLIPProcessor.from_pretrained(CMMD_CLIP)
+    pick_rev = proc_rev = emb_rev = None
+    if other in cache.REPLICATES:
+        cache.register_features(root, FEATS, items, other)
+        pick_rev = cache.hf_revision(PICK)
+        proc_rev = cache.hf_revision(PICK_PROCESSOR, "preprocessor_config.json")
+        emb_rev = cache.hf_revision(CMMD_CLIP)
+        revisions = {
+            "pick": {PICK: pick_rev, PICK_PROCESSOR: proc_rev},
+            "clip": {config.CLIP_ID: config.CLIP_REVISION},
+            "emb": {CMMD_CLIP: emb_rev},
+            "lpips_full": {"lpips": version("lpips"), "backbone": "alex"},
+        }
+        if "--no-fid" not in sys.argv:
+            revisions["inception"] = {"clean-fid": version("clean-fid")}
+        for kind, info in revisions.items():
+            cache.scorer(FEATS, other, kind, {**info, "transformers": version("transformers"), "torch": version("torch")})
+    pick = pick_scorer(device, pick_rev, proc_rev)
+    big = CLIPModel.from_pretrained(CMMD_CLIP, revision=emb_rev).to(device).eval()
+    big_proc = CLIPProcessor.from_pretrained(CMMD_CLIP, revision=emb_rev)
 
     def batches(start, stop, size=16):
         return [(i, min(i + size, stop)) for i in range(start, stop, size)]
@@ -254,10 +298,12 @@ def main() -> None:
             p = per[arm]
             results[arm] = r = {"clip": float(p["clip"].mean()), "pick": float(p["pick"].mean())}
             if arm != "real" and photos:
-                r["cmmd"] = mmd(p["emb"], per["real"]["emb"])
+                dist = mmd_estimates(p["emb"], per["real"]["emb"])
+                r["cmmd"], r["cmmd_paired"] = dist["legacy"], dist["paired"]
                 r["cmmd_halves"] = [mmd(p["emb"][h::2], per["real"]["emb"][h::2]) for h in (0, 1)]
             if arm not in ("real", "ref_base25") and "ref_base25" in per:
-                r["cmmd_ref"] = mmd(p["emb"], per["ref_base25"]["emb"])
+                dist = mmd_estimates(p["emb"], per["ref_base25"]["emb"])
+                r["cmmd_ref"], r["cmmd_ref_paired"] = dist["legacy"], dist["paired"]
             host = arm.split("_")[0]
             if host in hosts and not arm.endswith("_full"):
                 full = f"{host}_full"

@@ -54,7 +54,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import ADAPTERS, SAMPLERS, bench, load_factors, rank1  # noqa: E402
 from s7_quality import coco_items  # noqa: E402
-from s22_necessity import FEATS, READ, bias_hooks, energy, kept, link_references, measure, read_items, reads_prompt, run_arms  # noqa: E402
+from s22_necessity import FEATS, READ, bias_hooks, energy, link_references, measure, read_items, reads_prompt, run_arms, safe_kept, share_text  # noqa: E402
 from s43_guidance_weights import EXTRA  # noqa: E402
 
 from wspd import config  # noqa: E402
@@ -78,7 +78,11 @@ def settings() -> dict:
     if "--settings" not in sys.argv:
         return dict(SETTINGS)
     given = [a for a in sys.argv[sys.argv.index("--settings") + 1 :] if "=" in a and not a.startswith("--")]
-    return {k: (a, int(s), float(g)) for k, (a, s, g) in ((k, v.split(",")) for k, v in (x.split("=", 1) for x in given))}
+    chosen = {k: (a, int(s), float(g)) for k, (a, s, g) in ((k, v.split(",")) for k, v in (x.split("=", 1) for x in given))}
+    for key, spec in chosen.items():
+        if key in SETTINGS and spec != SETTINGS[key]:
+            raise ValueError(f"{key} belongs to {SETTINGS[key]}. Use a new key for {spec} so the cached runs stay separate.")
+    return chosen
 
 
 def adapter(key: str):
@@ -215,6 +219,7 @@ def images(n: int, block: int, chosen: dict) -> None:
 
 def table() -> None:
     results = json.loads(RESULT.read_text()) if RESULT.exists() else {}
+    specs = {**SETTINGS, **settings()}
     have = {p.stem.split("__")[1]: p for p in FEATS.glob(f"{TAG}_pick__*.npy")}
     keys = sorted({a.rsplit("_", 1)[0] for a in have if a.endswith("_full") and f"{a.rsplit('_', 1)[0]}_none" in have and a.rsplit("_", 1)[0] not in ("lcm", "tcd", "pcm", "hyper4", "flash")})
     results["settings"] = out = {}
@@ -222,20 +227,27 @@ def table() -> None:
     for key in keys:
         here = [a for a in ("none", "full", *ARMS) if f"{key}_{a}" in have]
         n = min(len(np.load(have[f"{key}_{a}"], mmap_mode="r")) for a in here)
+        if not n:
+            continue
         pick = {a: np.load(have[f"{key}_{a}"])[:n] for a in here}
         floor, full = pick["none"], pick["full"]
         room = paired_bootstrap((full - floor)[:ROOM_CAPTIONS])
+        counts = bool(room["mean"] >= ROOM) if n >= ROOM_CAPTIONS and np.isfinite(room["mean"]) else None
+        name, steps, guidance = specs.get(key, (None, None, None))
         out[key] = rows = {
-            "adapter": SETTINGS.get(key, ("",))[0], "steps": SETTINGS.get(key, (0, 0))[1], "guidance": SETTINGS.get(key, (0, 0, 0))[2], "captions": n,
+            "adapter": name, "steps": steps, "guidance": guidance, "captions": n,
             "none": float(floor.mean()), "full": float(full.mean()), "gain": paired_bootstrap(full - floor),
-            "room": {"captions": min(n, ROOM_CAPTIONS), "gain": room, "counts": bool(room["mean"] >= ROOM)}, "arms": {},
+            "room": {"captions": min(n, ROOM_CAPTIONS), "gain": room, "counts": counts}, "arms": {},
         }
-        print(f"{key}: {n} captions | base model {floor.mean():.2f} | full {full.mean():.2f} | gain {rows['gain']['mean']:+.2f} [{rows['gain']['lo']:+.2f}, {rows['gain']['hi']:+.2f}] | on the first {rows['room']['captions']}: {room['mean']:+.2f}, so the setting {'counts' if rows['room']['counts'] else 'does NOT count (under ' + str(ROOM) + ')'}", flush=True)
+        label = f"needs {ROOM_CAPTIONS} valid scores" if counts is None else "counts" if counts else f"does not count (under {ROOM})"
+        print(f"{key}: {n} captions | base model {floor.mean():.2f} | full {full.mean():.2f} | gain {rows['gain']['mean']:+.2f} [{rows['gain']['lo']:+.2f}, {rows['gain']['hi']:+.2f}] | first {rows['room']['captions']} gain {room['mean']:+.2f} ({label})", flush=True)
         for a in here[2:]:
             x = pick[a]
-            rows["arms"][a] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(x - full), "gain_kept": kept(x, floor, full), "clip": feat("clip", f"{key}_{a}", n), "lpips_full": feat("lpips_full", f"{key}_{a}", n)}
+            rows["arms"][a] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(x - full), "gain_kept": safe_kept(x, floor, full), "clip": feat("clip", f"{key}_{a}", n), "lpips_full": feat("lpips_full", f"{key}_{a}", n)}
             lp = f" | LPIPS to full {r['lpips_full']:.3f}" if r["lpips_full"] is not None else ""
-            print(f"  {a:7s} pick {r['pick']:.2f} | minus full {r['minus_full']['mean']:+.2f} [{r['minus_full']['lo']:+.2f}, {r['minus_full']['hi']:+.2f}] | gain kept {100 * r['gain_kept']['share']:5.1f}% [{100 * r['gain_kept']['lo']:.0f}, {100 * r['gain_kept']['hi']:.0f}]{lp}", flush=True)
+            print(f"  {a:7s} pick {r['pick']:.2f} | minus full {r['minus_full']['mean']:+.2f} [{r['minus_full']['lo']:+.2f}, {r['minus_full']['hi']:+.2f}] | gain kept {share_text(r['gain_kept'])}{lp}", flush=True)
+    # A pilot can stop midway. Record the common count without pretending a missing setting was scored.
+    results["n_captions"] = min((r["captions"] for r in out.values()), default=0)
     RESULT.write_text(json.dumps(results, indent=1))
 
 

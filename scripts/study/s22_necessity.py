@@ -415,6 +415,34 @@ def kept(x: np.ndarray, floor: np.ndarray, full: np.ndarray, n: int = 5000, seed
     return {"share": float((x.mean() - floor.mean()) / (full.mean() - floor.mean())), "lo": float(lo), "hi": float(hi), "gain_in_standard_errors": room}
 
 
+def safe_kept(x: np.ndarray, floor: np.ndarray, full: np.ndarray, n: int = 5000, seed: int = 0) -> dict | None:
+    """Plan-eligible share only. Screen the paired gain before dividing, including in bootstrap draws."""
+    x, floor, full = (np.asarray(a, dtype=np.float64) for a in (x, floor, full))
+    if x.ndim != 1 or x.shape != floor.shape or x.shape != full.shape:
+        raise ValueError("gain shares require matched one-dimensional caption scores")
+    if len(x) < 2 or not all(np.isfinite(a).all() for a in (x, floor, full)):
+        return None
+    gain, retained = full - floor, x - floor
+    se = gain.std(ddof=1) / np.sqrt(len(gain))
+    if not np.isfinite(se) or se <= 0 or gain.mean() < 10 * se:
+        return None
+    rng = np.random.default_rng(seed)
+    ratios = np.empty(n)
+    for start in range(0, n, 256):
+        batch = ratios[start : start + 256]
+        idx = rng.integers(0, len(x), size=(len(batch), len(x)))
+        denom = gain[idx].mean(1)
+        if (denom <= 0).any():
+            return None
+        batch[:] = retained[idx].mean(1) / denom
+    lo, hi = np.percentile(ratios, [2.5, 97.5])
+    return {"share": float(retained.mean() / gain.mean()), "lo": float(lo), "hi": float(hi), "gain_in_standard_errors": float(gain.mean() / se)}
+
+
+def share_text(g: dict | None) -> str:
+    return "unavailable (weak or invalid gain)" if g is None else f"{100 * g['share']:.1f}% [{100 * g['lo']:.0f}, {100 * g['hi']:.0f}]"
+
+
 def host_rows(tag: str, h: str, variants: tuple, n: int, start: int = 0) -> dict:
     """The rows of one host on captions `start` to `n - 1` of a feature tag."""
     load = lambda what, arm: np.load(FEATS / f"{tag}_{what}__{arm}.npy")[start:n]  # noqa: E731
@@ -431,15 +459,15 @@ def host_rows(tag: str, h: str, variants: tuple, n: int, start: int = 0) -> dict
         if not path.exists() or len(np.load(path, mmap_mode="r")) < n:
             continue
         x = np.load(path)[start:n]
-        rows["arms"][arm] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(x - full), "gain_kept": kept(x, floor, full)}
+        rows["arms"][arm] = r = {"pick": float(x.mean()), "minus_full": paired_bootstrap(x - full), "gain_kept": safe_kept(x, floor, full)}
         if guided is not None:
-            r["gain_kept_against_guided_base"] = kept(x, guided, full)
+            r["gain_kept_against_guided_base"] = safe_kept(x, guided, full)
         for what in ("clip", "lpips_full"):
             p = FEATS / f"{tag}_{what}__{arm}.npy"
             if p.exists():
                 r[what] = float(np.load(p)[start:n].mean())
         g, d = r["gain_kept"], r["minus_full"]
-        print(f"  {arm:18s} pick {r['pick']:.2f} | minus full {d['mean']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] | gain kept {100 * g['share']:5.1f}% [{100 * g['lo']:.0f}, {100 * g['hi']:.0f}]" + ("" if guided is None else f" | against the guided base {100 * r['gain_kept_against_guided_base']['share']:6.1f}%") + (f" | LPIPS to full {r['lpips_full']:.3f}" if "lpips_full" in r else ""), flush=True)
+        print(f"  {arm:18s} pick {r['pick']:.2f} | minus full {d['mean']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] | gain kept {share_text(g)}" + ("" if guided is None else f" | against the guided base {share_text(r['gain_kept_against_guided_base'])}") + (f" | LPIPS to full {r['lpips_full']:.3f}" if "lpips_full" in r else ""), flush=True)
     return rows
 
 
@@ -477,8 +505,8 @@ def table() -> None:
                 out["both_seeds"][f"{h}_{v}"] = r = {"minus_full": paired_bootstrap((d[0] + d[1]) / 2), "minus_full_per_seed": [float(d[0].mean()), float(d[1].mean())], "pick_per_seed": [float(x[0].mean()), float(x[1].mean())], "full_per_seed": [float(full[0].mean()), float(full[1].mean())]}
                 line = f"  {h + '_' + v:14s} {r['minus_full']['mean']:+.3f} [{r['minus_full']['lo']:+.3f}, {r['minus_full']['hi']:+.3f}] ({d[0].mean():+.3f}, {d[1].mean():+.3f})"
                 if floor[0] is not None:  # the gain kept with the two seeds averaged per caption
-                    r["gain_kept"] = g = kept((x[0] + x[1]) / 2, (floor[0] + floor[1]) / 2, (full[0] + full[1]) / 2)
-                    line += f" | gain kept {100 * g['share']:5.1f}% [{100 * g['lo']:.0f}, {100 * g['hi']:.0f}]"
+                    r["gain_kept"] = g = safe_kept((x[0] + x[1]) / 2, (floor[0] + floor[1]) / 2, (full[0] + full[1]) / 2)
+                    line += f" | gain kept {share_text(g)}"
                 print(line, flush=True)
     RESULT.write_text(json.dumps(results, indent=1))
 

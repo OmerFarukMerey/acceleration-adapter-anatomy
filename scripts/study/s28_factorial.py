@@ -1,4 +1,8 @@
-"""Study 28: how much of a trained bias is guidance, and how much is taking fewer steps? (a pilot)
+"""Study 28: transferring a trained guidance bias from twenty to four steps (pilot).
+
+Moving g_to_20 to four steps measures cross-step transfer under a changed schedule and budget.
+Its share uses the jointly trained g_to_4 vector and cannot partition a public adapter's gain.
+The optional s28_matched.py control trains at the same four timesteps and input states.
 
 Study 10 trains a bias per layer and step so that 4 steps without guidance land where 20 steps
 of the base model with guidance 7.5 go. That bias has to do two jobs at once: stand in for the
@@ -52,7 +56,7 @@ from adapters import SAMPLERS, bench, load_factors  # noqa: E402
 from s2_function import HOSTS, random_direction, shared_direction  # noqa: E402
 from s3_mechanism import shaped  # noqa: E402
 from s7_quality import coco_items  # noqa: E402
-from s22_necessity import FEATS, link_references, scored  # noqa: E402
+from s22_necessity import FEATS, link_references, safe_kept, scored  # noqa: E402
 
 from wspd import config  # noqa: E402
 from wspd.metrics import paired_bootstrap  # noqa: E402
@@ -166,6 +170,22 @@ def train(b, name: str, layers: list) -> None:
         print(f"{name}: already trained ({n} captions, {epochs} passes)", flush=True)
         return
     data = teacher(b, t_guidance, max(c[3] for c in CELLS.values() if c[0] == t_guidance))[:n]
+    learned, stats = fit_vector(b, name, layers, data, form, steps, s_guidance, epochs)
+    part = path.with_name(f"{path.name}.part{os.getpid()}")
+    torch.save(learned, part)
+    # The record goes beside the vector, and first, so that a vector is never there without it.
+    made = {"name": name, "form": form, "teacher_guidance": t_guidance, "student_steps": steps, "student_guidance": s_guidance,
+            "train_captions": n, "first_item": FIRST, "epochs": epochs, "lr": stats["lr"]}
+    path.with_suffix(".json").write_text(json.dumps(made))
+    os.replace(part, path)
+    results = json.loads(RESULT.read_text()) if RESULT.exists() else {}
+    results.setdefault("training", {})[name] = {**made, **stats}
+    RESULT.write_text(json.dumps(results, indent=1))
+
+
+def fit_vector(b, name: str, layers: list, data: list, form: str, steps: int, s_guidance: float, epochs: int,
+               *, target_key: str | None = None) -> tuple[dict, dict]:
+    """The original optimizer. A matched target is indexed by student step on the same teacher inputs."""
     device = b.device
     timesteps, move = grid(b, steps)
     stride = GRID // steps  # the student's timesteps are every stride-th of the teacher's
@@ -191,7 +211,8 @@ def train(b, name: str, layers: list) -> None:
                 for k in range(steps):
                     state["step"] = k
                     z = ex["states"][k * stride][None].float().to(device)
-                    target = ex["states"][(k + 1) * stride][None].float().to(device)
+                    target = ex["states"][(k + 1) * stride] if target_key is None else ex[target_key][k]
+                    target = target[None].float().to(device)
                     opt.zero_grad()
                     if s_guidance == 1.0:
                         with torch.enable_grad():
@@ -217,28 +238,18 @@ def train(b, name: str, layers: list) -> None:
         for h in handles:
             h.remove()
     learned = {layer: vectors[layer].detach().cpu() for layer in layers}  # steps x width, whatever was trained
-    part = path.with_name(f"{path.name}.part{os.getpid()}")
-    torch.save(learned, part)
-    # The record goes beside the vector, and first, so that a vector is never there without it. It stays with the file:
-    # the result file below can be replaced by a copy from another machine, and a file's name does not say what it saw.
-    made = {"name": name, "form": form, "teacher_guidance": t_guidance, "student_steps": steps, "student_guidance": s_guidance, "train_captions": n, "first_item": FIRST, "epochs": epochs, "lr": lr}
-    path.with_suffix(".json").write_text(json.dumps(made))
-    os.replace(part, path)
-    results = json.loads(RESULT.read_text()) if RESULT.exists() else {}
-    results.setdefault("training", {})[name] = {
-        "form": form, "teacher_guidance": t_guidance, "student_steps": steps, "student_guidance": s_guidance, "train_captions": n, "epochs": epochs, "lr": lr,
+    stats = {
+        "lr": lr,
         "parameters": int(sum(p.numel() for p in params.values())), "seconds": time.time() - t0,
         "loss_first_25": float(np.mean(losses[:25])), "loss_last_25": float(np.mean(losses[-25:])),
         "loss_curve": [float(np.mean(losses[i : i + 25])) for i in range(0, len(losses), 25)],
     }
-    RESULT.write_text(json.dumps(results, indent=1))
     print(f"{name:14s} done | loss {np.mean(losses[:25]):.5f} -> {np.mean(losses[-25:]):.5f} | {time.time() - t0:5.0f} s", flush=True)
+    return learned, stats
 
 
 def images(b, n: int, layers: list) -> None:
     items = coco_items(n)
-    device = b.device
-    state = {"step": 0}
     load = lambda name: torch.load(STUDY / f"factorial_{name}{SMOKE}.pt") if (STUDY / f"factorial_{name}{SMOKE}.pt").exists() else None  # noqa: E731
     learned = {name: load(name) for name in [*CELLS, *(f"{cell}_{form}" for cell in CELLS for form in LR_STRENGTH)]}
     arms = {f"base{s}_g{g:g}": (s, g, None) for s in (4, GRID) for g in (1.0, GUIDANCE)}  # name -> (steps, guidance, bias)
@@ -252,10 +263,17 @@ def images(b, n: int, layers: list) -> None:
             if learned[f"u_to_4{end}"]:
                 arms[f"x_u4_plus_g20{end}"] = (4, 1.0, {name: at4[name] + learned[f"u_to_4{end}"][name] for name in at4})
     link_references(ROOT, TAG, ["lcm_full", "hyper4_full", "none_ddim", "base4_guided", "ref_base25"], n)
+    generate_arms(b, layers, items, arms, ROOT, TAG)
+
+
+def generate_arms(b, layers: list, items: list, arms: dict, root: Path, tag: str | None) -> None:
+    """Generate paired captions on the S28 grid. A standalone control has no shared feature tag."""
+    device = b.device
+    state = {"step": 0}
     for name, (steps, guidance, bias) in arms.items():
-        folder = ROOT / name
+        folder = root / name
         folder.mkdir(parents=True, exist_ok=True)
-        done = scored(TAG, name)
+        done = scored(tag, name) if tag else 0
         todo = [(i, it) for i, it in enumerate(items) if i >= done and not (folder / f"{i:05d}.png").exists()]
         if not todo:
             continue
@@ -294,6 +312,8 @@ def table() -> None:
     for a, x in sorted(pick.items()):
         print(f"{a:20s} pick {x.mean():.3f}", flush=True)
     results["readings"] = out = {}
+    results["interpretation"] = "The g_to_20 bias at four steps measures cross-step transfer relative to g_to_4."
+    print(results["interpretation"], flush=True)
 
     def gain(name: str, arm: str, floor: str, top: str | None = None) -> None:
         if arm not in pick or floor not in pick or (top and top not in pick):
@@ -303,8 +323,13 @@ def table() -> None:
         line = f"{name}: {arm} minus {floor} = {d['mean']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}]"
         if top:
             r["of"] = top
-            r["share"] = float((pick[arm].mean() - pick[floor].mean()) / (pick[top].mean() - pick[floor].mean()))
-            line += f" | {100 * r['share']:.0f}% of {top} minus {floor} ({pick[top].mean() - pick[floor].mean():+.2f})"
+            g = safe_kept(pick[arm], pick[floor], pick[top])
+            if g is None:
+                r["not_read"] = "weak or invalid reference gain"
+                line += f" | no usable gain for {top} minus {floor}"
+            else:
+                r["share"], r["gain_kept"] = g["share"], g
+                line += f" | {100 * g['share']:.0f}% of {top} minus {floor} ({pick[top].mean() - pick[floor].mean():+.2f})"
         print(line, flush=True)
 
     print(flush=True)

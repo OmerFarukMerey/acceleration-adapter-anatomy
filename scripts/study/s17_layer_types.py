@@ -45,6 +45,9 @@ layers, and the query, key, value and output projections of self- and cross-atte
         How cross-attention divides its weight between the start token, the words, and the end
         token with the padding, on the development prompts with each adapter's top direction
         running.
+
+The optional s17_token_controls.py tests splitting keys and values separately against
+an equally sized split at position 1. It uses separate development images and scores.
 """
 from __future__ import annotations
 

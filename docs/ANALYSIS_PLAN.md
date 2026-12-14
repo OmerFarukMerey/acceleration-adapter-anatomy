@@ -384,5 +384,65 @@ deviation in the section below, before the held-out job runs. Until then:
 
 ## Deviations
 
-None so far. A deviation from this plan is listed here with its date and its reason, and
-the result it concerns is marked in `RESULTS.md`.
+### 14 December 2026 · Pre-run changes proposed for review
+
+**Pending discussion with the advisor.** This entry records what the revised code
+computes. The December 10 agreement and its subsequent additions remain above for
+comparison. The evidence that prompted these changes comes from development data and
+synthetic checks. No held-out result informed the changes. Record the final decision
+and commit this file before opening COCO items 5,000–9,999.
+
+1. **Rule 2.1.** S52 reports PickScore as the proposed primary outcome. Keep the
+   original five methods, margin, caption count, paired bootstrap and four-of-five
+   requirement. Report the original intersection of PickScore and the 1.5× image-set
+   criterion as `numbers.original_joint`, with the image-set reading in
+   `numbers.set_distance`. Preserve that reading for LCM-LoRA and Hyper-SD even if
+   additional methods get second seeds. Apply the same separation to the secondary
+   bias-alone reading. A PickScore pass supports a claim about that score only.
+2. **Image-set estimates.** On the same captions, use distinct caption indices in
+   all three Gaussian kernel averages for paired CMMD. Keep the original estimate
+   (all cross pairs) and the empirical estimate (all diagonals included) beside it.
+   Two seeds from the same distribution have population MMD zero. The paired
+   estimate therefore has no seed-normalized threshold. Keep the old ratio and the
+   all-diagonal sensitivity only for a positive finite denominator and a finite
+   numerator. Use S59's per-caption CLIP and DINOv2 distances for fidelity, with
+   same-caption second seeds where available. See [development sensitivity](RESULTS.md#development-cmmd-sensitivity).
+3. **References and cost.** In S40 and S45 report the share against both the
+   adapter's sampler and four-step DDIM, with paired intervals. The host sampler is
+   the provisional reference for the removal rule. Suppress shares when full gain
+   is nonpositive, has no usable standard error, or is below ten standard errors.
+   Four steps without guidance cost four denoiser evaluations. Include S23's winner
+   at that budget, chosen on the first 200 development captions. Keep the 8 and 16
+   evaluation comparisons at 2× and 4× cost. The original 8-evaluation threshold
+   remains unchanged. These counts and weight sizes do not measure elapsed time.
+4. **Specificity.** The original S24 tables cover different sampling conditions.
+   Retain them as descriptive. The proposed S52 flag uses the same consistent CLIP
+   shift for all families, on unmodified captions 0–199, with four unguided DDIM
+   steps on SD 1.5. Compare the five accelerators with pixel, both Monet adapters,
+   SPO, and the dog and backpack LoRAs trained by S51. Use the same 64-caption
+   calibration and require convergence below 1%. A missing or weak comparison
+   leaves the flag open. This measures the effect on ordinary captions. Triggered
+   style and subject fidelity require separate evidence.
+
+### Pairing and completeness checks
+
+- The [development table](RESULTS.md#19-the-main-test-read-as-a-non-inferiority-test-with-two-references)
+  was corrected on 14 December. S29 requires every planned image seed on both
+  sides. The per-step, transfer and trained comparisons use image seed 0. Training
+  seeds are averaged separately. The primary development decisions did not change.
+- To prevent noise reuse between adjacent prompts, fresh SD 1.5 evaluations use
+  `initial = source_id + 1_000_000 × replicate` and
+  `scheduler = initial + 100_000_000`. Prompt files use zero-based row IDs. COCO
+  uses image IDs. S7 and S45 share the streams. Comparisons to cached development
+  images retain their original streams, including S45's reproduction check.
+- S45 requires the S40 calibration record from items 10,000–10,063 and a final
+  movement below 1% before interpreting a recentered removal. HPS and ImageReward
+  margins require all five full means and the Holm decision requires both scores.
+  S44 needs both named settings at 1,000 captions, with eligibility measured on
+  the first 200. GenEval requires 553 prompts and exact matched seed IDs, 0–3 for
+  one constant and 0–7 for full, two constants and bias alone. Pass@8 requires
+  all eight. Missing data cannot establish a pass.
+- S40 adds equal-norm stepwise rotation, fixed removal, independent rescue and exact
+  static removal controls. S26 replays matched stepwise interventions on the full
+  trajectory. The extra controls and the optional S17 and S28 experiments are
+  exploratory. The [run notes](EVALUATION.md) give commands and scope.

@@ -39,7 +39,7 @@ def sample(b, item: dict, sampler: str, steps: int = STEPS, before=None) -> np.n
     sched.set_timesteps(steps, device=device)
     seed = item["image_id"]
     z = torch.randn((1, 4, 64, 64), generator=torch.Generator("cpu").manual_seed(seed)).to(device) * sched.init_noise_sigma
-    noise = torch.Generator("cpu").manual_seed(seed + 1)
+    noise = torch.Generator("cpu").manual_seed(item.get("scheduler_seed", seed + 1))
     for step, t in enumerate(sched.timesteps):
         if before:
             before(step)

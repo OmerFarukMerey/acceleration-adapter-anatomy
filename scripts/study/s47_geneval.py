@@ -18,6 +18,8 @@ images are made by study 7's script, so the arms are the same objects:
         An arm takes the seed folders that hold it, so arms may have different numbers of seeds.
         Where images are added to an arm that was judged already, its results.jsonl is set aside
         (results.jsonl.old), so that the evaluator judges the arm again.
+    python scripts/study/s47_geneval.py evaluator /path/to/evaluate_images.py /path/to/detector
+        Before the first verdict, fingerprint the evaluator, its weights and the ordered prompts.
     (GenEval's own script, in its own environment, once per arm:)
         python evaluation/evaluate_images.py runs/study/geneval/<arm> --outfile runs/study/geneval/<arm>/results.jsonl --model-path <detector folder>
     python scripts/study/s47_geneval.py table
@@ -44,6 +46,7 @@ evaluator was not run.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -75,6 +78,12 @@ def layout() -> None:
     lines = [line for line in PROMPTS.read_text().splitlines() if line.strip()]
     folders = seeds()
     assert folders, f"no folder {STUDY / FOLDERS}<seed>"
+    if NAME == "geneval":
+        from evaluation_cache import image_manifest
+
+        items = [{"caption": json.loads(line)["prompt"], "image_id": i} for i, line in enumerate(lines)]
+        for k, root in folders.items():
+            image_manifest(root, items, k)
     arms = sorted({p.name for root in folders.values() for p in root.iterdir() if p.is_dir()})
     for arm in arms:
         own = {k: root for k, root in folders.items() if (root / arm).is_dir()}  # the seeds that hold this arm: some arms are made with more seeds than others
@@ -99,6 +108,27 @@ def layout() -> None:
         print(f"{arm:20s} {made} of {len(lines)} prompts, {len(own)} seeds each ({', '.join(str(k) for k in sorted(own))})" + (" | images were added: its earlier verdicts are set aside, the evaluator has to judge it again" if again else ""), flush=True)
 
 
+def evaluator() -> None:
+    """Record the external evaluator and detector before it produces or resumes judgments."""
+    from evaluation_cache import record
+
+    script, weights = (Path(x) for x in sys.argv[2:4])
+    files = [p for p in sorted(weights.rglob("*")) if p.suffix in (".pth", ".pt", ".pkl", ".safetensors", ".bin")]
+    if not script.is_file() or not files:
+        raise ValueError("give the path to evaluate_images.py and the detector weights directory")
+
+    def digest(path):
+        h = hashlib.sha256()
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(block)
+        return h.hexdigest()
+
+    metadata = {"evaluator_sha256": digest(script), "prompts_sha256": digest(PROMPTS),
+                "weights_sha256": {str(p.relative_to(weights)): digest(p) for p in files}}
+    record(OUT / "evaluator.json", metadata, "*/results.jsonl")
+
+
 def read(arm: str) -> tuple | None:
     """Per prompt, in the order of the prompts' folders: its folder's name, the share of its images that the detector found correct,
     its task, its counts (correct images, images), and each image's verdict under the name of its seed's file."""
@@ -114,7 +144,11 @@ def read(arm: str) -> tuple | None:
             # the seed's image folder and the arm, and every image would be counted under a wrong prompt without a word.
             assert image.parent.name == "samples", f"{path}: {r['filename']} is not <prompt>/samples/<seed>.png, the path the layout made"
             key = image.parent.parent.name  # the prompt's folder
-            by_prompt.setdefault(key, {})[image.stem] = bool(r["correct"])
+            if image.stem in by_prompt.setdefault(key, {}):
+                raise ValueError(f"{path} has a duplicate verdict for {key}/{image.name}")
+            if key in task and task[key] != r["tag"]:
+                raise ValueError(f"{path} has different tasks for {key}")
+            by_prompt[key][image.stem] = bool(r["correct"])
             task[key] = r["tag"]
     if not by_prompt:  # the evaluator found no image: the arm has no verdicts, and the other arms' table goes on
         return None
@@ -151,29 +185,46 @@ def interval(a: np.ndarray, f: np.ndarray, tasks: list, idx: np.ndarray) -> dict
     return {"mean": overall(a, tasks)[0] - overall(f, tasks)[0], "lo": float(np.percentile(boot, 2.5)), "hi": float(np.percentile(boot, 97.5))}
 
 
+def seed_ids(rows: list) -> list | None:
+    """The same seed files on every prompt, or None if counts or identities vary."""
+    ids = sorted(rows[0])
+    return ids if all(sorted(row) == ids for row in rows) else None
+
+
 def table() -> None:
     arms = {p.name: read(p.name) for p in sorted(OUT.iterdir()) if p.is_dir()}
     arms = {a: r for a, r in arms.items() if r}
     assert arms, f"no results.jsonl under {OUT}: run GenEval's evaluator first"
     hosts = {a[: -len("_full")] for a in arms if a.endswith("_full")}
     results = {"arms": {}}
+    if (OUT / "evaluator.json").exists():
+        results["evaluator"] = json.loads((OUT / "evaluator.json").read_text())
+        if PROMPTS.exists() and hashlib.sha256(PROMPTS.read_bytes()).hexdigest() != results["evaluator"]["prompts_sha256"]:
+            raise ValueError("GenEval prompts changed since evaluation")
     rng = np.random.default_rng(0)
     for arm, (keys, score, tasks, counts, verdicts) in arms.items():
         total, per = overall(score, tasks)
         m = int(counts[:, 1].min())
         results["arms"][arm] = r = {"prompts": len(keys), "seeds": m, "overall": total, "tasks": per, "pass_at": {str(k): overall(pass_at(counts[:, 0], counts[:, 1], k), tasks)[0] for k in KS if k <= m}}
+        # Counts alone cannot tell whether an interrupted run omitted some prompts or swapped seeds.
+        r["prompts_in_order"] = keys == [f"{i:05d}" for i in range(len(keys))]
+        r["seed_ids"] = seed_ids(verdicts)
         line = f"{arm:20s} {m} seeds | overall {total:.3f} | " + " | ".join(f"{t} {v:.2f}" for t, v in per.items()) + " | pass@k " + ", ".join(f"{k}: {v:.3f}" for k, v in r["pass_at"].items())
         laid = sum(1 for _ in (OUT / arm).glob("*/samples/*.png"))
         if laid != int(counts[:, 1].sum()):  # the layout has grown since the evaluator ran, or the evaluator stopped early
             r["images_laid_out"], r["images_judged"] = laid, int(counts[:, 1].sum())
             line += f" | {laid} images are laid out and {r['images_judged']} are judged: run the evaluator on this arm again"
         full = f"{arm.split('_')[0]}_full"
-        fk, _, _, _, fv = arms[full] if arm.split("_")[0] in hosts and arm != full else ([], None, None, None, [])
+        fk, _, ft, _, fv = arms[full] if arm.split("_")[0] in hosts and arm != full else ([], None, None, None, [])
         at = {k: j for j, k in enumerate(fk)}
         # Both sides on the images whose noise they share: per prompt, the seeds that the arm and the full adapter both have.
         rows = [(i, sorted(set(verdicts[i]) & set(fv[at[k]]))) for i, k in enumerate(keys) if k in at]
         rows = [(i, shared) for i, shared in rows if shared]
         if rows:
+            if any(tasks[i] != ft[at[keys[i]]] for i, _ in rows):
+                raise ValueError(f"{arm} and {full} have different tasks on a shared prompt")
+            r["prompts_with_full"] = len(rows)
+            r["seed_ids_with_full"] = seed_ids([shared for _, shared in rows])
             t = [tasks[i] for i, _ in rows]
             c_arm = np.array([sum(verdicts[i][s] for s in shared) for i, shared in rows])
             c_full = np.array([sum(fv[at[keys[i]]][s] for s in shared) for i, shared in rows])
@@ -189,4 +240,4 @@ def table() -> None:
 
 
 if __name__ == "__main__":
-    {"layout": layout, "table": table}[sys.argv[1] if len(sys.argv) > 1 else "table"]()
+    {"layout": layout, "table": table, "evaluator": evaluator}[sys.argv[1] if len(sys.argv) > 1 else "table"]()

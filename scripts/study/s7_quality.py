@@ -26,7 +26,7 @@ arm's folder. After a killed run, delete those files before starting again.
 --first K takes the captions from item K of the fixed order on and --root NAME writes to
 runs/study/NAME/, with the images numbered from 0 (study 45 runs the held-out captions this way:
 --first 5000 --root quality_heldout). Captions 5,000 to 9,999 are held out for the last evaluation:
-the script refuses them unless WSP_HELDOUT=1 says that the analysis plan is committed.
+the script requires WSP_HELDOUT=1 and the recorded commit of the analysis plan.
 --prompts FILE reads the prompts from a file with one JSON object per line, each with a "prompt",
 in place of COCO captions (study 47 runs GenEval's prompts this way); the noise seed of a prompt
 is its line number, and --seed K gives another image of every prompt. It needs --root as well.
@@ -48,6 +48,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from adapters import ADAPTERS, SAMPLERS, bench, load_factors, rank1  # noqa: E402
+from evaluation_cache import evaluation_items, plan_commit, register_images  # noqa: E402
 from s3_mechanism import coefficient, shaped  # noqa: E402
 
 from wspd import config  # noqa: E402
@@ -141,13 +142,24 @@ def main() -> None:
     # Only the exact value 1 opens them: "0" or "false" are non-empty strings and would pass a plain truth test.
     if not args.prompts and args.first + n > HELD_OUT[0] and args.first < HELD_OUT[1] and os.environ.get("WSP_HELDOUT") != "1":
         raise SystemExit(f"captions {HELD_OUT[0]:,} to {HELD_OUT[1] - 1:,} are held out until the analysis plan is committed; set WSP_HELDOUT=1 to run on them")
-    assert bool(args.first or args.prompts) == bool(args.root) and not (args.first and args.prompts), "other captions or prompts need --root, a folder of their own"
+    if args.first < 0 or n <= 0 or block <= 0 or bool(args.first or args.prompts) != bool(args.root) or (args.first and args.prompts):
+        parser.error("positive sample and block sizes required. Use --root with exactly one of --first K or --prompts FILE")
+    if not args.prompts and args.first + n > HELD_OUT[0] and args.first < HELD_OUT[1]:
+        if args.first != HELD_OUT[0] or args.first + n > HELD_OUT[1] or not plan_commit():
+            parser.error("held-out sampling requires the plan commit record and a separate split starting at 5000")
+        expected = {0: "quality_heldout", 1: "quality_heldouts1"}.get(args.seed or 0)
+        if args.root != expected:
+            parser.error("use quality_heldout for seed 0 and quality_heldouts1 for seed 1")
     root, offset = ROOT.parent / args.root if args.root else seed_root(args.seed), 1_000_000 * (args.seed or 0)  # COCO image ids are below 600,000
     if args.prompts:
         items = prompt_items(args.prompts, n)
         n = len(items)
     else:
         items = coco_items(args.first + n)[args.first :]
+    if args.prompts or HELD_OUT[0] <= args.first < HELD_OUT[1]:
+        items = evaluation_items(items, args.seed or 0)
+        offset = 0  # the replicate is already in image_id for all generation paths
+        register_images(root, items, HOSTS)
     if not args.root:
         captions = "s7_captions.json" if args.seed is None else "s7_scale_captions.json"
         (config.RESULTS / "study" / captions).write_text(json.dumps(items, indent=1))
@@ -191,7 +203,7 @@ def main() -> None:
         sched.set_timesteps(steps, device=device)
         seed = item["image_id"] + offset
         z = torch.randn((1, 4, 64, 64), generator=torch.Generator("cpu").manual_seed(seed)).to(device) * sched.init_noise_sigma
-        noise = torch.Generator("cpu").manual_seed(seed + 1)
+        noise = torch.Generator("cpu").manual_seed(item.get("scheduler_seed", seed + 1))
         for step, t in enumerate(sched.timesteps):
             state["step"] = min(step, STEPS - 1)
             zin = sched.scale_model_input(z, t)

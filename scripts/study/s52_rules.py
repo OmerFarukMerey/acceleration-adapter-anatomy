@@ -40,11 +40,13 @@ the paper says: the plan's decision is taken by the author and the advisor.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from evaluation_cache import settled_fit  # noqa: E402
 from wspd import config  # noqa: E402
 
 FOLDER = Path(sys.argv[sys.argv.index("--results") + 1]) if "--results" in sys.argv else config.RESULTS / "study"
@@ -53,11 +55,11 @@ RULES = []
 SEEN = {}  # result file -> its caption count, for the files the rule being read opened
 # The job of runs/pod/queue_dec that writes each result file the verdict reads (make_jobs.py, 12 December 2026).
 JOBS = {"s22_necessity": "a/02", "s40_caption_means": "a/03", "s23_solvers": "a/05", "s26_fidelity": "a/11", "s53_base_samplers": "a/14", "s24_specificity": "b/01 (other kinds of LoRA: wait/12, wait/17)", "s28_factorial": "b/02", "s29_margins": "b/07", "s44_guidance_outside": "wait/02", "s47_geneval": "wait/05", "s45_heldout": "wait/06", "s45_nonphoto": "wait/08", "s20_sd35_quality": "wait/16", "s55_guidance_time": "b/09", "s60_full_students": "wait/20", "s61_planted": "wait/22", "s62_bias_transfer": "wait/23"}
-# Plan 1.5's families of other LoRAs in study 24's table, and the job that adds each: "not specific" is cleared only once
-# every one of them has been read, since a family not read yet could still meet the few-step adapters' range.
-PANEL = {"style": "b/01", "preference": "wait/12", "subject": "wait/17"}
 # Captions of the run at scale, for the files that write n_captions at their top: below it a file is a pilot.
-PLANNED = {"s22_necessity": 1000, "s40_caption_means": 1000, "s26_fidelity": 200, "s36_yoso": 500, "s39_with_guidance": 500, "s45_heldout": 5000, "s45_nonphoto": 800, "s60_full_students": 500, "s62_bias_transfer": 500}
+PLANNED = {"s22_necessity": 1000, "s40_caption_means": 1000, "s26_fidelity": 200, "s28_factorial": 500, "s36_yoso": 500, "s39_with_guidance": 500, "s44_guidance_outside": 1000, "s45_heldout": 5000, "s45_nonphoto": 800, "s60_full_students": 500, "s62_bias_transfer": 500}
+GUIDED_SETTINGS = {"pcmn4g3": ("pcm_normal4", 4, 3.0), "hyper8cg5": ("hyper8_cfg", 8, 5.0)}
+GENEVAL_PROMPTS = 553
+GENEVAL_SEEDS = {"full": 8, "const": 4, "const2": 8, "b64": 8}
 HOSTS = ("lcm", "tcd", "pcm", "hyper4", "flash")  # the five methods of the main test
 STEPS = 4  # the main test's steps, for the size of the bias per step
 
@@ -93,24 +95,41 @@ READ_FROM, SETTLED = [10_000, 64], 0.01  # the captions a remainder's mean has t
 ROOM = 10  # a share is not read where the gain it divides by is within this many standard errors of zero (the plan's "References and shares")
 SEEDED = ("lcm", "hyper4")  # the methods whose full adapter has a second seed on the held-out captions: the set distance is read on them
 DDIM_HOSTS = ("pcm", "hyper4")  # the methods that sample with DDIM: their floor is the plan's one reference, the base model at 4 DDIM steps
-UNDECIDED = ("not run", "incomplete", "indeterminate", "not read")  # outcomes that say nothing yet
+UNDECIDED = ("not run", "incomplete", "indeterminate", "not read", "no setting counts")
+
+
+def finite(value) -> bool:
+    return isinstance(value, (int, float)) and math.isfinite(value)
 
 
 def decided(r: dict | None) -> bool | None:
     """True or False where a rule holds or does not; None where its outcome says nothing yet."""
-    return None if r is None or r["outcome"] in UNDECIDED else r["outcome"] == "holds"
+    return None if r is None or r["outcome"] in UNDECIDED or r.get("pilot") else r["outcome"] == "holds"
 
 
 def against_ddim(hosts: dict, arm: str) -> dict:
     """An arm's share of the gain against the base model at 4 DDIM steps, the plan's one reference, per method, from a
     table's means (no interval). The studies divide by the gain over the method's own sampler; the two differ for the
     methods that do not sample with DDIM. The floor is that of a method that does, on the same captions."""
+    if any("none_ddim" in row or "gain_kept_against_ddim" in row["arms"].get(f"{h}_{arm}", {}) for h, row in hosts.items()):
+        return arm_shares(hosts, arm, "gain_kept_against_ddim")
+    # Historical pilot files only, before the paired DDIM gains were recorded.
     floors = [hosts[h]["none"] for h in DDIM_HOSTS if "none" in hosts.get(h, {})]
     if not floors:
         return {}
     floor = sum(floors) / len(floors)
     rows = {h: (r["arms"].get(f"{h}_{arm}", {}).get("pick"), r.get("full")) for h, r in hosts.items()}
-    return {h: (x - floor) / (full - floor) for h, (x, full) in rows.items() if x is not None and full is not None and full != floor}
+    return {h: (x - floor) / (full - floor) for h, (x, full) in rows.items() if x is not None and full is not None and full != floor and hosts[h]["arms"][f"{h}_{arm}"].get("gain_kept")}
+
+
+def usable(g: dict | None) -> bool:
+    # Older pilot files predate the standard-error field. An explicit null is never usable.
+    return bool(g and finite(g.get("share")) and finite(g.get("gain_in_standard_errors", ROOM)) and g.get("gain_in_standard_errors", ROOM) >= ROOM)
+
+
+def arm_shares(hosts: dict, arm: str, field: str = "gain_kept") -> dict:
+    shares = {h: r["arms"].get(f"{h}_{arm}", {}).get(field) for h, r in hosts.items() if h in HOSTS}
+    return {h: g["share"] for h, g in shares.items() if usable(g)}
 
 
 def remainders(rows: dict) -> tuple:
@@ -125,17 +144,19 @@ def remainders(rows: dict) -> tuple:
             raise ValueError(f"{k}: means read from {fit['read_from']}, {len(fit['moved_per_round'])} rounds")
     moved = {k: fit["moved_per_round"][-1] for k, (fit, _) in rows.items()}
     # A share whose denominator is within ROOM standard errors of zero is not read (a file from before that number was kept has none).
-    thin = [k for k, (_, g) in rows.items() if g.get("gain_in_standard_errors", ROOM) is None or g.get("gain_in_standard_errors", ROOM) < ROOM]
-    read = {k: g for k, (_, g) in rows.items() if moved[k] < SETTLED and k not in thin}
+    thin = [k for k, (_, g) in rows.items() if not usable(g) or not finite(g.get("hi"))]
+    read = {k: g for k, (_, g) in rows.items() if finite(moved[k]) and 0 <= moved[k] < SETTLED and k not in thin}
     flagged = [k for k in rows if k not in read]
-    notes = ["not settled, so not read: " + ", ".join(f"{k} (its last round moved the mean by {100 * moved[k]:.1f}%)" for k in flagged if k not in thin)] if [k for k in flagged if k not in thin] else []
-    notes += [f"the gain is within {ROOM} standard errors of zero, so no share is read: " + ", ".join(thin)] if thin else []
+    unsettled = [k for k in flagged if k not in thin]
+    notes = ["no settled fit for " + ", ".join(unsettled)] if unsettled else []
+    notes += ["weak or invalid gain or interval for " + ", ".join(thin)] if thin else []
     note = "; ".join(notes)
     numbers = {"kept": read, "moved_in_the_last_round": moved, "not_read": flagged}
     if not read:
-        return "not read", note, numbers
+        return "indeterminate", note, numbers
     ok = all(g["share"] <= 0.25 and g["hi"] <= 0.35 for g in read.values())
-    return verdict(ok), ", ".join(f"{k} {pct(g['share'])} (up to {pct(g['hi'])})" for k, g in read.items()) + (f"; {note}" if note else ""), numbers
+    outcome = "indeterminate" if flagged and ok else verdict(ok)
+    return outcome, ", ".join(f"{k} {pct(g['share'])} (up to {pct(g['hi'])})" for k, g in read.items()) + (f"; {note}" if note else ""), numbers
 
 
 @rule("0.1", "two constants are not worse than the full adapter by 0.1 points on four methods")
@@ -149,10 +170,10 @@ def margins():
 @rule("0.9a, 1.1", "study 40's remainder, the adapter without its bias, on each of the five methods " + NECESSITY + "; study 22's controls keep at most 10%")
 def necessity():
     d22 = get("s22_necessity")
-    arms22 = lambda h: d22["hosts"][h]["arms"]  # noqa: E731
-    share22 = lambda h, arm: arms22(h)[f"{h}_{arm}"]["gain_kept"]["share"]  # noqa: E731
-    own = {h: share22(h, "nc64") for h in d22["hosts"] if f"{h}_nc64" in arms22(h)}
-    controls = {f"{h}_{a}": share22(h, a) for h in d22["hosts"] for a in ("flip2", "rand2", "shuf2") if f"{h}_{a}" in arms22(h)}
+    own = arm_shares(d22["hosts"], "nc64")
+    required = ("flip2", "rand2", "shuf2")
+    controls = {f"{h}_{a}": value for a in required for h, value in arm_shares(d22["hosts"], a).items()}
+    absent_controls = [f"{h}_{a}" for h in HOSTS for a in required if f"{h}_{a}" not in controls]
     beside = f"study 22's remainder (means from the 16 development prompts) {span(own.values()) if own else 'not scored'}, its controls at most {pct(max(controls.values())) if controls else 'not run'} ({d22['n_captions']} captions)"
     numbers = {"study22_without_bias": own, "controls": controls}
     try:
@@ -162,7 +183,7 @@ def necessity():
         return "not run", f"s40_caption_means.json is not there (job {JOBS['s40_caption_means']}); {beside}", {**numbers, "missing": "s40_caption_means"}
     fit = lambda h: {"read_from": d["fit"]["read_from"], "moved_per_round": d["fit"][h]["moved_per_round"]}  # noqa: E731
     outcome, detail, read = remainders({h: (fit(h), r["arms"][f"{h}_nc64c"]["gain_kept"]) for h, r in d["hosts"].items() if f"{h}_nc64c" in r["arms"]})
-    alone = {h: r["arms"][f"{h}_b64c"]["gain_kept"]["share"] for h, r in d["hosts"].items() if f"{h}_b64c" in r["arms"]}
+    alone = arm_shares(d["hosts"], "b64c")
     if outcome in ("holds", "fails"):
         outcome = verdict(outcome == "holds" and (not controls or max(controls.values()) <= 0.10))
     # The rule asks each of the five methods, with the controls: a method without a scored remainder is named, and the
@@ -170,16 +191,22 @@ def necessity():
     absent = [h for h in HOSTS if f"{h}_nc64c" not in d["hosts"].get(h, {}).get("arms", {})]
     if absent:
         detail += f"; no scored remainder for {', '.join(absent)}"
-    if outcome == "holds" and (absent or not controls):
+    if absent_controls:
+        detail += "; missing or unusable controls " + ", ".join(absent_controls)
+    if outcome == "holds" and (absent or absent_controls):
         outcome = "incomplete"
         detail += "; the rule needs all five methods and study 22's controls"
-    fixed = {h: r["arms"][f"{h}_nc64o"]["gain_kept"]["share"] for h, r in d["hosts"].items() if f"{h}_nc64o" in r["arms"]}
+    fixed = arm_shares(d["hosts"], "nc64o")
     if fixed:
         detail += f"; with the very vector of the bias-alone arm taken out, not measured again: {span(fixed.values())}"
     ddim = {"without_bias": against_ddim(d["hosts"], "nc64c"), "bias_alone": against_ddim(d["hosts"], "b64c")}
     if ddim["without_bias"]:
         detail += f"; against the base model at 4 DDIM steps for every method: without its bias {span(ddim['without_bias'].values())}, the bias alone {span(ddim['bias_alone'].values()) if ddim['bias_alone'] else 'not scored'}"
-    numbers = {**numbers, "fixed_removal": fixed, "against_the_ddim_base": ddim}
+    matched = {key: arm_shares(d["hosts"], key) for key in ("rot64c", "nrot64c", "rescue64c", "nconst2")}
+    for key, shares in matched.items():
+        if shares:
+            detail += f"; {key} {span(shares.values())} on {len(shares)} methods"
+    numbers = {**numbers, "fixed_removal": fixed, "against_the_ddim_base": ddim, "matched_controls": matched}
     return outcome, f"without its bias {detail}; the bias alone {span(alone.values()) if alone else 'not scored'} ({d['n_captions']} captions). Beside it: {beside}", {**numbers, "without_bias": read["kept"], "moved_in_the_last_round": read["moved_in_the_last_round"], "not_read": read["not_read"], "bias_alone": alone}
 
 
@@ -227,12 +254,26 @@ def nulls():
 @rule("0.7", "at the network's output the bias explains at least 70% of the adapter's change at every step; a random control is near zero")
 def fidelity():
     d = get("s26_fidelity")
+    missing = [h for h in HOSTS if len(d["hosts"].get(h, {}).get("b64", {}).get("explained", [])) != STEPS]
+    if missing:
+        return "incomplete", "missing per-step fidelity for " + ", ".join(missing), {"missing": missing}
     low = {h: min(r["b64"]["explained"]) for h, r in d["hosts"].items()}
     rand = {h: r["rand2"]["explained_all_steps"] for h, r in d["hosts"].items() if "rand2" in r}
     ok = min(low.values()) >= 0.70 and all(abs(v) <= 0.2 for v in rand.values())
     without = [h for h in d["hosts"] if h not in rand]
     outcome = "incomplete" if ok and without else verdict(ok)  # it cannot hold without the control it names; a failure shows without it
-    return outcome, ("no random control for " + ", ".join(without) + "; " if without else "") + f"lowest step per method {span(low.values())}; random control {span(rand.values(), lambda x: f'{100 * x:+.0f}%') if rand else 'not run'} ({d['n_captions']} captions)", {"lowest_step": low, "random": rand}
+    detail = ("no random control for " + ", ".join(without) + "; " if without else "") + f"lowest step per method {span(low.values())}; static random control {span(rand.values(), lambda x: f'{100 * x:+.0f}%') if rand else 'not run'} ({d['n_captions']} captions)"
+    # Retain the original rule. Report the matched rotations only beside the corresponding COCO mean.
+    paired = {}
+    for h in HOSTS:
+        rows = d["hosts"][h]
+        arms = ("b64c", "rot64c", "nc64o", "nrot64c")
+        values = {a: rows.get(a, {}).get("explained_all_steps") for a in arms}
+        if all(finite(v) for v in values.values()):
+            paired[h] = values
+    if paired:
+        detail += f"; matched replay on {len(paired)} methods, b64c {span(r['b64c'] for r in paired.values())}, rotated {span(r['rot64c'] for r in paired.values())}"
+    return outcome, detail, {"lowest_step": low, "random": rand, "matched_replay": paired}
 
 
 @rule("2.6", "at 2 steps the bias keeps at least 85% of the gain on three of four methods")
@@ -278,18 +319,58 @@ def remainder_with_guidance():
     return remainders({k: (d["means"][k], r["arms"][f"{k}_nc64"]["gain_kept"]) for k, r in d["settings"].items() if f"{k}_nc64" in r["arms"]})
 
 
+def guidance_panel(d: dict, arm: str) -> tuple:
+    """Screen both planned settings on 200 captions. Only eligible settings enter a comparison."""
+    selected, missing, gains = {}, [], {}
+    for key, spec in GUIDED_SETTINGS.items():
+        r = d.get("settings", {}).get(key, {})
+        room = r.get("room", {})
+        gain = room.get("gain", {}).get("mean")
+        if (r.get("adapter"), r.get("steps"), r.get("guidance")) != spec:
+            missing.append(f"{key} missing or different setting")
+        elif room.get("captions") != 200 or not finite(gain) or room.get("counts") is not (gain >= 0.5):
+            missing.append(f"{key} needs the gain on the first 200 captions")
+        elif r.get("captions") != PLANNED["s44_guidance_outside"]:
+            missing.append(f"{key} needs 1,000 captions")
+        elif gain >= 0.5:
+            share = r.get("arms", {}).get(arm, {}).get("gain_kept")
+            if arm in r.get("arms", {}) and not usable(share):
+                return {}, ("indeterminate", f"{key} has no usable gain for a share", {"arm": arm})
+            share = share or {}
+            if not all(finite(share.get(k)) for k in ("share", "lo", "hi")):
+                missing.append(f"{key} missing usable {arm} scores")
+            elif not finite(share.get("gain_in_standard_errors")) or share["gain_in_standard_errors"] < ROOM:
+                return {}, ("indeterminate", f"{key} has too small a gain for a share", {"arm": arm})
+            else:
+                selected[key] = r
+        gains[key] = gain
+    if missing:
+        return {}, ("incomplete", ", ".join(missing), {"missing": missing})
+    if not selected:
+        return {}, ("no setting counts", "gain over the base model with the same guidance " + ", ".join(f"{k} {g:+.2f}" for k, g in gains.items()), {"gains": gains})
+    return selected, None
+
+
 @rule("1.1, s44", "where it has room, an adapter that leaves guidance outside, without its bias, " + NECESSITY)
 def remainder_guidance_outside():
     d = get("s44_guidance_outside")
-    room = {k: r for k, r in d["settings"].items() if r["room"]["counts"]}
-    if not room:
-        return "no setting counts", "the adapter gains " + ", ".join(f"{k} {r['room']['gain']['mean']:+.2f}" for k, r in d["settings"].items()) + " over the base model with the same guidance", {}
-    return remainders({k: (d["means"][k]["r64"], r["arms"]["nc64"]["gain_kept"]) for k, r in room.items() if "nc64" in r["arms"]})
+    room, issue = guidance_panel(d, "nc64")
+    if issue:
+        return issue
+    rows = {k: (d["means"][k]["r64"], r["arms"]["nc64"]["gain_kept"]) for k, r in room.items()}
+    outcome, detail, numbers = remainders(rows)
+    if numbers["not_read"]:
+        return "indeterminate", detail, numbers
+    return outcome, detail, numbers
 
 
 @rule("0.3", "the adapters that leave guidance outside are one direction too, and agree with their twins at 0.5 or more")
 def guidance_weights():
     d = get("s43_guidance_weights")
+    expected = {("pcm_normal4", "pcm"), ("pcm_normal8", "pcm_small8"), ("hyper8_cfg", "hyper8")}
+    present = {(r.get("guidance_outside"), r.get("guidance_stored")) for r in d["pairs"].values()}
+    if present != expected:
+        return "incomplete", "need the PCM 4/8 and Hyper-SD 8 comparisons from study 43", {"missing": sorted(expected - present)}
     twins = {name: r["out_cos_weighted"] for name, r in d["pairs"].items()}
     top = {r["guidance_outside"]: d["adapters"][r["guidance_outside"]]["top1_energy_share"] for r in d["pairs"].values()}
     return verdict(min(twins.values()) >= 0.5), f"with their twins {span(twins.values(), lambda x: f'{x:.2f}')}; top direction holds {span(top.values())} of their energy", {"twins": twins, "top1_energy_share": top}
@@ -297,24 +378,29 @@ def guidance_weights():
 
 @rule("1.3", "where the adapter has room (a gain of 0.5 points), its constants keep at least 90% of the gain, lower bound 80%")
 def guidance_outside():
-    s = get("s44_guidance_outside")["settings"]
-    room = {k: r for k, r in s.items() if r["room"]["counts"]}
-    if not room:
-        return "no setting counts", "the adapter gains " + ", ".join(f"{k} {r['room']['gain']['mean']:+.2f}" for k, r in s.items()) + " over the base model with the same guidance", {}
-    kept = {k: r["arms"]["const2"]["gain_kept"] for k, r in room.items() if "const2" in r["arms"]}
-    passes = {k: r["arms"]["b64pp"]["gain_kept"]["share"] for k, r in room.items() if "b64pp" in r["arms"]}
+    room, issue = guidance_panel(get("s44_guidance_outside"), "const2")
+    if issue:
+        return issue
+    kept = {k: r["arms"]["const2"]["gain_kept"] for k, r in room.items()}
+    passes = {k: r["arms"]["b64pp"]["gain_kept"]["share"] for k, r in room.items() if r["arms"].get("b64pp", {}).get("gain_kept")}
     ok = all(v["share"] >= 0.9 and v["lo"] >= 0.8 for v in kept.values())
     return verdict(ok), "two constants keep " + ", ".join(f"{k} {pct(v['share'])} (from {pct(v['lo'])})" for k, v in kept.items()) + ("; a bias per pass " + ", ".join(f"{k} {pct(v)}" for k, v in passes.items()) if passes else ""), {"two_constants": kept, "bias_per_pass": passes}
 
 
 @rule("1.4", "fewer steps alone gains at least 0.6 points with and without guidance outside; the guidance-only bias gives under 40% of the gain at 4 steps")
 def factorial():
-    r = get("s28_factorial")["readings"]
+    data = get("s28_factorial")
+    r = data["readings"]
     steps = {k: r[k]["gain"]["mean"] for k in ("fewer steps only, no guidance", "fewer steps only, guidance outside") if k in r}
-    moved = r["guidance-only bias moved to 4 steps"]["share"]
-    ok = len(steps) == 2 and min(steps.values()) >= 0.6 and moved < 0.40
+    transfer = r.get("guidance-only bias moved to 4 steps", {})
+    moved = transfer.get("share")
+    required = {"g_to_4": 2000, "u_to_4": 2000, "g_to_20": 500, "g_to_4g": 1000}
+    short = [k for k, n in required.items() if data.get("training", {}).get(k, {}).get("train_captions") != n]
+    if short or data.get("n_captions") != PLANNED["s28_factorial"] or len(steps) != 2 or not all(map(finite, (*steps.values(), moved))) or transfer.get("of") != "g_to_4":
+        return "incomplete", "both fewer-step readings and the guidance-only transfer relative to g_to_4 on 500 captions are required" + (f", training size missing or different for {', '.join(short)}" if short else ""), {"fewer_steps": steps, "training_incomplete": short}
+    ok = min(steps.values()) >= 0.6 and moved < 0.40
     note = " (at 70% or more the plan calls it a guidance paper)" if moved >= 0.70 else ""
-    return verdict(ok), "; ".join(f"{k} {v:+.2f}" for k, v in steps.items()) + f"; the guidance-only bias at 4 steps gives {pct(moved)} of the gain{note}", {"fewer_steps": steps, "guidance_only_share": moved}
+    return verdict(ok), "; ".join(f"{k} {v:+.2f}" for k, v in steps.items()) + f"; the guidance-only bias at 4 steps gives {pct(moved)} of the trained g_to_4 gain{note}", {"fewer_steps": steps, "guidance_only_share": moved, "of": transfer["of"]}
 
 
 # Where the few-step adapters' share left without the bias is read in study 24's table, and the
@@ -335,7 +421,7 @@ def apart(few: dict, families: dict) -> dict:
     return {f: "apart" if min(v.values()) > hi else "below" if max(v.values()) < lo else "overlaps" for f, v in families.items() if v}
 
 
-@rule("1.5", "few-step adapters are at the top and the families' ranges are apart (reported; the plan expects a clean split in 40 to 50% of outcomes)")
+@rule("1.5", "family ranges under their original sampling conditions, descriptive only")
 def specificity():
     d = get("s24_specificity")
     left = {name: r["arms"]["ncall"]["consistent_shift_kept"]["share"] for name, r in d["loras"].items() if "ncall" in r["arms"]}
@@ -364,35 +450,62 @@ def many_steps():
     return verdict(max(add.values()) < 0.3), ", ".join(f"{a} {v:+.2f}" for a, v in add.items()), {"added": add}
 
 
+def geneval_grid(forms: tuple, coverage: bool = False) -> tuple:
+    """Require the complete prompt/seed grid for this rule, including the paired full arms."""
+    arms = get("s47_geneval")["arms"]
+    problems, rows = [], {}
+    for h in HOSTS:
+        for form in ("full", *forms):
+            name = f"{h}_{form}"
+            r = arms.get(name, {})
+            n = GENEVAL_SEEDS[form]
+            seeds = [f"{i:04d}" for i in range(n)]
+            if r.get("prompts") != GENEVAL_PROMPTS or not r.get("prompts_in_order") or r.get("images_laid_out") != r.get("images_judged"):
+                problems.append(f"{name} needs all 553 judged prompts")
+            elif r.get("seeds") != n or r.get("seed_ids") != seeds:
+                problems.append(f"{name} needs seeds 0 to {n - 1} on every prompt")
+            elif form != "full":
+                if r.get("prompts_with_full") != GENEVAL_PROMPTS or r.get("seeds_with_full") != n or r.get("seed_ids_with_full") != seeds:
+                    problems.append(f"{name} needs all 553 prompts and {n} seeds paired with full")
+                    continue
+                diff = r.get("pass_at_minus_full", {}).get("8", {}) if coverage else r.get("overall_minus_full", {})
+                if not all(finite(diff.get(k)) for k in ("mean", "lo", "hi")):
+                    problems.append(f"{name} missing paired {'pass@8' if coverage else 'overall'} interval")
+                    continue
+                rows[name] = diff
+    return rows, problems
+
+
+def geneval_overall(forms: tuple) -> tuple:
+    below, missing = geneval_grid(forms)
+    if missing:
+        return "incomplete", "; ".join(missing), {"missing": missing}
+    detail = ", ".join(f"{a} {v['mean']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]" for a, v in below.items())
+    return verdict(min(v["mean"] for v in below.values()) >= -0.03), detail, {"overall_minus_full": below, "prompts": GENEVAL_PROMPTS, "seeds": {f: GENEVAL_SEEDS[f] for f in forms}}
+
+
 @rule("1.8, 2.1", "on GenEval the constants are at most 0.03 below the full adapter")
 def geneval():
-    arms = get("s47_geneval")["arms"]
-    below = {a: r["overall_minus_full"]["mean"] for a, r in arms.items() if "overall_minus_full" in r and a.split("_", 1)[1] in ("const", "const2")}
-    return verdict(min(below.values()) >= -0.03), ", ".join(f"{a} {v:+.3f}" for a, v in below.items()), {"overall_minus_full": below}
+    return geneval_overall(("const", "const2"))
 
 
 @rule("1.8, 2.1", "secondary: on GenEval the bias of all ranks alone is at most 0.03 below the full adapter")
 def geneval_bias():
-    arms = get("s47_geneval")["arms"]
-    below = {a: r["overall_minus_full"] for a, r in arms.items() if a.endswith("_b64") and "overall_minus_full" in r}
-    if not below:
-        raise KeyError("b64")
-    seeds = sorted({arms[a]["seeds_with_full"] for a in below})
-    return verdict(min(v["mean"] for v in below.values()) >= -0.03), ", ".join(f"{a} {v['mean']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]" for a, v in below.items()) + f" ({', '.join(str(s) for s in seeds)} seeds)", {"overall_minus_full": below, "seeds": seeds}
+    return geneval_overall(("b64",))
 
 
-@rule("1.8, 2.1", "secondary: on GenEval, with all of a prompt's images counted (pass@k at the largest k), two constants and the bias alone are at most 0.03 below the full adapter on four methods")
+@rule("1.8, 2.1", "secondary: on GenEval pass@8, two constants and the bias alone are at most 0.03 below the full adapter on four methods")
 def geneval_coverage():
-    arms = get("s47_geneval")["arms"]
+    forms = ("const2", "b64")
+    rows, missing = geneval_grid(forms, coverage=True)
+    if missing:
+        return "incomplete", "; ".join(missing), {"missing": missing}
     out, inside = {}, {}
-    for form in ("const2", "b64"):
-        rows = {a[: -len(form) - 1]: r["pass_at_minus_full"] for a, r in arms.items() if a.endswith(f"_{form}") and r.get("pass_at_minus_full")}
-        if not rows:
-            raise KeyError(f"pass_at_minus_full of {form}")
-        out[form] = {h: {"k": int(max(v, key=int)), **v[max(v, key=int)]} for h, v in rows.items()}
+    for form in forms:
+        out[form] = {h: {"k": 8, **rows[f"{h}_{form}"]} for h in HOSTS}
         inside[form] = [h for h, v in out[form].items() if v["mean"] >= -0.03]
-    detail = "; ".join(f"{form}: {len(inside[form])} of {len(out[form])} methods (" + ", ".join(f"{h} {v['mean']:+.3f} at k = {v['k']}" for h, v in out[form].items()) + ")" for form in out)
-    return verdict(all(len(v) >= 4 for v in inside.values())), detail, {"pass_at_minus_full": out, "inside": inside}
+    detail = "; ".join(f"{form}: {len(inside[form])} of {len(out[form])} methods (" + ", ".join(f"{h} {v['mean']:+.3f} at k = 8" for h, v in out[form].items()) + ")" for form in forms)
+    return verdict(all(len(v) >= 4 for v in inside.values())), detail, {"pass_at_minus_full": out, "inside": inside, "prompts": GENEVAL_PROMPTS}
 
 
 def shares(name: str, form: str = "const") -> dict:
@@ -510,14 +623,14 @@ def sdxl():
     return verdict(len(inside[0.1]) >= 3), f"margin 0.1: {len(inside[0.1])} of {len(low)} methods; margin 0.2: {len(inside[0.2])} ({', '.join(low)})", {"lower_end_of_two_constants_minus_full": low}
 
 
-@rule("2.1", "on captions that nothing was chosen on, two constants are not worse by 0.1 points on four methods; the image set is within 1.5 seed distances of the full adapter's (HPS v2.1 and ImageReward reported beside it)")
+@rule("2.1", "primary PickScore on held-out captions, two constants within 0.1 points on four methods. CMMD, the original joint test and other scores are shown separately")
 def heldout():
     outcome, detail, numbers, form = margin_rule("s45_heldout", "const2", seeds=True)
-    short = {s: m["missing"] for s, m in get("s45_heldout").get("margins_other_scores", {}).items() if m.get("missing") and m.get("margin") is not None}
+    short = {s: m["missing"] for s, m in get("s45_heldout").get("margins_other_scores", {}).items() if m.get("missing")}
     # The other two scores are read with their own margins and Holm's correction, as study 45 writes them; they do not enter the verdict.
     other = {s: {h: {k: f[f"{s}_minus_full"][k] for k in ("passes_holm", "within_margin")} for h, f in form.items() if "passes_holm" in f.get(f"{s}_minus_full", {})} for s in ("hps", "ir")}
     said = "".join(f"; {label} inside its margin after Holm: " + ", ".join(f"{h} {'yes' if v['passes_holm'] else 'no'}" for h, v in other[s].items()) + f" (without the correction on {sum(v['within_margin'] for v in other[s].values())} of {len(other[s])})" for s, label in (("hps", "HPS v2.1"), ("ir", "ImageReward")) if other[s])
-    said += "".join(f"; the margin of {s} is from the full adapters without {', '.join(m)}: smaller than the plan's, so stricter" for s, m in short.items())
+    said += "".join(f"; no planned margin for {s}, missing {', '.join(m)}" for s, m in short.items())
     return outcome, detail + said, {**numbers, "other_scores": other, "margins_without": short}
 
 
@@ -531,14 +644,14 @@ def set_distance(methods: dict, form: dict) -> tuple:
     for h in SEEDED:
         r, f = methods.get(h, {}), form.get(h, {})
         seeds = r.get("cmmd_between_two_seeds")
-        if seeds is None or "cmmd_to_full" not in f:
+        if "cmmd_between_two_seeds" not in r or "cmmd_to_full" not in f:
             missing.append(h)
-        elif not seeds > 0 or "cmmd_to_full_in_seed_distances" not in f:
+        elif not finite(seeds) or seeds <= 0 or not finite(f.get("cmmd_to_full")) or not finite(f.get("cmmd_to_full_in_seed_distances")):
             unusable[h] = seeds
         else:
             far[h] = f["cmmd_to_full_in_seed_distances"]
     words = [f"{h} {v:.1f} seed distances" for h, v in far.items()]
-    words += [f"{h}: its two seeds are {v:+.4f} apart, not a positive distance, so nothing is read in its units" for h, v in unusable.items()]
+    words += [f"{h} has no usable CMMD ratio (seed estimate {v})" for h, v in unusable.items()]
     words += [f"no second seed or no distance for {h}" for h in missing]
     state = "fails" if any(v > 1.5 for v in far.values()) else "indeterminate" if unusable else "incomplete" if missing else "holds"
     return state, "; ".join(words), far
@@ -546,15 +659,15 @@ def set_distance(methods: dict, form: dict) -> tuple:
 
 def margin_rule(name: str, key: str, seeds: bool) -> tuple:
     """A form of one of study 45's tables read as the main test reads: not worse than the full adapter by 0.1 PickScore
-    points on at least four of the five methods and, with `seeds`, its image set within 1.5 seed distances. The rule
+    points on at least four of the five methods. With `seeds`, retain the original joint reading separately. The rule
     holds only on a whole table: five methods and the captions of the run at scale. A table that falls short is
     "incomplete", unless two methods are already outside the margin, which no further row can mend.
     Returns the outcome, the words, the numbers and the form's rows."""
     d = get(name)
     methods = d["methods"]
-    form = {h: r["forms"][key] for h, r in methods.items() if key in r["forms"]}
+    form = {h: methods[h]["forms"][key] for h in HOSTS if key in methods.get(h, {}).get("forms", {})}
     if not form:
-        raise KeyError(key)
+        return "incomplete", f"no usable {key} rows", {"methods": [], "pickscore": "incomplete"}, {}
     inside = {m: [h for h, f in form.items() if f["pick_minus_full"][f"within_{m}"]] for m in ("0.1", "0.2")}
     outside = [h for h in form if h not in inside["0.1"]]
     problems = [f"no score of this form for {h}" for h in HOSTS if h not in form]
@@ -563,16 +676,14 @@ def margin_rule(name: str, key: str, seeds: bool) -> tuple:
     points = "fails" if len(outside) >= 2 else "incomplete" if problems else "holds"
     detail = f"margin 0.1: {len(inside['0.1'])} of {len(form)} methods; margin 0.2: {len(inside['0.2'])}"
     numbers = {"methods": list(form), "within": inside, "worse_by_0.1": outside, "pickscore": points, "seed_distances": {}}
-    outcome = points
     if seeds:
         state, words, far = set_distance(methods, form)
-        detail += f"; set distance: {words}"
-        numbers.update(seed_distances=far, set_distance=state)
-        # Both parts have to hold. One that fails decides; otherwise what is still open stays open, the image set's part last.
-        outcome = "fails" if "fails" in (points, state) else points if points != "holds" else state
+        joint = "fails" if "fails" in (points, state) else points if points != "holds" else state
+        detail += f"; descriptive CMMD ({state} under the 1.5 rule) {words}; original joint test {joint}"
+        numbers.update(seed_distances=far, set_distance=state, original_joint=joint)
     if problems:
         detail += "; " + "; ".join(problems)
-    return outcome, detail, numbers, form
+    return points, detail, numbers, form
 
 
 def bias_alone(name: str) -> tuple:
@@ -587,23 +698,27 @@ def without_bias(name: str) -> tuple:
     """The adapter without its bias in one of study 45's tables, read as the plan's "Is the constant needed?": at most 25% of the gain, upper end at most 35%, on four methods."""
     d = get(name)
     methods = d["methods"]
-    need = {h: r["forms"]["nc64"]["necessity"] for h, r in methods.items() if "nc64" in r["forms"]}
+    need = {h: methods[h]["forms"]["nc64"]["necessity"] for h in HOSTS if "necessity" in methods.get(h, {}).get("forms", {}).get("nc64", {})}
     if not need:
         raise KeyError("nc64")
-    read = {h: v for h, v in need.items() if "share" in v}
+    for h in need:
+        if "not_read" not in need[h] and not settled_fit(methods[h]["forms"]["nc64"].get("s40_fit", {})):
+            need[h] = {"not_read": "missing or unsettled S40 fit"}
+    read = {h: v for h, v in need.items() if "not_read" not in v and usable(v) and finite(v.get("upper_end"))}
     acts = [h for h, v in read.items() if v["acts_as"]]
     problems = [f"no remainder scored for {h}" for h in HOSTS if h not in need]
     if d.get("n_captions") != PLANNED[name]:
         problems.append(f"{d.get('n_captions')} captions, where the rule is read on {PLANNED[name]:,}")
     detail = f"at most 25% with the upper end at most 35% on {len(acts)} of {len(need)} methods: " + ", ".join(f"{h} {pct(v['share'])} (up to {pct(v['upper_end'])})" for h, v in read.items())
-    detail += "".join(f"; {h} not read, its gain is too near zero" for h in need if h not in read)
+    skipped = {h: v.get("not_read", "invalid gain or interval") for h, v in need.items() if h not in read}
+    detail += "".join(f"; {h} skipped ({why})" for h, why in skipped.items())
     detail += "".join(f"; {x}" for x in problems)
     # Two read methods that keep too much decide against it on any table; it holds only on a whole one.
-    outcome = "fails" if len(read) - len(acts) >= 2 else "incomplete" if problems else verdict(len(acts) >= 4)
-    return outcome, detail, {"acts_as": acts, "share": {h: v["share"] for h, v in read.items()}, "upper_end": {h: v["upper_end"] for h, v in read.items()}, "not_read": [h for h in need if h not in read]}
+    outcome = "fails" if len(read) - len(acts) >= 2 else "incomplete" if problems else "indeterminate" if skipped else verdict(len(acts) >= 4)
+    return outcome, detail, {"acts_as": acts, "share": {h: v["share"] for h, v in read.items()}, "upper_end": {h: v["upper_end"] for h, v in read.items()}, "not_read": list(skipped), "reasons": skipped}
 
 
-@rule("2.1", "secondary: on the held-out captions the bias of all ranks alone is not worse than the full adapter by 0.1 points on four methods; its image set is within 1.5 seed distances")
+@rule("2.1", "secondary PickScore on held-out captions, bias alone within 0.1 points on four methods. CMMD and the original joint test are shown separately")
 def heldout_bias():
     return bias_alone("s45_heldout")
 
@@ -956,17 +1071,15 @@ def guidance_flag(rules: dict) -> dict:
     where a setting of rule 1.3 counts, two constants keep less than 70% there."""
     f, g, o = rules.get("factorial"), rules.get("guidance_outside"), rules.get("guidance_time_outside")
     why, jobs, numbers, seen, open_ = [], [], {}, False, False
-    if ran(f):
+    if decided(f) is not None:
         numbers["guidance_only_share"] = s = f["numbers"]["guidance_only_share"]
         seen |= s >= 0.70
-        why.append(f"rule 1.4: the guidance-only bias gives {pct(s)} of the gain at 4 steps")
+        why.append(f"rule 1.4: the guidance-only bias gives {pct(s)} of the trained g_to_4 gain")
     else:
         open_ = True
         jobs.append(job(f, "s28_factorial"))
-        why.append("rule 1.4 is not run")
-    if ran(g) and g["outcome"] == "no setting counts":
-        why.append("rule 1.3: no setting counts")
-    elif ran(g) and g["numbers"].get("two_constants"):
+        why.append("rule 1.4 has no complete factorial comparison")
+    if decided(g) is not None and g["numbers"].get("two_constants"):
         numbers["two_constants"] = kept = {k: v["share"] for k, v in g["numbers"]["two_constants"].items()}
         low = [k for k, v in kept.items() if v < 0.70]
         seen |= bool(low)
@@ -974,7 +1087,7 @@ def guidance_flag(rules: dict) -> dict:
     else:
         open_ = True
         jobs.append(job(g, "s44_guidance_outside"))
-        why.append("rule 1.3 is not run" if not ran(g) else "rule 1.3 has no two-constant arm where a setting counts")
+        why.append("rule 1.3 has no eligible setting" if g and g["outcome"] == "no setting counts" else "rule 1.3 lacks a complete comparison")
     if ran(o) and o["numbers"].get("share"):
         best = o["numbers"]["best"]
         numbers["study55_best_outside"] = {"arm": best, "share": o["numbers"]["share"][best]}
@@ -982,35 +1095,39 @@ def guidance_flag(rules: dict) -> dict:
     return {"state": state(True if seen else None if open_ else False), "why": "; ".join(why), "numbers": numbers, "jobs": jobs}
 
 
+@rule("1.5", "consistent CLIP shift left in each family on the same unguided four-step DDIM captions")
+def matched_specificity():
+    from s24_matched import CONTROL, PROTOCOL
+
+    data = get("s24_matched")
+    protocol = data.get("manifest", {}).get("extra", {}).get("protocol")
+    if protocol != PROTOCOL or data.get("n_captions") != PROTOCOL["captions"]:
+        return "incomplete", "need the common DDIM protocol on 200 captions", {}
+    rows = data.get("rows", {})
+    names = [*HOSTS, *(name for group in CONTROL.values() for name in group)]
+    shares = {}
+    for name in names:
+        row = rows.get(name, {})
+        g, moved = row.get("consistent_shift_kept"), row.get("moved_per_round")
+        if (usable(g) and finite(g.get("gain_in_standard_errors")) and moved and
+                all(finite(v) and v >= 0 for v in moved) and moved[-1] < SETTLED):
+            shares[name] = g["share"]
+    missing = [name for name in names if name not in shares]
+    if missing:
+        return "incomplete", "missing or unreliable matched shifts for " + ", ".join(missing), {"unavailable": missing}
+    few = {h: shares[h] for h in HOSTS}
+    families = {family: {name: shares[name] for name in group} for family, group in CONTROL.items()}
+    where = apart(few, families)
+    detail = f"accelerators {span(few.values())}, " + ", ".join(f"{k} {span(v.values())} ({where[k]})" for k, v in families.items())
+    return verdict(all(v == "apart" for v in where.values())), detail, {"few_step": few, "families": families, "where": where}
+
+
 def specificity_flag(rules: dict) -> dict:
-    """'Not specific': the few-step adapters' range of the share left without the bias meets the
-    range of another family of LoRAs (rule 1.5), or lies above it. Every reading that has both sides
-    counts; without few-step rows in study 24's table, rule 0.9a's remainders stand in for them. Not
-    set only once every family of PANEL has been read."""
-    sp, nec = rules.get("specificity"), rules.get("necessity")
-    if not ran(sp):
-        return {"state": "undetermined", "why": "rule 1.5 is not run", "numbers": {}, "jobs": [job(sp, "s24_specificity")]}
-    readings, note = sp["numbers"]["readings"], ""
-    if not readings:
-        kinds = {}
-        for name, v in sp["numbers"]["without_bias"].items():
-            kinds.setdefault(sp["numbers"]["family"][name], {})[name] = v
-        if not ran(nec) or not nec["numbers"].get("without_bias") or not kinds:
-            return {"state": "undetermined", "why": "study 24's table has no few-step row" + ("" if kinds else " and no other LoRA") + ("; rule 0.9a is not run" if not ran(nec) else ""), "numbers": {}, "jobs": [job(nec, "s40_caption_means") if not ran(nec) else job(sp, "s24_specificity")]}
-        few = {h: v["share"] for h, v in nec["numbers"]["without_bias"].items()}
-        readings = {"rule 0.9a against rule 1.5": {"few_step": few, "families": kinds, "where": apart(few, kinds)}}
-        note = "; the measures differ: rule 0.9a's share of the PickScore gain against rule 1.5's share of the consistent shift in CLIP's embedding"
-    met = {k: [f for f, w in r["where"].items() if w != "apart"] for k, r in readings.items()}
-    why = "; ".join(f"{k}: few-step {span(r['few_step'].values())} left, " + ", ".join(f"{f} {span(v.values())} ({r['where'][f]})" for f, v in r["families"].items()) for k, r in readings.items()) + note
-    numbers = {"readings": readings, "not_apart": met}
-    if any(met.values()):
-        return {"state": "set", "why": why, "numbers": numbers, "jobs": []}
-    # Apart from every family read so far: cleared only when each family of the panel is among them.
-    absent = [f for f in PANEL if not any(f in r["families"] for r in readings.values())]
-    if absent:
-        numbers["families_not_read"] = absent
-        return {"state": "undetermined", "why": why + "; not read yet: " + ", ".join(f"the {f} LoRAs" for f in absent), "numbers": numbers, "jobs": [f"s24_specificity.json ({f} LoRAs), job {PANEL[f]}" for f in absent]}
-    return {"state": "not set", "why": why, "numbers": numbers, "jobs": []}
+    """Only compare rows sharing a metric, caption set, calibration, sampler, steps and guidance."""
+    sp = rules.get("matched_specificity")
+    if not sp or sp.get("outcome") not in ("holds", "fails"):
+        return {"state": "undetermined", "why": "no complete matched S24 CLIP panel", "numbers": {}, "jobs": ["s24_matched.py after S48 and S51"]}
+    return {"state": state(sp["outcome"] == "fails"), "why": sp["detail"], "numbers": sp["numbers"], "jobs": []}
 
 
 def solver_flag(rules: dict) -> dict:
@@ -1045,9 +1162,11 @@ def verb(rules: dict) -> dict:
     that at least four methods reach. A method in a weaker band is named as the exception; a
     control over 10% leaves the verb undetermined."""
     n = rules.get("necessity")
-    if not ran(n):
-        return {"verb": "undetermined", "why": "rule 0.9a is not run", "exceptions": [], "numbers": {}, "jobs": [job(n, "s40_caption_means")]}
+    if decided(n) is None:
+        return {"verb": "undetermined", "why": "rule 0.9a lacks a complete comparison", "exceptions": [], "numbers": {}, "jobs": [job(n, "s40_caption_means")]}
     kept, controls = n["numbers"].get("without_bias", {}), n["numbers"].get("controls", {})
+    if len(controls) != 3 * len(HOSTS):
+        return {"verb": "undetermined", "why": "missing or unusable controls", "exceptions": [], "numbers": {}, "jobs": [job(n, "s22_necessity")]}
     over = {k: v for k, v in controls.items() if v > 0.10}
     if over:
         return {"verb": "undetermined (controls)", "why": "controls over 10%: " + ", ".join(f"{k} {pct(v)}" for k, v in over.items()), "exceptions": [], "numbers": {"controls_over_10": over}, "jobs": []}
@@ -1088,7 +1207,7 @@ def guidance(rules: dict, flags: dict) -> dict:
     fewer = len(steps) == 2 and min(steps.values()) >= 0.6
     kept = {k: v["share"] for k, v in g["numbers"].get("two_constants", {}).items()}
     outside = bool(kept) and min(kept.values()) >= 0.90
-    why = "fewer steps alone gains " + (", ".join(f"{k} {v:+.2f}" for k, v in steps.items()) or "nothing read") + "; " + ("two constants keep " + ", ".join(f"{k} {pct(v)}" for k, v in kept.items()) if kept else "no setting of study 44 counts, so its part of 'small' has nothing to be read on") + f"; the guidance-only bias gives {pct(f['numbers']['guidance_only_share'])} of the gain at 4 steps (the ratio the abstract gives)"
+    why = "fewer steps alone gains " + (", ".join(f"{k} {v:+.2f}" for k, v in steps.items()) or "nothing read") + "; " + ("two constants keep " + ", ".join(f"{k} {pct(v)}" for k, v in kept.items()) if kept else "no setting of study 44 counts, so its part of 'small' has nothing to be read on") + f"; the guidance-only bias gives {pct(f['numbers']['guidance_only_share'])} of the trained g_to_4 gain"
     return {"reading": "small" if fewer and outside else "mixed", "why": why, "numbers": {"fewer_steps": steps, "two_constants": kept, "guidance_only_share": f["numbers"]["guidance_only_share"]}}
 
 
@@ -1105,15 +1224,16 @@ def framing(rules: dict, flags: dict, said: dict, allowed: dict, reading: dict) 
     h, dev = r("heldout"), r("margins")
     row("default: sufficiency holds", "'A bias per layer suffices: what few-step distillation LoRAs have in common' (LoRAs, not adapters: full fine-tunes and the one-step adapter are out of scope)", decided(h), f"rule 2.1 {h['outcome'] if h else 'not run'}" + (f"; the development reading, rule 0.1, {dev['outcome']}" if ran(dev) else ""), jobs=[] if ran(h) else [job(h, "s45_heldout")])
     row("necessity holds too", "the verb becomes 'act as'; if the output, guidance and specificity conditions also hold, 'Few-step LoRAs are biases in disguise'", None if said["verb"].startswith("undetermined") else said["verb"] == "act as", f"verb {said['verb']}; 'are' {allowed['allowed']}", {"verb": said["verb"], "are": allowed["allowed"]}, said["jobs"])
-    row("the guidance ratio is mixed", "same title; the abstract gives in numbers how much is distilled guidance and how much is skipped steps; gains are written against the guided base model", None if reading["reading"] == "undetermined" else reading["reading"] == "mixed", f"guidance reading {reading['reading']}: {reading['why']}", reading["numbers"])
-    for flag, name, paper in (("mostly guidance", "guidance explains most of it", "'Distilled guidance is a prompt-independent bias'; 'few-step' leaves the title; a narrower contribution"), ("a guided solver catches up", "a guided solver comes within 0.2 points at 8 network evaluations", "'The bias stands in for the unprompted pass: equal quality at half the evaluations'"), ("not specific", "style or preference LoRAs are constants too", "'Few-step LoRAs from different methods write (partly) the same bias'; the table by LoRA family becomes a contribution and the first claim moves forward")):
+    row("the guidance ratio is mixed", "Report transfer from 20 to four steps and the gains at fixed guidance separately. A transfer ratio cannot identify the causes of a public adapter's gain.", None if reading["reading"] == "undetermined" else reading["reading"] == "mixed", f"guidance reading {reading['reading']}: {reading['why']}", reading["numbers"])
+    for flag, name, paper in (("mostly guidance", "guidance control meets the plan threshold", "Describe the guidance control and its denominator. Check the matched S28 interactions before interpreting the mechanism."), ("a guided solver catches up", "a guided solver comes within 0.2 points at 8 network evaluations", "Report the measured gap at 8 evaluations and the separate 4-evaluation reference. Timing needs its own measurement."), ("not specific", "families overlap or reverse order", "Report the matched CLIP ranges on ordinary captions and avoid a family-specific claim.")):
         f = flags[flag]
         row(name, paper, None if f["state"] == "undetermined" else f["state"] == "set", f"flag '{flag}' {f['state']}: {f['why']}", f["numbers"], f["jobs"])
     ge, ge_b, np_, np_b = r("geneval"), r("geneval_bias"), r("nonphoto"), r("nonphoto_bias")
-    loss = {"GenEval, constants": ge["outcome"] == "fails" if ran(ge) else None, "non-photo prompts, two constants": len(np_["numbers"]["worse_by_0.1"]) >= 2 if ran(np_) else None, "GenEval, the bias alone": ge_b["outcome"] == "fails" if ran(ge_b) else None, "non-photo prompts, the bias alone": len(np_b["numbers"]["methods"]) - len(np_b["numbers"]["within"]["0.1"]) >= 2 if ran(np_b) else None}
-    # The two readings of the main form decide 'not met'; the bias alone's readings can only add a loss.
-    met = True if any(loss.values()) else None if None in (loss["GenEval, constants"], loss["non-photo prompts, two constants"]) else False
-    row("a loss on GenEval or on prompts that are not photo captions", "'overall quality on photo prompts'; the loss is reported as what the prompt-dependent remainder carries", met, "; ".join(f"{k}: {'not run' if v is None else 'a loss' if v else 'no loss'}" for k, v in loss.items()), {"loss": loss}, [job(x, s) for x, s in ((ge, "s47_geneval"), (np_, "s45_nonphoto")) if not ran(x)])
+    comparisons = {"GenEval, constants": ge, "non-photo prompts, two constants": np_, "GenEval, the bias alone": ge_b, "non-photo prompts, the bias alone": np_b}
+    loss = {k: None if decided(v) is None else v["outcome"] == "fails" for k, v in comparisons.items()}
+    met = True if any(loss.values()) else None if None in loss.values() else False
+    jobs = [job(x, s) for x, s in ((ge, "s47_geneval"), (ge_b, "s47_geneval"), (np_, "s45_nonphoto"), (np_b, "s45_nonphoto")) if decided(x) is None]
+    row("a margin missed on GenEval or non-photo prompts", "Limit the claim to quality on photo prompts and report the differences and intervals.", met, "; ".join(f"{k}: {'undetermined' if v is None else 'margin missed' if v else 'within margin'}" for k, v in loss.items()), {"loss": loss}, list(dict.fromkeys(jobs)))
     sd = r("sd35")
     reward = sd["numbers"].get("reward", {}) if ran(sd) else {}
     row("LoRAs trained with a reward reduce the same way", "a joint statement with arXiv 2611.26627; what is new is the agreement across methods and the necessity", max(reward.values()) >= 0.85 if reward else None, "rule 2.2: the reward LoRA's constant keeps " + (", ".join(f"{k} {pct(v)}" for k, v in reward.items()) if reward else "not read"), {"reward": reward}, [] if reward else [job(sd, "s20_sd35_quality")])
@@ -1180,7 +1300,7 @@ def say(rules: dict, flags: dict, said: dict, allowed: dict, reading: dict, rows
 
 
 def main() -> None:
-    results = {"read_from": str(FOLDER), "rules": []}
+    results = {"read_from": str(FOLDER), "rules": [], "reading": "Proposed pre-run amendment. Rule 2.1 also records the original joint reading."}
     by_name = {}
     for item, text, fn in RULES:
         SEEN.clear()
