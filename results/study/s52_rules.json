@@ -1,0 +1,3079 @@
+{
+ "read_from": "/workspace/aaa/results/study",
+ "rules": [
+  {
+   "plan": "0.1",
+   "rule": "two constants are not worse than the full adapter by 0.1 points on four methods",
+   "outcome": "holds",
+   "detail": "margin 0.1: 4 of 5 methods; margin 0.2: 4. One constant: 3 and 4",
+   "numbers": {
+    "two_constants": {
+     "0.1": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    },
+    "one_constant": {
+     "0.1": [
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    }
+   },
+   "name": "margins",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.9a, 1.1",
+   "rule": "study 40's remainder, the adapter without its bias, on each of the five methods keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read); study 22's controls keep at most 10%",
+   "outcome": "holds",
+   "detail": "without its bias lcm 2% (up to 2%), tcd 8% (up to 9%), pcm 19% (up to 21%), hyper4 15% (up to 16%), flash 2% (up to 2%); with the very vector of the bias-alone arm taken out, not measured again: -31% to 28%; against the base model at 4 DDIM steps for every method: without its bias -32% to 19%, the bias alone 94% to 101%; rot64c -1% to -1% on 5 methods; nrot64c 91% to 100% on 5 methods; rescue64c 99% to 101% on 5 methods; nconst2 -23% to 8% on 5 methods; the bias alone 95% to 101% (1000 captions). Beside it: study 22's remainder (means from the 16 development prompts) 0% to 12%, its controls at most 7% (1000 captions)",
+   "numbers": {
+    "study22_without_bias": {
+     "lcm": 0.004892541230052786,
+     "tcd": 0.0011766238965172455,
+     "pcm": 0.06324621923784383,
+     "hyper4": 0.1217636130412086,
+     "flash": 0.013067169205783397
+    },
+    "controls": {
+     "lcm_flip2": -0.07563498298842496,
+     "tcd_flip2": -0.30842509045185446,
+     "pcm_flip2": -0.47372674268485154,
+     "hyper4_flip2": -0.4504527123606145,
+     "flash_flip2": -0.12733030009838497,
+     "lcm_rand2": -0.006519592690378845,
+     "tcd_rand2": -0.006256925120666093,
+     "pcm_rand2": -0.03294109856076167,
+     "hyper4_rand2": -0.025665920738727605,
+     "flash_rand2": -0.009414109281276969,
+     "lcm_shuf2": 0.011933435764928552,
+     "tcd_shuf2": 0.06766164623600177,
+     "pcm_shuf2": 0.035458334940882116,
+     "hyper4_shuf2": 0.024705929063515878,
+     "flash_shuf2": -0.07212623882868378
+    },
+    "fixed_removal": {
+     "lcm": 0.09030377965717638,
+     "tcd": 0.1538179009078984,
+     "pcm": 0.277702681231253,
+     "hyper4": -0.3052411859751664,
+     "flash": -0.07167521315938842
+    },
+    "against_the_ddim_base": {
+     "without_bias": {
+      "lcm": -0.3192884131991007,
+      "tcd": -0.06913996933469685,
+      "pcm": 0.19308097893646348,
+      "hyper4": 0.15350621945433535,
+      "flash": -0.2831888596626756
+     },
+     "bias_alone": {
+      "lcm": 0.9784522183078511,
+      "tcd": 0.9776530073773442,
+      "pcm": 0.9750628763865012,
+      "hyper4": 1.0057630985550423,
+      "flash": 0.9360181749218942
+     }
+    },
+    "matched_controls": {
+     "rot64c": {
+      "lcm": -0.012254445897704616,
+      "tcd": -0.007076244275536666,
+      "pcm": -0.013556610519912199,
+      "hyper4": -0.011919631641031339,
+      "flash": -0.014232848063953741
+     },
+     "nrot64c": {
+      "lcm": 0.9969386732827917,
+      "tcd": 0.9839220466534743,
+      "pcm": 0.9877487354817712,
+      "hyper4": 1.0009500420425392,
+      "flash": 0.9096761805065141
+     },
+     "rescue64c": {
+      "lcm": 1.0035901247118546,
+      "tcd": 0.9985376365389264,
+      "pcm": 0.9927699831041763,
+      "hyper4": 1.0095163849940056,
+      "flash": 1.0004970860665556
+     },
+     "nconst2": {
+      "lcm": 0.06986366590139548,
+      "tcd": 0.02455539992288398,
+      "pcm": 0.077395271090167,
+      "hyper4": -0.22892975124314832,
+      "flash": -0.0542999047721133
+     }
+    },
+    "without_bias": {
+     "lcm": {
+      "share": 0.016492002610427537,
+      "lo": 0.011213599637569828,
+      "hi": 0.021964514181556472,
+      "gain_in_standard_errors": 86.18088734155944
+     },
+     "tcd": {
+      "share": 0.07891934628776069,
+      "lo": 0.07019979842686111,
+      "hi": 0.08764612774485088,
+      "gain_in_standard_errors": 78.61222382799292
+     },
+     "pcm": {
+      "share": 0.19308097893646348,
+      "lo": 0.17970591102786881,
+      "hi": 0.20670918361362414,
+      "gain_in_standard_errors": 70.65260039496305
+     },
+     "hyper4": {
+      "share": 0.15350621945433535,
+      "lo": 0.1424797386754933,
+      "hi": 0.1647140095987748,
+      "gain_in_standard_errors": 78.33081312944763
+     },
+     "flash": {
+      "share": 0.01708574105822461,
+      "lo": 0.012255538026339594,
+      "hi": 0.022114277721500732,
+      "gain_in_standard_errors": 93.32165941369927
+     }
+    },
+    "moved_in_the_last_round": {
+     "lcm": 0.0013349079100619923,
+     "tcd": 0.002088753961940246,
+     "pcm": 0.004482646678886123,
+     "hyper4": 0.009212981884966238,
+     "flash": 0.007222276625758445
+    },
+    "not_read": [],
+    "bias_alone": {
+     "lcm": 0.983936480144744,
+     "tcd": 0.980747719509367,
+     "pcm": 0.9750628763865012,
+     "hyper4": 1.0057630985550423,
+     "flash": 0.9509903412043954
+    }
+   },
+   "name": "necessity",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.9b, 1.2",
+   "rule": "the base model's best arm at 8 network evaluations is at least 0.4 points below the adapters, on four methods (the smaller lead of studies 23 and 53)",
+   "outcome": "holds",
+   "detail": "at 8 evaluations (study 23 unipc_s4_g5, study 53 dpm_s5_g5_ays_i1-3) the adapters lead by 0.66 to 1.24 points; at 16 by -0.13 to +0.47",
+   "numbers": {
+    "lead_at_8": {
+     "lcm": 0.6628226637840271,
+     "tcd": 0.7703132033348083,
+     "pcm": 0.9402573108673096,
+     "hyper4": 1.2393486499786377,
+     "flash": 0.951168954372406
+    },
+    "lead_at_16": {
+     "lcm": -0.12609176337718964,
+     "tcd": -0.008088130503892899,
+     "pcm": 0.19682717323303223,
+     "hyper4": 0.47396278381347656,
+     "flash": 0.1598459631204605
+    },
+    "studies": [
+     "23",
+     "53"
+    ]
+   },
+   "name": "solvers",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.2 (study 53)",
+   "rule": "on captions 200 to 999, against the better of study 23's and study 53's best arms at 8 network evaluations, the adapter leads by 0.4 points or more with the lower end above 0.2 on four methods; the rule fails if that arm is within 0.2 points of two methods",
+   "outcome": "holds",
+   "detail": "against unipc_s4_g5 (study 23) the adapters lead by lcm +0.63 [+0.57, +0.69], tcd +0.75 [+0.68, +0.80], pcm +0.89 [+0.82, +0.95], hyper4 +1.19 [+1.12, +1.25], flash +0.92 [+0.86, +0.99]; by the rule's margin on 5 of 5, within 0.2 on 0",
+   "numbers": {
+    "arm": "unipc_s4_g5",
+    "study": 23,
+    "captions": [
+     200,
+     1000
+    ],
+    "lead": {
+     "lcm": {
+      "mean": 0.628945529460907,
+      "lo": 0.5663360163569451,
+      "hi": 0.6933733433485031
+     },
+     "tcd": {
+      "mean": 0.7451093196868896,
+      "lo": 0.6843813404440879,
+      "hi": 0.8047910958528519
+     },
+     "pcm": {
+      "mean": 0.8858311176300049,
+      "lo": 0.8219413205981254,
+      "hi": 0.9488872811198235
+     },
+     "hyper4": {
+      "mean": 1.1903823614120483,
+      "lo": 1.1249670147895814,
+      "hi": 1.2542162716388703
+     },
+     "flash": {
+      "mean": 0.9244798421859741,
+      "lo": 0.8610242664813995,
+      "hi": 0.987307433784008
+     }
+    },
+    "ahead": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "near": []
+   },
+   "name": "base_samplers",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.5",
+   "rule": "all ten pairs of methods are above the 99th percentile of an activation null in the layers that hold 90% of the weight",
+   "outcome": "fails",
+   "detail": "share of those layers above it, per pair: 14% to 94%; as a mean over layers every pair is 4.4 to 32.6 standard deviations above the null",
+   "numbers": {
+    "heavy_layers_above_p99": {
+     "lcm|tcd": 0.94,
+     "lcm|pcm": 0.7731958762886598,
+     "lcm|hyper4": 0.38613861386138615,
+     "lcm|flash": 0.26865671641791045,
+     "tcd|pcm": 0.8333333333333334,
+     "tcd|hyper4": 0.5425531914893617,
+     "tcd|flash": 0.3559322033898305,
+     "pcm|hyper4": 0.627906976744186,
+     "pcm|flash": 0.18181818181818182,
+     "hyper4|flash": 0.14285714285714285
+    },
+    "pooled_sd_above_null": {
+     "lcm|tcd": 32.59487927150035,
+     "lcm|pcm": 17.025478981044024,
+     "lcm|hyper4": 9.632717165046977,
+     "lcm|flash": 11.799209207913604,
+     "tcd|pcm": 20.17093702138098,
+     "tcd|hyper4": 12.167501050787092,
+     "tcd|flash": 9.138996332096896,
+     "pcm|hyper4": 10.359721222162621,
+     "pcm|flash": 5.4694964956468155,
+     "hyper4|flash": 4.380873312866247
+    }
+   },
+   "name": "nulls",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.7",
+   "rule": "at the network's output the bias explains at least 70% of the adapter's change at every step; a random control is near zero",
+   "outcome": "holds",
+   "detail": "lowest step per method 88% to 95%; static random control -7% to -3% (200 captions); matched replay on 5 methods, b64c 91% to 96%, rotated -2% to -1%",
+   "numbers": {
+    "lowest_step": {
+     "lcm": 0.9368196141622829,
+     "tcd": 0.9545302590372193,
+     "pcm": 0.8946424473869194,
+     "hyper4": 0.8761629138304616,
+     "flash": 0.9450340936189283
+    },
+    "random": {
+     "lcm": -0.03784604419141546,
+     "tcd": -0.06770768978195729,
+     "pcm": -0.03996567956150643,
+     "hyper4": -0.029222771058663444,
+     "flash": -0.07479114091194128
+    },
+    "matched_replay": {
+     "lcm": {
+      "b64c": 0.9477490355009539,
+      "rot64c": -0.014952018256972677,
+      "nc64o": 0.1546128203139432,
+      "nrot64c": 0.9817105772526995
+     },
+     "tcd": {
+      "b64c": 0.9646239165186475,
+      "rot64c": -0.014718035185705913,
+      "nc64o": -0.00021465081247784568,
+      "nrot64c": 0.9740526704132887
+     },
+     "pcm": {
+      "b64c": 0.9177292472532002,
+      "rot64c": -0.017392788344229748,
+      "nc64o": -0.1640087146012248,
+      "nrot64c": 0.9540818311425728
+     },
+     "hyper4": {
+      "b64c": 0.9083334564273229,
+      "rot64c": -0.012324252164220395,
+      "nc64o": -0.3112698566078784,
+      "nrot64c": 0.8881402175888071
+     },
+     "flash": {
+      "b64c": 0.9605980113750415,
+      "rot64c": -0.016420182871534017,
+      "nc64o": -0.5545531954458736,
+      "nrot64c": 0.8598913948468886
+     }
+    }
+   },
+   "name": "fidelity",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.6",
+   "rule": "at 2 steps the bias keeps at least 85% of the gain on three of four methods",
+   "outcome": "holds",
+   "detail": "at 2 steps: lcm2 100%, tcd2 96%, hyper2 90%, pcm2 98%; at other counts: lcm8 99%, tcd8 102%, hyper1 85%, hyper8 97%, pcm8 97%; the bias of all ranks: lcm2 97%, lcm8 101%, tcd2 95%, tcd8 102%, hyper1 94%, hyper2 99%, hyper8 97%, pcm2 97%, pcm8 95% (4 of 4 at 2 steps reach 85%)",
+   "numbers": {
+    "two_steps": {
+     "lcm2": 0.9963312149047852,
+     "tcd2": 0.9607884883880615,
+     "hyper2": 0.9037356972694397,
+     "pcm2": 0.9816388487815857
+    },
+    "other": {
+     "lcm8": 0.9938778281211853,
+     "tcd8": 1.0207433700561523,
+     "hyper1": 0.8522318005561829,
+     "hyper8": 0.9693598747253418,
+     "pcm8": 0.9702867269515991
+    },
+    "all_ranks": {
+     "lcm2": 0.9674211144447327,
+     "lcm8": 1.0069130659103394,
+     "tcd2": 0.9481591582298279,
+     "tcd8": 1.0170890092849731,
+     "hyper1": 0.939661979675293,
+     "hyper2": 0.9949202537536621,
+     "hyper8": 0.9708853960037231,
+     "pcm2": 0.9737544655799866,
+     "pcm8": 0.9540045261383057
+    }
+   },
+   "name": "step_counts",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s25",
+   "rule": "at 1, 2 and 8 steps the top direction without its bias keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "holds",
+   "detail": "lcm2 1% (up to 1%), lcm8 0% (up to 1%), tcd2 2% (up to 3%), tcd8 5% (up to 6%), hyper1 -1% (up to -0%), hyper2 5% (up to 6%), hyper8 10% (up to 12%), pcm2 4% (up to 4%), pcm8 7% (up to 9%)",
+   "numbers": {
+    "kept": {
+     "lcm2": {
+      "share": 0.005317590199410915,
+      "lo": 0.00090654831728898,
+      "hi": 0.009627336356788868,
+      "gain_in_standard_errors": 52.68454382966706
+     },
+     "lcm8": {
+      "share": 0.0016384661430492997,
+      "lo": -0.004057265515439212,
+      "hi": 0.0074393036542460215,
+      "gain_in_standard_errors": 57.76434059587944
+     },
+     "tcd2": {
+      "share": 0.019482553005218506,
+      "lo": 0.013110713218338788,
+      "hi": 0.026111387694254515,
+      "gain_in_standard_errors": 55.361455755449875
+     },
+     "tcd8": {
+      "share": 0.04553535580635071,
+      "lo": 0.029052478820085527,
+      "hi": 0.062388620153069486,
+      "gain_in_standard_errors": 46.086987438350796
+     },
+     "hyper1": {
+      "share": -0.006405441556125879,
+      "lo": -0.012497274437919259,
+      "hi": -0.0001581445652846015,
+      "gain_in_standard_errors": 26.57906634528651
+     },
+     "hyper2": {
+      "share": 0.05433620512485504,
+      "lo": 0.045125429145991804,
+      "hi": 0.0640952169895172,
+      "gain_in_standard_errors": 66.43328397829978
+     },
+     "hyper8": {
+      "share": 0.10478822141885757,
+      "lo": 0.08807859122753144,
+      "hi": 0.1216413343325257,
+      "gain_in_standard_errors": 43.40398719883725
+     },
+     "pcm2": {
+      "share": 0.03660833090543747,
+      "lo": 0.029212343273684382,
+      "hi": 0.044090396258980036,
+      "gain_in_standard_errors": 58.724404703644446
+     },
+     "pcm8": {
+      "share": 0.07350403815507889,
+      "lo": 0.05865215808153153,
+      "hi": 0.08864017445594072,
+      "gain_in_standard_errors": 39.19263788712081
+     }
+    },
+    "moved_in_the_last_round": {
+     "lcm2": 0.0018273155087810298,
+     "lcm8": 0.0041134843595855095,
+     "tcd2": 0.002821969266598407,
+     "tcd8": 0.009254285510247698,
+     "hyper1": 0.007763371073601597,
+     "hyper2": 0.004166127968428412,
+     "hyper8": 0.004545168400772834,
+     "pcm2": 0.008993801120005813,
+     "pcm8": 0.006578974470805014
+    },
+    "not_read": []
+   },
+   "name": "remainder_step_counts",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s33",
+   "rule": "on SDXL the adapter without its bias keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "indeterminate",
+   "detail": "lcm 0% (up to 1%), tcd -6% (up to -4%), hyper4 13% (up to 14%), dmd2 8% (up to 9%); no settled fit for lightning4",
+   "numbers": {
+    "kept": {
+     "lcm": {
+      "share": 0.004758341703563929,
+      "lo": -0.0036293217912316323,
+      "hi": 0.013176767178811132,
+      "gain_in_standard_errors": 65.88880049396568
+     },
+     "tcd": {
+      "share": -0.06308034807443619,
+      "lo": -0.09198763128370047,
+      "hi": -0.03583172839134933,
+      "gain_in_standard_errors": 54.62386144960088
+     },
+     "hyper4": {
+      "share": 0.12630417943000793,
+      "lo": 0.11158048547804356,
+      "hi": 0.14153460562229156,
+      "gain_in_standard_errors": 61.931762330257506
+     },
+     "dmd2": {
+      "share": 0.07860561460256577,
+      "lo": 0.0659360472112894,
+      "hi": 0.09199297092854976,
+      "gain_in_standard_errors": 75.10913226815019
+     }
+    },
+    "moved_in_the_last_round": {
+     "lcm": 0.0033152955904590447,
+     "tcd": 0.006520551865470792,
+     "hyper4": 0.00987564396961324,
+     "dmd2": 0.003476767428731728,
+     "lightning4": 0.010876293746029641
+    },
+    "not_read": [
+     "lightning4"
+    ]
+   },
+   "name": "remainder_sdxl",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s35",
+   "rule": "a LoRA trained with study 35's recipe (every variant but the centred one), without its bias, keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "fails",
+   "detail": "own 31% (up to 33%), own1 30% (up to 32%), ownu 45% (up to 54%), ownh0 26% (up to 28%), ownh1 25% (up to 26%), ownr1 14% (up to 15%), ownr256 32% (up to 34%)",
+   "numbers": {
+    "kept": {
+     "own": {
+      "share": 0.3100552260875702,
+      "lo": 0.2901344373822212,
+      "hi": 0.33019742518663403,
+      "gain_in_standard_errors": 49.236694076011055
+     },
+     "own1": {
+      "share": 0.2973438501358032,
+      "lo": 0.2782899931073189,
+      "hi": 0.31803998723626137,
+      "gain_in_standard_errors": 50.065190116619235
+     },
+     "ownu": {
+      "share": 0.4537792205810547,
+      "lo": 0.3570351429283619,
+      "hi": 0.5432397976517677,
+      "gain_in_standard_errors": 11.546618641262507
+     },
+     "ownh0": {
+      "share": 0.2599070072174072,
+      "lo": 0.23968679085373878,
+      "hi": 0.28158937841653825,
+      "gain_in_standard_errors": 49.122536868790746
+     },
+     "ownh1": {
+      "share": 0.24597351253032684,
+      "lo": 0.2268094789236784,
+      "hi": 0.2649668991565704,
+      "gain_in_standard_errors": 49.898340172428014
+     },
+     "ownr1": {
+      "share": 0.1375371515750885,
+      "lo": 0.1208439126610756,
+      "hi": 0.1544114902615547,
+      "gain_in_standard_errors": 48.81133236488333
+     },
+     "ownr256": {
+      "share": 0.31660231947898865,
+      "lo": 0.2972810812294483,
+      "hi": 0.3366338022053241,
+      "gain_in_standard_errors": 49.76349769443058
+     }
+    },
+    "moved_in_the_last_round": {
+     "own": 0.00515456367610564,
+     "own1": 0.003153307787788768,
+     "ownu": 0.009539070429410657,
+     "ownh0": 0.002083077803498042,
+     "ownh1": 0.008048013655240641,
+     "ownr1": 0.006541662983626436,
+     "ownr256": 0.00580107196697056
+    },
+    "not_read": []
+   },
+   "name": "remainder_same_recipe",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s36",
+   "rule": "YOSO without its bias keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "holds",
+   "detail": "yoso2g 5% (up to 6%), yoso4 1% (up to 2%)",
+   "numbers": {
+    "kept": {
+     "yoso2g": {
+      "share": 0.051287200301885605,
+      "lo": 0.040300705656409266,
+      "hi": 0.06281175259500742,
+      "gain_in_standard_errors": 56.667132189478814
+     },
+     "yoso4": {
+      "share": 0.00954084936529398,
+      "lo": 0.0008902365734684286,
+      "hi": 0.018389130989089605,
+      "gain_in_standard_errors": 58.84638358214354
+     }
+    },
+    "moved_in_the_last_round": {
+     "yoso2g": 0.007637868090376677,
+     "yoso4": 0.0037815017141962634
+    },
+    "not_read": []
+   },
+   "name": "remainder_yoso",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s39",
+   "rule": "with guidance 1.5 and 2 the adapter without its bias keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "fails",
+   "detail": "lcmg15 6% (up to 8%), lcmg20 13% (up to 15%), pcmg15 34% (up to 37%), pcmg20 48% (up to 53%)",
+   "numbers": {
+    "kept": {
+     "lcmg15": {
+      "share": 0.06221659481525421,
+      "lo": 0.048826925456523895,
+      "hi": 0.07593484669923782,
+      "gain_in_standard_errors": 54.396253377471886
+     },
+     "lcmg20": {
+      "share": 0.12781541049480438,
+      "lo": 0.10588051080703735,
+      "hi": 0.1503642000257969,
+      "gain_in_standard_errors": 39.46184752682822
+     },
+     "pcmg15": {
+      "share": 0.33986127376556396,
+      "lo": 0.3107231125235558,
+      "hi": 0.3702329583466053,
+      "gain_in_standard_errors": 36.834843308712244
+     },
+     "pcmg20": {
+      "share": 0.4767979085445404,
+      "lo": 0.4263601996004581,
+      "hi": 0.5296575963497162,
+      "gain_in_standard_errors": 22.584703211452762
+     }
+    },
+    "moved_in_the_last_round": {
+     "lcmg15": 0.004860834006277697,
+     "lcmg20": 0.007804967546628244,
+     "pcmg15": 0.0037047688221164754,
+     "pcmg20": 0.003951337405959228
+    },
+    "not_read": []
+   },
+   "name": "remainder_with_guidance",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.1, s44",
+   "rule": "where it has room, an adapter that leaves guidance outside, without its bias, keeps at most 25% of the gain, upper end of the interval at most 35% (means read from COCO captions; a fit that had not settled is not read)",
+   "outcome": "fails",
+   "detail": "pcmn4g3 25% (up to 29%), hyper8cg5 11% (up to 15%)",
+   "numbers": {
+    "kept": {
+     "pcmn4g3": {
+      "share": 0.2515351919672348,
+      "lo": 0.21398044263144356,
+      "hi": 0.2909791666868794,
+      "gain_in_standard_errors": 21.254560019456108
+     },
+     "hyper8cg5": {
+      "share": 0.10780888604145632,
+      "lo": 0.06900047246556829,
+      "hi": 0.14536480956812342,
+      "gain_in_standard_errors": 31.218927073679545
+     }
+    },
+    "moved_in_the_last_round": {
+     "pcmn4g3": 0.0074639798652383,
+     "hyper8cg5": 0.0014315196665979
+    },
+    "not_read": []
+   },
+   "name": "remainder_guidance_outside",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.3",
+   "rule": "the adapters that leave guidance outside are one direction too, and agree with their twins at 0.5 or more",
+   "outcome": "fails",
+   "detail": "with their twins 0.40 to 0.69; top direction holds 94% to 99% of their energy",
+   "numbers": {
+    "twins": {
+     "PCM, 4 steps": 0.6895372473300596,
+     "PCM, 8 steps": 0.5210226254692844,
+     "Hyper-SD, 8 steps": 0.4020929949773082
+    },
+    "top1_energy_share": {
+     "pcm_normal4": 0.9728256961357538,
+     "pcm_normal8": 0.9875773376325275,
+     "hyper8_cfg": 0.9366058693779004
+    }
+   },
+   "name": "guidance_weights",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.3",
+   "rule": "where the adapter has room (a gain of 0.5 points), its constants keep at least 90% of the gain, lower bound 80%",
+   "outcome": "fails",
+   "detail": "two constants keep pcmn4g3 88% (from 82%), hyper8cg5 87% (from 82%); a bias per pass pcmn4g3 96%, hyper8cg5 96%",
+   "numbers": {
+    "two_constants": {
+     "pcmn4g3": {
+      "share": 0.8831769874109571,
+      "lo": 0.8173839755355311,
+      "hi": 0.9567040655250055,
+      "gain_in_standard_errors": 21.254560019456108
+     },
+     "hyper8cg5": {
+      "share": 0.8654030224151963,
+      "lo": 0.8248367269427641,
+      "hi": 0.9067461858036461,
+      "gain_in_standard_errors": 31.218927073679545
+     }
+    },
+    "bias_per_pass": {
+     "pcmn4g3": 0.9616475909923272,
+     "hyper8cg5": 0.9592757740390202
+    }
+   },
+   "name": "guidance_outside",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.4",
+   "rule": "fewer steps alone gains at least 0.6 points with and without guidance outside; the guidance-only bias gives under 40% of the gain at 4 steps",
+   "outcome": "fails",
+   "detail": "fewer steps only, no guidance +0.58; fewer steps only, guidance outside +0.72; the guidance-only bias at 4 steps gives 58% of the trained g_to_4 gain",
+   "numbers": {
+    "fewer_steps": {
+     "fewer steps only, no guidance": 0.5774956941604614,
+     "fewer steps only, guidance outside": 0.7222732901573181
+    },
+    "guidance_only_share": 0.5842251946368766,
+    "of": "g_to_4"
+   },
+   "name": "factorial",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.5",
+   "rule": "family ranges under their original sampling conditions, descriptive only",
+   "outcome": "reported",
+   "detail": "other LoRAs: the bias alone keeps 36% to 97% of the consistent shift, without the bias 6% to 64% is left (pixel, moneta, spo, trained-backpack, trained-dog, trained); means from development prompts: the few-step adapters leave -0% to 6%, style 11% to 64% (apart), preference 6% (apart), subject 17% to 39% (apart); means from COCO captions: the few-step adapters leave 3% to 12%, style 19% to 36% (apart)",
+   "numbers": {
+    "bias_alone": {
+     "pixel": 0.7682130549413677,
+     "moneta": 0.7651576159555802,
+     "spo": 0.9724393536734718,
+     "trained-backpack": 0.5652837922796212,
+     "trained-dog": 0.5287187000467681,
+     "trained": 0.360281277447573
+    },
+    "without_bias": {
+     "pixel": 0.4529222039610605,
+     "moneta": 0.6351055274361724,
+     "spo": 0.06421976073311246,
+     "trained-backpack": 0.3890254836102897,
+     "trained-dog": 0.16693350052383749,
+     "trained": 0.10698930518665134
+    },
+    "family": {
+     "pixel": "style",
+     "moneta": "style",
+     "spo": "preference",
+     "trained-backpack": "subject",
+     "trained-dog": "subject",
+     "trained": "style"
+    },
+    "readings": {
+     "development prompts": {
+      "few_step": {
+       "lcm": 0.012909168154005465,
+       "tcd": -0.0022510800822323745,
+       "pcm": 0.0418215541269546,
+       "hyper4": 0.06306676336812576,
+       "flash": 0.021353822097353963
+      },
+      "families": {
+       "style": {
+        "pixel": 0.4529222039610605,
+        "moneta": 0.6351055274361724,
+        "trained": 0.10698930518665134
+       },
+       "preference": {
+        "spo": 0.06421976073311246
+       },
+       "subject": {
+        "trained-backpack": 0.3890254836102897,
+        "trained-dog": 0.16693350052383749
+       }
+      },
+      "where": {
+       "style": "apart",
+       "preference": "apart",
+       "subject": "apart"
+      }
+     },
+     "COCO captions": {
+      "few_step": {
+       "lcm": 0.03167952554188401,
+       "tcd": 0.050876083604576676,
+       "pcm": 0.12054974123695578,
+       "hyper4": 0.07979531154523015,
+       "flash": 0.026213395291094635
+      },
+      "families": {
+       "style": {
+        "pixel": 0.35909996490366713,
+        "moneta": 0.18625427840825376
+       }
+      },
+      "where": {
+       "style": "apart"
+      }
+     }
+    }
+   },
+   "name": "specificity",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.6",
+   "rule": "on top of 25 guided steps the constants add less than 0.3 points",
+   "outcome": "holds",
+   "detail": "hyper4_const2_g7.5 -0.64, lcm_const2_g7.5 -0.86",
+   "numbers": {
+    "added": {
+     "hyper4_const2_g7.5": -0.6421675086021423,
+     "lcm_const2_g7.5": -0.8641166687011719
+    }
+   },
+   "name": "many_steps",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.8, 2.1",
+   "rule": "on GenEval the constants are at most 0.03 below the full adapter",
+   "outcome": "fails",
+   "detail": "lcm_const -0.023 [-0.039, -0.006], lcm_const2 +0.010 [+0.001, +0.021], tcd_const -0.022 [-0.038, -0.006], tcd_const2 +0.007 [-0.005, +0.018], pcm_const -0.009 [-0.024, +0.006], pcm_const2 +0.017 [+0.006, +0.029], hyper4_const -0.002 [-0.017, +0.013], hyper4_const2 +0.012 [-0.000, +0.024], flash_const -0.079 [-0.099, -0.061], flash_const2 -0.038 [-0.049, -0.026]",
+   "numbers": {
+    "overall_minus_full": {
+     "lcm_const": {
+      "mean": -0.02257177269145355,
+      "lo": -0.038531997519095126,
+      "hi": -0.006446007753200686
+     },
+     "lcm_const2": {
+      "mean": 0.010056280894046754,
+      "lo": 0.0006418745474049528,
+      "hi": 0.020505829220158957
+     },
+     "tcd_const": {
+      "mean": -0.02223710957088615,
+      "lo": -0.03833677793914564,
+      "hi": -0.006043628716421748
+     },
+     "tcd_const2": {
+      "mean": 0.006994748012035312,
+      "lo": -0.004617923491618113,
+      "hi": 0.01825247129905791
+     },
+     "pcm_const": {
+      "mean": -0.009091535926642247,
+      "lo": -0.024026248915030017,
+      "hi": 0.005856860898606011
+     },
+     "pcm_const2": {
+      "mean": 0.017112436420947064,
+      "lo": 0.006010074049040857,
+      "hi": 0.029146478441450647
+     },
+     "hyper4_const": {
+      "mean": -0.0023974004226664514,
+      "lo": -0.017468565937812243,
+      "hi": 0.012763445783348776
+     },
+     "hyper4_const2": {
+      "mean": 0.011861791675621403,
+      "lo": -0.00022013947016906032,
+      "hi": 0.024032786295344746
+     },
+     "flash_const": {
+      "mean": -0.07893498370227098,
+      "lo": -0.09864498769627332,
+      "hi": -0.06103076518006636
+     },
+     "flash_const2": {
+      "mean": -0.03764778771760158,
+      "lo": -0.04853860426738579,
+      "hi": -0.026214962470577557
+     }
+    },
+    "prompts": 553,
+    "seeds": {
+     "const": 4,
+     "const2": 8
+    }
+   },
+   "name": "geneval",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.8, 2.1",
+   "rule": "secondary: on GenEval the bias of all ranks alone is at most 0.03 below the full adapter",
+   "outcome": "holds",
+   "detail": "lcm_b64 -0.002 [-0.010, +0.007], tcd_b64 +0.001 [-0.007, +0.009], pcm_b64 +0.006 [-0.001, +0.015], hyper4_b64 -0.001 [-0.010, +0.008], flash_b64 -0.016 [-0.026, -0.007]",
+   "numbers": {
+    "overall_minus_full": {
+     "lcm_b64": {
+      "mean": -0.0016087067483344653,
+      "lo": -0.009807738591353725,
+      "hi": 0.006600224384100083
+     },
+     "tcd_b64": {
+      "mean": 0.0013108254531127295,
+      "lo": -0.006766691899383034,
+      "hi": 0.009181425548496642
+     },
+     "pcm_b64": {
+      "mean": 0.006455210348162488,
+      "lo": -0.0014676026574122175,
+      "hi": 0.014575178707941377
+     },
+     "hyper4_b64": {
+      "mean": -0.0014136712873415447,
+      "lo": -0.010067982978032066,
+      "hi": 0.0076079661037106935
+     },
+     "flash_b64": {
+      "mean": -0.01614669523246648,
+      "lo": -0.02605548076121467,
+      "hi": -0.006641456374981176
+     }
+    },
+    "prompts": 553,
+    "seeds": {
+     "b64": 8
+    }
+   },
+   "name": "geneval_bias",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.8, 2.1",
+   "rule": "secondary: on GenEval pass@8, two constants and the bias alone are at most 0.03 below the full adapter on four methods",
+   "outcome": "holds",
+   "detail": "const2: 5 of 5 methods (lcm +0.014 at k = 8, tcd -0.002 at k = 8, pcm +0.022 at k = 8, hyper4 +0.001 at k = 8, flash -0.015 at k = 8); b64: 5 of 5 methods (lcm -0.018 at k = 8, tcd +0.013 at k = 8, pcm +0.004 at k = 8, hyper4 -0.010 at k = 8, flash -0.001 at k = 8)",
+   "numbers": {
+    "pass_at_minus_full": {
+     "const2": {
+      "lcm": {
+       "k": 8,
+       "mean": 0.013613439358120205,
+       "lo": -0.01255629250662331,
+       "hi": 0.03722739967787303
+      },
+      "tcd": {
+       "k": 8,
+       "mean": -0.002376782004441469,
+       "lo": -0.03052841871330719,
+       "hi": 0.027139013513403778
+      },
+      "pcm": {
+       "k": 8,
+       "mean": 0.022312934307615162,
+       "lo": -0.005070145435647663,
+       "hi": 0.04903403139233756
+      },
+      "hyper4": {
+       "k": 8,
+       "mean": 0.0014875707428899654,
+       "lo": -0.024072448159340072,
+       "hi": 0.028003674059730276
+      },
+      "flash": {
+       "k": 8,
+       "mean": -0.015136560641879737,
+       "lo": -0.04182492236038293,
+       "hi": 0.011037014935816911
+      }
+     },
+     "b64": {
+      "lcm": {
+       "k": 8,
+       "mean": -0.01845655132889179,
+       "lo": -0.04474267067743343,
+       "hi": 0.008913373187880455
+      },
+      "tcd": {
+       "k": 8,
+       "mean": 0.012606382978723407,
+       "lo": -0.010459336999842223,
+       "hi": 0.03488201575886114
+      },
+      "pcm": {
+       "k": 8,
+       "mean": 0.0040354789025002225,
+       "lo": -0.016070002818502703,
+       "hi": 0.02489616461161114
+      },
+      "hyper4": {
+       "k": 8,
+       "mean": -0.010382996632996466,
+       "lo": -0.03277492639744809,
+       "hi": 0.010592697076141992
+      },
+      "flash": {
+       "k": 8,
+       "mean": -0.0011826599326598686,
+       "lo": -0.026998620665569233,
+       "hi": 0.024980572327318245
+      }
+     }
+    },
+    "inside": {
+     "const2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4",
+      "flash"
+     ],
+     "b64": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4",
+      "flash"
+     ]
+    },
+    "prompts": 553
+   },
+   "name": "geneval_coverage",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.9",
+   "rule": "on SD3 Medium with T5 the adapters gain at least 1.5 points and the constant keeps at least 85%",
+   "outcome": "holds",
+   "detail": "flash: gain +4.25, constant 98%, hyper4: gain +1.98, constant 86%, pcm4: gain +2.71, constant 100% (from means; no interval)",
+   "numbers": {
+    "flash": {
+     "gain": 4.246801376342773,
+     "kept": 0.9752908876390213
+    },
+    "hyper4": {
+     "gain": 1.9788455963134766,
+     "kept": 0.8630351282187212
+    },
+    "pcm4": {
+     "gain": 2.711977005004883,
+     "kept": 0.9996195116667851
+    }
+   },
+   "name": "sd3",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "20 split",
+   "rule": "on SD3 Medium with T5, on two of three hosts the adapter without its bias keeps at most 25% of the gain (upper end at most 35%), the bias of all ranks alone at least 85% (lower end at least 75%) and a random direction at the bias's size at most 10%; over 50% without the bias on two hosts fails it. A host counts if its adapter gains at least 0.5 points and the remainder's mean settled",
+   "outcome": "holds",
+   "detail": "hyper4: gain +1.99, b64 92% [90%, 95%], nc64 19% [16%, 23%], rand64 -5% [-7%, -3%]; pcm4: gain +2.68, b64 100% [99%, 101%], nc64 5% [4%, 7%], rand64 2% [0%, 3%]; flash: gain +4.21, b64 100% [99%, 100%], nc64 15% [12%, 17%], rand64 -3% [-4%, -2%] (300 captions)",
+   "numbers": {
+    "counted": [
+     "hyper4",
+     "pcm4",
+     "flash"
+    ],
+    "passing": [
+     "hyper4",
+     "pcm4",
+     "flash"
+    ],
+    "remainder_over_half": [],
+    "hosts": {
+     "hyper4": {
+      "gain": {
+       "mean": 1.992282861073812,
+       "lo": 1.8704408270517985,
+       "hi": 2.1189589037895202
+      },
+      "settled": true,
+      "b64": {
+       "share": 0.9201827103104837,
+       "lo": 0.8951313050695683,
+       "hi": 0.9457938766297385,
+       "gain_in_standard_errors": 31.18659120552692
+      },
+      "nc64": {
+       "share": 0.19423476011295274,
+       "lo": 0.16165198085271817,
+       "hi": 0.2263605001552829,
+       "gain_in_standard_errors": 31.18659120552692
+      },
+      "rand64": {
+       "share": -0.048355442314903095,
+       "lo": -0.07121450088434843,
+       "hi": -0.025362050832312213,
+       "gain_in_standard_errors": 31.18659120552692
+      }
+     },
+     "pcm4": {
+      "gain": {
+       "mean": 2.6822749265034993,
+       "lo": 2.5226061073939006,
+       "hi": 2.8365036522547404
+      },
+      "settled": true,
+      "b64": {
+       "share": 1.001917798206071,
+       "lo": 0.9925312669726308,
+       "hi": 1.0110801643972793,
+       "gain_in_standard_errors": 33.59659457004195
+      },
+      "nc64": {
+       "share": 0.051802728204128685,
+       "lo": 0.0387759238629176,
+       "hi": 0.06511515255524125,
+       "gain_in_standard_errors": 33.59659457004195
+      },
+      "rand64": {
+       "share": 0.01598597516656704,
+       "lo": 0.0040425482220797,
+       "hi": 0.027998564422454176,
+       "gain_in_standard_errors": 33.59659457004195
+      }
+     },
+     "flash": {
+      "gain": {
+       "mean": 4.207936229705811,
+       "lo": 4.0579088709354405,
+       "hi": 4.36238100194931
+      },
+      "settled": true,
+      "b64": {
+       "share": 0.9951140191507202,
+       "lo": 0.9871270799098992,
+       "hi": 1.0031452916189236,
+       "gain_in_standard_errors": 53.53617638964147
+      },
+      "nc64": {
+       "share": 0.14511034287089072,
+       "lo": 0.12240307519640116,
+       "hi": 0.17033162450692563,
+       "gain_in_standard_errors": 53.53617638964147
+      },
+      "rand64": {
+       "share": -0.027706310171640415,
+       "lo": -0.03905100735922702,
+       "hi": -0.01619011844408599,
+       "gain_in_standard_errors": 53.53617638964147
+      }
+     }
+    }
+   },
+   "name": "sd3_split",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.10",
+   "rule": "a LoRA trained with the same recipe is within 0.2 points of the free vector",
+   "outcome": "fails",
+   "detail": "LoRA minus free vector +0.31 [+0.25, +0.37]",
+   "numbers": {
+    "mean": 0.30848902463912964,
+    "lo": 0.25258669033646586,
+    "hi": 0.3650006204843521
+   },
+   "name": "same_recipe",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.7",
+   "rule": "two training seeds of one recipe agree at 0.8 or more; the centred LoRA is clearly worse or builds the same shift another way",
+   "outcome": "fails",
+   "detail": "two seeds 0.70; centred minus plain -0.10 points; their shifts of the block means agree at +0.91",
+   "numbers": {
+    "two_seeds": 0.7003607438347691
+   },
+   "name": "seeds",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 35, rank 256",
+   "rule": "with study 35's recipe at rank 256: the task's bias if the bias alone keeps at least 90% of that LoRA's gain, the remainder at most 25%, and the biases of rank 1 and rank 256 agree at 0.8 or more; the parameterisation's if the remainder keeps over 35%, the bias under 75%, or PickScore rises by over 0.2 points from rank 64 while the bias's share falls",
+   "outcome": "between",
+   "detail": "rank 256: the bias keeps 77% [75%, 79%] (rank 64: 77%), the remainder 32% [30%, 34%]; -0.02 [-0.06, +0.01] points over rank 64; the biases of rank 1 and 256 agree at +0.62 (two seeds of rank 64: +0.81)",
+   "numbers": {
+    "bias_kept": {
+     "share": 0.7717059850692749,
+     "lo": 0.7504088565707207,
+     "hi": 0.7932520389556884,
+     "gain_in_standard_errors": 49.76349769443058
+    },
+    "remainder_kept": {
+     "share": 0.31660231947898865,
+     "lo": 0.2972810812294483,
+     "hi": 0.3366338022053241,
+     "gain_in_standard_errors": 49.76349769443058
+    },
+    "rise_from_rank64": {
+     "mean": -0.02386251837015152,
+     "lo": -0.05527252238243818,
+     "hi": 0.0078053090022876795
+    },
+    "bias_kept_rank64": 0.7746719717979431,
+    "cos_r1_r256": 0.619363400900051,
+    "cos_two_seeds": 0.8135431773783207,
+    "task": false,
+    "parameterisation": false
+   },
+   "name": "rank_ladder",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 35, rank 1",
+   "rule": "a LoRA of rank 1 trained with study 35's recipe is not worse than the rank-64 one by 0.1 points (lower end of the interval above -0.1): sufficient in training as well as at inference, for this recipe",
+   "outcome": "holds",
+   "detail": "rank 1 minus rank 64 -0.01 [-0.06, +0.03]; at a margin of 0.2 not worse",
+   "numbers": {
+    "mean": -0.013063915073871613,
+    "lo": -0.056986114662140604,
+    "hi": 0.03071289085783064
+   },
+   "name": "rank_one",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 35, halves",
+   "rule": "two LoRAs on the two halves of study 35's training captions (both without the 64 the means are read from): how far they agree, beside two seeds on all of them (reported; no threshold was set)",
+   "outcome": "reported",
+   "detail": "the halves' biases agree at +0.54, their top output directions at 0.46 (two seeds: biases +0.81, directions +0.70); first half minus second half -0.02 [-0.07, +0.03] points",
+   "numbers": {
+    "bias_cos": 0.5419345292109152,
+    "output_direction_cos": 0.46296734097329706,
+    "two_seeds": {
+     "bias_cos": 0.8135431773783207,
+     "output_direction_cos": 0.7003607438347691
+    },
+    "first_minus_second": {
+     "mean": -0.02130870521068573,
+     "lo": -0.07358871158212422,
+     "hi": 0.03126531252637506
+    }
+   },
+   "name": "halves",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.4",
+   "rule": "a fitted bias lifts Flash Diffusion to 95% of its gain or more",
+   "outcome": "holds",
+   "detail": "flash 99%, lcm 100%",
+   "numbers": {
+    "fitted_bias_keeps": {
+     "flash": 0.9900324940681458,
+     "lcm": 0.9960758090019226
+    }
+   },
+   "name": "fitted",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.5",
+   "rule": "on SDXL two constants are not worse than the full adapter by 0.1 points on at least three methods",
+   "outcome": "holds",
+   "detail": "margin 0.1: 4 of 5 methods; margin 0.2: 5 (dmd2, hyper4, lcm, lightning4, tcd)",
+   "numbers": {
+    "lower_end_of_two_constants_minus_full": {
+     "dmd2": 0.12281997483223676,
+     "hyper4": -0.08801193833351136,
+     "lcm": 0.06245115175843239,
+     "lightning4": -0.1562915775924921,
+     "tcd": -0.0006315701422863626
+    }
+   },
+   "name": "sdxl",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1",
+   "rule": "primary PickScore on held-out captions, two constants within 0.1 points on four methods. CMMD, the original joint test and other scores are shown separately",
+   "outcome": "holds",
+   "detail": "margin 0.1: 4 of 5 methods; margin 0.2: 4; descriptive CMMD (indeterminate under the 1.5 rule) lcm has no usable CMMD ratio (seed estimate -0.000994718443836362); hyper4 has no usable CMMD ratio (seed estimate -0.001072672457524959); original joint test indeterminate; HPS v2.1 inside its margin after Holm: lcm yes, tcd yes, pcm yes, hyper4 no, flash no (without the correction on 3 of 5); ImageReward inside its margin after Holm: lcm yes, tcd yes, pcm yes, hyper4 yes, flash no (without the correction on 4 of 5)",
+   "numbers": {
+    "methods": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "within": {
+     "0.1": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    },
+    "worse_by_0.1": [
+     "flash"
+    ],
+    "pickscore": "holds",
+    "seed_distances": {},
+    "set_distance": "indeterminate",
+    "original_joint": "indeterminate",
+    "other_scores": {
+     "hps": {
+      "lcm": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "tcd": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "pcm": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "hyper4": {
+       "passes_holm": false,
+       "within_margin": false
+      },
+      "flash": {
+       "passes_holm": false,
+       "within_margin": false
+      }
+     },
+     "ir": {
+      "lcm": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "tcd": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "pcm": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "hyper4": {
+       "passes_holm": true,
+       "within_margin": true
+      },
+      "flash": {
+       "passes_holm": false,
+       "within_margin": false
+      }
+     }
+    },
+    "margins_without": {}
+   },
+   "name": "heldout",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1",
+   "rule": "secondary PickScore on held-out captions, bias alone within 0.1 points on four methods. CMMD and the original joint test are shown separately",
+   "outcome": "holds",
+   "detail": "margin 0.1: 4 of 5 methods; margin 0.2: 4; descriptive CMMD (indeterminate under the 1.5 rule) lcm has no usable CMMD ratio (seed estimate -0.000994718443836362); hyper4 has no usable CMMD ratio (seed estimate -0.001072672457524959); original joint test indeterminate; HPS v2.1 inside its margin after Holm on 4 of 5; ImageReward inside its margin after Holm on 4 of 5",
+   "numbers": {
+    "methods": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "within": {
+     "0.1": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    },
+    "worse_by_0.1": [
+     "flash"
+    ],
+    "pickscore": "holds",
+    "seed_distances": {},
+    "set_distance": "indeterminate",
+    "original_joint": "indeterminate",
+    "other_scores_pass": {
+     "hps": {
+      "lcm": true,
+      "tcd": true,
+      "pcm": true,
+      "hyper4": true,
+      "flash": false
+     },
+     "ir": {
+      "lcm": true,
+      "tcd": true,
+      "pcm": true,
+      "hyper4": true,
+      "flash": false
+     }
+    }
+   },
+   "name": "heldout_bias",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1, 1.1",
+   "rule": "secondary: on the held-out captions the adapter without its bias keeps at most 25% of the gain, upper end at most 35%, on four methods",
+   "outcome": "holds",
+   "detail": "at most 25% with the upper end at most 35% on 5 of 5 methods: lcm 2% (up to 2%), tcd 8% (up to 8%), pcm 19% (up to 19%), hyper4 15% (up to 16%), flash 2% (up to 2%)",
+   "numbers": {
+    "acts_as": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "share": {
+     "lcm": 0.019706021790182663,
+     "tcd": 0.07753160472729767,
+     "pcm": 0.18848938965125486,
+     "hyper4": 0.15370614699024357,
+     "flash": 0.02152874806333756
+    },
+    "upper_end": {
+     "lcm": 0.022215908843437913,
+     "tcd": 0.08155796997344568,
+     "pcm": 0.19442550157281957,
+     "hyper4": 0.15844233991920495,
+     "flash": 0.023779229843364075
+    },
+    "not_read": [],
+    "reasons": {}
+   },
+   "name": "heldout_without_bias",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1",
+   "rule": "secondary: on the prompts that are not photo captions two constants are not worse than the full adapter by 0.1 points on four methods; worse on two or more limits the claim to photo prompts",
+   "outcome": "holds",
+   "detail": "margin 0.1: 4 of 5 methods; margin 0.2: 4",
+   "numbers": {
+    "methods": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "within": {
+     "0.1": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    },
+    "worse_by_0.1": [
+     "flash"
+    ],
+    "pickscore": "holds",
+    "seed_distances": {}
+   },
+   "name": "nonphoto",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1",
+   "rule": "secondary: on the prompts that are not photo captions the bias of all ranks alone is not worse by 0.1 points on four methods",
+   "outcome": "fails",
+   "detail": "margin 0.1: 3 of 5 methods; margin 0.2: 4; HPS v2.1 inside its margin after Holm on 2 of 5; ImageReward inside its margin after Holm on 3 of 5; it fails on two or more methods: the claim is limited to photo prompts",
+   "numbers": {
+    "methods": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "within": {
+     "0.1": [
+      "tcd",
+      "pcm",
+      "hyper4"
+     ],
+     "0.2": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4"
+     ]
+    },
+    "worse_by_0.1": [
+     "lcm",
+     "flash"
+    ],
+    "pickscore": "fails",
+    "seed_distances": {},
+    "other_scores_pass": {
+     "hps": {
+      "lcm": false,
+      "tcd": true,
+      "pcm": false,
+      "hyper4": true,
+      "flash": false
+     },
+     "ir": {
+      "lcm": false,
+      "tcd": true,
+      "pcm": true,
+      "hyper4": true,
+      "flash": false
+     }
+    }
+   },
+   "name": "nonphoto_bias",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1, 1.1",
+   "rule": "secondary: on the prompts that are not photo captions the adapter without its bias keeps at most 25% of the gain, upper end at most 35%, on four methods",
+   "outcome": "holds",
+   "detail": "at most 25% with the upper end at most 35% on 5 of 5 methods: lcm 2% (up to 2%), tcd 8% (up to 9%), pcm 16% (up to 18%), hyper4 16% (up to 17%), flash 2% (up to 2%)",
+   "numbers": {
+    "acts_as": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "share": {
+     "lcm": 0.016197185520497013,
+     "tcd": 0.08362985270192709,
+     "pcm": 0.1644016442458002,
+     "hyper4": 0.15900488603326357,
+     "flash": 0.01647303723647101
+    },
+    "upper_end": {
+     "lcm": 0.023257542287798236,
+     "tcd": 0.0933758409901812,
+     "pcm": 0.1782192139247738,
+     "hyper4": 0.17119961430330183,
+     "flash": 0.022164313854502612
+    },
+    "not_read": [],
+    "reasons": {}
+   },
+   "name": "nonphoto_without_bias",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.1, 1.10",
+   "rule": "reported: the trained free vector on captions and prompts that nothing was chosen on, against the base model at 4 DDIM steps and against Hyper-SD's full adapter",
+   "outcome": "reported",
+   "detail": "held-out captions: gain +2.12 [+2.09, +2.15], minus Hyper-SD -0.87 [-0.90, -0.85]; non-photo prompts: gain +1.91 [+1.84, +1.98], minus Hyper-SD -0.78 [-0.85, -0.71]",
+   "numbers": {
+    "held-out captions": {
+     "pick": 20.811939239501953,
+     "none": 18.691701889038086,
+     "gain_over_none_ddim": {
+      "mean": 2.120238780975342,
+      "lo": 2.091533201932907,
+      "hi": 2.1489339888095857
+     },
+     "minus_hyper4_full": {
+      "mean": -0.8728910088539124,
+      "lo": -0.8989689379930497,
+      "hi": -0.8459754541516304
+     }
+    },
+    "non-photo prompts": {
+     "pick": 19.942110061645508,
+     "none": 18.032358169555664,
+     "gain_over_none_ddim": {
+      "mean": 1.9097509384155273,
+      "lo": 1.8419543504714966,
+      "hi": 1.9758989721536637
+     },
+     "minus_hyper4_full": {
+      "mean": -0.7810177803039551,
+      "lo": -0.854104308784008,
+      "hi": -0.710253681242466
+     }
+    }
+   },
+   "name": "trained_vector",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "0.4",
+   "rule": "models trained for preference alone agree with the shared direction at the level of a style LoRA, 0.10 at most",
+   "outcome": "holds",
+   "detail": "spo 0.080, dpo 0.091",
+   "numbers": {
+    "with_shared_direction": {
+     "spo": 0.08048449004320771,
+     "dpo": 0.09097471940136184
+    }
+   },
+   "name": "preference",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.7",
+   "rule": "losses that have nothing to do with few steps stay at 0.15 or below with the shared direction",
+   "outcome": "fails",
+   "detail": "plain denoising 0.157, denoising toward a style 0.095, teacher without guidance 0.239, consistency (again) 0.416, distribution matching (again) 0.349, adversarial (again) 0.272",
+   "numbers": {
+    "with_shared_direction": {
+     "denoise": 0.15673029380769762,
+     "style": 0.0954129054295681,
+     "unguided": 0.23895270628766893,
+     "lcd": 0.4163058494540859,
+     "dm": 0.34880311900621375,
+     "adv": 0.27245184557565494
+    }
+   },
+   "name": "control_gradients",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.2",
+   "rule": "on SD3.5 Medium the constant keeps at least 90% for few-step LoRAs and at most 80% for a LoRA trained with a reward",
+   "outcome": "fails",
+   "detail": "few-step: stepx4 15%, turbo4 103%, turbo8 93%; reward: grpo_pick 27% (from means; no interval)",
+   "numbers": {
+    "few_step": {
+     "stepx4": 0.15329571424813457,
+     "turbo4": 1.0301345587268633,
+     "turbo8": 0.9264712599291619
+    },
+    "reward": {
+     "grpo_pick": 0.26957441413548283
+    },
+    "gains": {
+     "grpo_pick": 1.14337158203125,
+     "stepx4": 3.5528316497802734,
+     "turbo4": 2.509939193725586,
+     "turbo8": 1.3780460357666016
+    }
+   },
+   "name": "sd35",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "2.3",
+   "rule": "a bias trained with the consistency loss is within 0.15 points of a LoRA trained the same way: the lower end of the 95% interval of bias minus LoRA above -0.15 for one of the two kinds of bias",
+   "outcome": "holds",
+   "detail": "lcdbias minus lcdlora -0.02 [-0.07, +0.03], lcdbiast minus lcdlora -0.23 [-0.29, -0.18]; lcdbias at the end minus at 1,000 updates -0.12 [-0.17, -0.07]; lcdbiast at the end minus at 1,000 updates -0.20 [-0.25, -0.14]; bias rate 0.001 (at an end of the search); bias_t rate 0.001 (at an end of the search)",
+   "numbers": {
+    "bias_minus_lora": {
+     "lcdbias": {
+      "mean": -0.02253403514623642,
+      "lo": -0.0706610519438982,
+      "hi": 0.025888154609128806
+     },
+     "lcdbiast": {
+      "mean": -0.23398718237876892,
+      "lo": -0.2856366842985153,
+      "hi": -0.1824071951210499
+     }
+    },
+    "end_minus_1000_updates": {
+     "lcdbias": {
+      "mean": -0.11789382994174957,
+      "lo": -0.16809165403246878,
+      "hi": -0.06633862927556038
+     },
+     "lcdbiast": {
+      "mean": -0.19570443034172058,
+      "lo": -0.2520252376794815,
+      "hi": -0.14114900305867198
+     }
+    },
+    "rates": {
+     "bias": 0.001,
+     "bias_t": 0.001
+    },
+    "rates_at_end_of_search": [
+     "bias",
+     "bias_t"
+    ]
+   },
+   "name": "consistency",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 54",
+   "rule": "the gain is not global colour, tone or sharpness: the base image given the adapter image's colour statistics and spectrum keeps at most 20% of the PickScore gain and the adapter's image given the base image's keeps at least 85%, each on four of five methods; the sham within 0.02 points of the base arm",
+   "outcome": "holds",
+   "detail": "tonespec keeps -16% to -4%, untone 90% to 102%, the larger fixed arm -13% to -1%; the sham is 0.000 points from the base arm at most (1000 captions)",
+   "numbers": {
+    "sham_minus_none": {
+     "lcm": 1.7166136956348055e-08,
+     "tcd": 2.8610228852699038e-08,
+     "pcm": 3.814697446813398e-09,
+     "hyper4": 3.814697446813398e-09,
+     "flash": 1.7166136956348055e-08
+    },
+    "tonespec": {
+     "lcm": -0.16385632753372192,
+     "tcd": -0.0379931777715683,
+     "pcm": -0.06740216910839081,
+     "hyper4": -0.08151894062757492,
+     "flash": -0.11397644132375717
+    },
+    "untone": {
+     "lcm": 0.8992022275924683,
+     "tcd": 0.9661640524864197,
+     "pcm": 0.9803345799446106,
+     "hyper4": 1.0242886543273926,
+     "flash": 0.9004400968551636
+    },
+    "tonefix": {
+     "lcm": -0.15318600833415985,
+     "tcd": -0.08241797983646393,
+     "pcm": -0.07961146533489227,
+     "hyper4": -0.09405261278152466,
+     "flash": -0.10888250172138214
+    },
+    "specfix": {
+     "lcm": -0.13385918736457825,
+     "tcd": -0.014456856995821,
+     "pcm": -0.03947044536471367,
+     "hyper4": -0.054947011172771454,
+     "flash": -0.09867576509714127
+    },
+    "fixed": {
+     "lcm": -0.13385918736457825,
+     "tcd": -0.014456856995821,
+     "pcm": -0.03947044536471367,
+     "hyper4": -0.054947011172771454,
+     "flash": -0.09867576509714127
+    }
+   },
+   "name": "tone_null",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 55 (a)",
+   "rule": "outside the layers: every prompt-independent correction of the base model (the caption-averaged guidance difference or a fitted offset at the output, a fitted timestep, a moved start latent) gives under 30% of the adapter's gain over the base model on at least four of five methods; the rule fails with an arm at 50% or more on three methods or within 0.3 points of two adapters",
+   "outcome": "holds",
+   "detail": "best arm base_tmap: lcm 8%, tcd 8%, pcm 7%, hyper4 6%, flash 7% of the adapter's gain; highest share of any arm 8%; study 28's g_to_4 vector, trained with the same loss: 70% to 86% (500 captions)",
+   "numbers": {
+    "best": "base_tmap",
+    "share": {
+     "base_gcout3": {
+      "lcm": -0.0015403907746076584,
+      "tcd": -0.0014768290566280484,
+      "pcm": -0.0013863848289474845,
+      "hyper4": -0.001251493813470006,
+      "flash": -0.0013809534721076488
+     },
+     "base_gcout5": {
+      "lcm": -0.0014838767237961292,
+      "tcd": -0.0014226469211280346,
+      "pcm": -0.0013355209957808256,
+      "hyper4": -0.0012055787956342101,
+      "flash": -0.0013302889419719577
+     },
+     "base_gcout7.5": {
+      "lcm": 0.00045364012476056814,
+      "tcd": 0.0004349214141257107,
+      "pcm": 0.0004082858795300126,
+      "hyper4": 0.0003685608971863985,
+      "flash": 0.000406686362111941
+     },
+     "base_gcoutc5": {
+      "lcm": -0.0031449326779693365,
+      "tcd": -0.0030151621904224157,
+      "pcm": -0.0028305070009082556,
+      "hyper4": -0.002555107232183218,
+      "flash": -0.0028194182086735964
+     },
+     "base_tmap": {
+      "lcm": 0.07935494184494019,
+      "tcd": 0.07608049362897873,
+      "pcm": 0.07142116129398346,
+      "hyper4": 0.06447209417819977,
+      "flash": 0.07114135473966599
+     },
+     "base_tscale": {
+      "lcm": 0.03348230570554733,
+      "tcd": 0.03210071474313736,
+      "pcm": 0.03013479709625244,
+      "hyper4": 0.027202771976590157,
+      "flash": 0.030016740784049034
+     },
+     "base_outfit": {
+      "lcm": -0.0043714409694075584,
+      "tcd": -0.004191061016172171,
+      "pcm": -0.003934390842914581,
+      "hyper4": -0.003551586763933301,
+      "flash": -0.003918977454304695
+     },
+     "base_leak": {
+      "lcm": -0.007318574469536543,
+      "tcd": -0.007016585674136877,
+      "pcm": -0.00658687436953187,
+      "hyper4": -0.005945991724729538,
+      "flash": -0.0065610697492957115
+     }
+    },
+    "within_0.3_of": {
+     "base_gcout3": [],
+     "base_gcout5": [],
+     "base_gcout7.5": [],
+     "base_gcoutc5": [],
+     "base_tmap": [],
+     "base_tscale": [],
+     "base_outfit": [],
+     "base_leak": []
+    },
+    "methods_below_30": {
+     "base_gcout3": 5,
+     "base_gcout5": 5,
+     "base_gcout7.5": 5,
+     "base_gcoutc5": 5,
+     "base_tmap": 5,
+     "base_tscale": 5,
+     "base_outfit": 5,
+     "base_leak": 5
+    },
+    "methods_at_50": {
+     "base_gcout3": 0,
+     "base_gcout5": 0,
+     "base_gcout7.5": 0,
+     "base_gcoutc5": 0,
+     "base_tmap": 0,
+     "base_tscale": 0,
+     "base_outfit": 0,
+     "base_leak": 0
+    },
+    "missing": []
+   },
+   "name": "guidance_time_outside",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 55 (b)",
+   "rule": "at the layers: the bias is the base model's caption-averaged guidance vector if the share of its energy along G is 0.5 or more and 3 times that of exchanged layers on four of five methods; it is not at 0.15 or below, or under twice the exchanged layers', on four of five; read only if study 28's guidance-only vector is 0.2 or more above its fewer-steps-only vector",
+   "outcome": "not usable",
+   "detail": "share of the bias along G: lcm 0.01 (exchanged layers 0.00), tcd 0.01 (exchanged layers 0.00), pcm 0.01 (exchanged layers 0.00), hyper4 0.01 (exchanged layers 0.00), flash 0.00 (exchanged layers 0.00); known cases: g_to_20 0.00, u_to_4 0.00, g_to_4 0.00; images: the bias without that part keeps lcm 98%, tcd 97%, pcm 97%, hyper4 99%, flash 95% of the gain, the part alone lcm -0%, tcd 1%, pcm 2%, hyper4 2%, flash 0% (the part along G is not what works on 5 of 5)",
+   "numbers": {
+    "hosts": {
+     "lcm": {
+      "cos2_g": 0.011894193613888153,
+      "null": 0.00096910099151762
+     },
+     "tcd": {
+      "cos2_g": 0.013606720132657598,
+      "null": 0.0009849357305520316
+     },
+     "pcm": {
+      "cos2_g": 0.008695011650568381,
+      "null": 0.0008127186468035891
+     },
+     "hyper4": {
+      "cos2_g": 0.012766694144619842,
+      "null": 0.0007707825363456436
+     },
+     "flash": {
+      "cos2_g": 0.0025532642678495173,
+      "null": 0.0015717372125277392
+     }
+    },
+    "known": {
+     "g_to_20": 0.002130547767449668,
+     "u_to_4": 0.0012687667325828377,
+     "g_to_4": 0.003270223083755985
+    },
+    "guidance_only_minus_fewer_steps_only": 0.0008617810348668304,
+    "at_0.5_and_3_nulls": [],
+    "at_0.15_or_under_2_nulls": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "parts": {
+     "lcm": {
+      "projg": -0.0005429451121017337,
+      "residg": 0.9804245233535767
+     },
+     "tcd": {
+      "projg": 0.011746622622013092,
+      "residg": 0.9717471599578857
+     },
+     "pcm": {
+      "projg": 0.015158815309405327,
+      "residg": 0.9693407416343689
+     },
+     "hyper4": {
+      "projg": 0.020883876830339432,
+      "residg": 0.9920759201049805
+     },
+     "flash": {
+      "projg": 0.0017706986982375383,
+      "residg": 0.9450023770332336
+     }
+    },
+    "part_along_g_idle": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ]
+   },
+   "name": "guidance_time_layers",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 55 (c)",
+   "rule": "at the output (reported): the cosine of the bias's change with its own caption's guidance direction minus that with the next caption's, and the size of prompted minus unprompted output under the bias against the base model's at the first step",
+   "outcome": "reported",
+   "detail": "the bias's change of the output, cosine with its caption's guidance minus the next caption's: lcm +0.28 [+0.27, +0.29], tcd +0.29 [+0.28, +0.30], pcm +0.31 [+0.30, +0.32], hyper4 +0.27 [+0.26, +0.28], flash +0.17 [+0.16, +0.18]; prompted minus unprompted under the bias against the base model's at the first step: lcm 5.71, tcd 6.21, pcm 7.55, hyper4 8.04, flash 4.35",
+   "numbers": {
+    "lcm": {
+     "own_minus_next": {
+      "mean": 0.2755842608903877,
+      "lo": 0.2652791846219804,
+      "hi": 0.28630810596515116
+     },
+     "cos_own_first_step": 0.5259060268230298,
+     "prompt_effect_first_step": 5.711782436808534
+    },
+    "tcd": {
+     "own_minus_next": {
+      "mean": 0.28833178416966176,
+      "lo": 0.2794399326466717,
+      "hi": 0.2975645606157533
+     },
+     "cos_own_first_step": 0.5603821729155519,
+     "prompt_effect_first_step": 6.205432124714351
+    },
+    "pcm": {
+     "own_minus_next": {
+      "mean": 0.30671408794331556,
+      "lo": 0.2955516996375171,
+      "hi": 0.31809783369267786
+     },
+     "cos_own_first_step": 0.596297325378432,
+     "prompt_effect_first_step": 7.551021764843869
+    },
+    "hyper4": {
+     "own_minus_next": {
+      "mean": 0.2704015577897134,
+      "lo": 0.2616324189502837,
+      "hi": 0.2790661906371981
+     },
+     "cos_own_first_step": 0.4993628944809296,
+     "prompt_effect_first_step": 8.04413695699837
+    },
+    "flash": {
+     "own_minus_next": {
+      "mean": 0.16796302313894163,
+      "lo": 0.1603285148213438,
+      "hi": 0.17563110576916152
+     },
+     "cos_own_first_step": 0.28835184316536383,
+     "prompt_effect_first_step": 4.3511468296714035
+    }
+   },
+   "name": "guidance_time_output",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 55 (text)",
+   "rule": "a trained constant shift of the text embedding gives at most 30% of the gain of study 28's g_to_4 vector over the base model (a constant change of the conditioning does not do what a constant per layer does); at 70% or more the bias can be moved into the text input",
+   "outcome": "can be moved into the text",
+   "detail": "the trained shift of the text embedding gives 75% [72%, 77%] of the g_to_4 vector's gain over the base model; shift minus vector -0.54 [-0.61, -0.48] (500 captions)",
+   "numbers": {
+    "of_vector_gain": {
+     "share": 0.7477304339408875,
+     "lo": 0.7212065294384956,
+     "hi": 0.7732791468501091,
+     "gain_in_standard_errors": 46.24460909946867
+    },
+    "minus_vector": {
+     "mean": -0.5447036623954773,
+     "lo": -0.60758406072855,
+     "hi": -0.4828050695359707
+    },
+    "captions": 500
+   },
+   "name": "guidance_time_text",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 56",
+   "rule": "the part of a bias that lies in the span of the other methods' biases, at the bias's size, keeps at least 70% of the gain and the rest at most 35%; the adapter keeps at most 50% without that part and at least 80% without the rest; on three of four methods. It fails if the rest is within 15 points of the shared part, or the adapter without the rest is not above the adapter without the shared part, on three",
+   "outcome": "holds",
+   "detail": "lcm: shared part 91%, rest 18%, without the shared part 30%, without the rest 85%; tcd: shared part 96%, rest 4%, without the shared part 21%, without the rest 99%; pcm: shared part 84%, rest -4%, without the shared part 35%, without the rest 99%; hyper4: shared part 70%, rest 21%, without the shared part 36%, without the rest 64%. Works on 3 of 4; the rest within 15 points on 0; without the rest not above on 0 (500 captions)",
+   "numbers": {
+    "shares": {
+     "lcm": {
+      "parx": 0.9149554371833801,
+      "perpx": 0.17820443212985992,
+      "ncpar": 0.2999936044216156,
+      "ncperp": 0.8473734855651855
+     },
+     "tcd": {
+      "parx": 0.9635289311408997,
+      "perpx": 0.03943724185228348,
+      "ncpar": 0.20605522394180298,
+      "ncperp": 0.9860811829566956
+     },
+     "pcm": {
+      "parx": 0.8447228074073792,
+      "perpx": -0.04409625008702278,
+      "ncpar": 0.3458593785762787,
+      "ncperp": 0.9881356358528137
+     },
+     "hyper4": {
+      "parx": 0.6979010701179504,
+      "perpx": 0.2113628387451172,
+      "ncpar": 0.3609123229980469,
+      "ncperp": 0.6443244814872742
+     }
+    },
+    "works_on": [
+     "lcm",
+     "tcd",
+     "pcm"
+    ],
+    "rest_close_on": [],
+    "without_rest_not_above_on": []
+   },
+   "name": "bias_geometry",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 56, controls",
+   "rule": "a bias turned by 90 degrees, flipped, or replaced by a style LoRA's bias at its size keeps at most 10% of the gain on the four methods; over 25% on two of them, the direction is not what matters at that size",
+   "outcome": "fails",
+   "detail": "at most rot90 -0%, flip -5%, style 15%",
+   "numbers": {
+    "shares": {
+     "rot90": {
+      "lcm": -0.002710191532969475,
+      "tcd": -0.023025892674922943,
+      "pcm": -0.03256114199757576,
+      "hyper4": -0.011538313701748848
+     },
+     "flip": {
+      "lcm": -0.04994584619998932,
+      "tcd": -0.2853015959262848,
+      "pcm": -0.4696957767009735,
+      "hyper4": -0.511187732219696
+     },
+     "style": {
+      "lcm": 0.0006041539018042386,
+      "tcd": 0.08757075667381287,
+      "pcm": 0.1252303421497345,
+      "hyper4": 0.14549964666366577
+     }
+    },
+    "over_25": {
+     "rot90": [],
+     "flip": [],
+     "style": []
+    }
+   },
+   "name": "bias_geometry_controls",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 56, reported",
+   "rule": "the angle at which half of what the bias keeps is lost, read against the cosines between the methods' biases (+0.22 to +0.79); the first step's bias alone at 70% or more with the later steps' at 50% or less would make the bias mostly a first-step correction",
+   "outcome": "reported",
+   "detail": "half is lost at (degrees) lcm 51, tcd 65, pcm 67, hyper4 69, flash 50; the first step alone / the later steps alone: lcm 20% / 83%, tcd 44% / 83%, pcm 52% / 81%, hyper4 47% / 94%, flash 16% / 80%; mostly a first-step correction on none",
+   "numbers": {
+    "half_gain_angle": {
+     "lcm": 50.73439782817731,
+     "tcd": 64.8909948462954,
+     "pcm": 66.50529562843681,
+     "hyper4": 68.81267362481552,
+     "flash": 50.06078398032167
+    },
+    "first_step": {
+     "shares": {
+      "lcm": {
+       "first": 0.20370075106620789,
+       "later": 0.8260886669158936
+      },
+      "tcd": {
+       "first": 0.43960320949554443,
+       "later": 0.8278108239173889
+      },
+      "pcm": {
+       "first": 0.5217432975769043,
+       "later": 0.8057136535644531
+      },
+      "hyper4": {
+       "first": 0.47431305050849915,
+       "later": 0.9426149725914001
+      },
+      "flash": {
+       "first": 0.1648404598236084,
+       "later": 0.8049736022949219
+      }
+     },
+     "mostly_first_step_on": []
+    }
+   },
+   "name": "bias_geometry_reported",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 57",
+   "rule": "the adapter whose branch output in every layer and step is the other image's of a pair (another caption, another noise) keeps at least 90% of the gain on four of five methods; under 75% on two or more, 'independent of the prompt' holds only in the mean; between, reported beside the bias alone (b64c). The exchange 10 points or more below the move by half the map says the other image's layout does harm",
+   "outcome": "holds",
+   "detail": "lcm: exchanged 95%, moved 99%, without the prompt layers 95%, bias alone 99%; tcd: exchanged 97%, moved 98%, without the prompt layers 97%, bias alone 98%; pcm: exchanged 97%, moved 97%, without the prompt layers 97%, bias alone 98%; hyper4: exchanged 99%, moved 99%, without the prompt layers 99%, bias alone 100%; flash: exchanged 94%, moved 94%, without the prompt layers 94%, bias alone 95%. At least 90% on 5, under 75% on 0; 10 points or more below the move on none (500 captions)",
+   "numbers": {
+    "swap": {
+     "lcm": 0.9520768523216248,
+     "tcd": 0.9700335264205933,
+     "pcm": 0.9674608707427979,
+     "hyper4": 0.9876860976219177,
+     "flash": 0.9381962418556213
+    },
+    "roll": {
+     "lcm": 0.987837016582489,
+     "tcd": 0.9776336550712585,
+     "pcm": 0.9663693904876709,
+     "hyper4": 0.9893396496772766,
+     "flash": 0.9387913346290588
+    },
+    "swapnp": {
+     "lcm": 0.9526708126068115,
+     "tcd": 0.9705662131309509,
+     "pcm": 0.9679846167564392,
+     "hyper4": 0.986223042011261,
+     "flash": 0.9406090378761292
+    },
+    "b64c": {
+     "lcm": 0.9895792007446289,
+     "tcd": 0.9775758981704712,
+     "pcm": 0.9759111404418945,
+     "hyper4": 0.9965142011642456,
+     "flash": 0.9469270706176758
+    },
+    "at_least_holds": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "below_fails": [],
+    "swap_below_roll": []
+   },
+   "name": "resample",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 57, style LoRAs",
+   "rule": "reported: the share of the consistent shift kept when a style LoRA's branch outputs are exchanged (on LCM-LoRA, 4 steps); specific to few-step adapters only if every style LoRA's share is at least 15 points below the lowest few-step share in the same measure",
+   "outcome": "reported",
+   "detail": "style LoRAs pixel 76%, trained 84%; few-step adapters 94% to 99% (gain kept 94% to 99%); specific: no",
+   "numbers": {
+    "style_swap_consistent": {
+     "pixel": 0.7629924391429259,
+     "trained": 0.8357622747018278
+    },
+    "few_step_swap_consistent": {
+     "lcm": 0.9400404560204302,
+     "tcd": 0.9654177637131185,
+     "pcm": 0.9744208060284926,
+     "hyper4": 0.9909463535539984,
+     "flash": 0.953352312470392
+    },
+    "few_step_swap_gain_kept": {
+     "lcm": 0.9520768523216248,
+     "tcd": 0.9700335264205933,
+     "pcm": 0.9674608707427979,
+     "hyper4": 0.9876860976219177,
+     "flash": 0.9381962418556213
+    },
+    "specific": false
+   },
+   "name": "resample_styles",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 58",
+   "rule": "the median pair of few-step adapters lies above the 95th percentile of the pairs of unrelated public LoRAs of SD 1.5 in top output directions and in signed bias cosine, and projecting out the pool's four most shared output directions keeps at least 80% of it on the layers that two or more pool files change; fails if the pairs of one kind of LoRA reach 0.29 at their 75th percentile",
+   "outcome": "holds",
+   "detail": "methods' median pair 0.353 against the pool's 95th percentile 0.054; biases +0.307 against +0.033; the projection keeps 97%; 75th percentile per kind style 0.047, subject 0.046, concept 0.040 (378 pool pairs)",
+   "numbers": {
+    "methods_out_median": 0.35263369420011026,
+    "pool_out_p95": 0.05420884550676589,
+    "methods_bias_median": 0.30709955241740183,
+    "pool_bias_p95": 0.03307310429364011,
+    "projection_kept": 0.97103262925002,
+    "kind_out_p75": {
+     "style": 0.04743261098925157,
+     "subject": 0.04579801032356103,
+     "concept": 0.03965552197954235
+    }
+   },
+   "name": "lora_pool",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 58, groups",
+   "rule": "a new few-step group agrees with study 8's groups of its base model: each of its pairs at 0.10 or more and at three times its mismatched-layer control",
+   "outcome": "holds",
+   "detail": "slam extends (lowest pair 0.134), tlcm extends (lowest pair 0.173), tdm extends (lowest pair 0.230), tlcm_flux extends (lowest pair 0.141)",
+   "numbers": {
+    "extends": {
+     "slam": true,
+     "tlcm": true,
+     "tdm": true,
+     "tlcm_flux": true
+    },
+    "lowest_pair": {
+     "slam": 0.1343233885992633,
+     "tlcm": 0.17315490827534868,
+     "tdm": 0.22975804539210845,
+     "tlcm_flux": 0.1406241393611712
+    }
+   },
+   "name": "lora_groups",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 58, WaDi",
+   "rule": "WaDi's statistics of the five few-step adapters (reported); 'direction, not norm' if the direction change is 5 or more times the norm change on all five",
+   "outcome": "reported",
+   "detail": "direction over norm change lcm 24.8, tcd 21.8, pcm 4.7, hyper4 15.2, flash 10.6; not on all five; the residual's top 30% of singular values hold 100% to 100% of its energy",
+   "numbers": {
+    "ratios": {
+     "lcm": 24.783014193422527,
+     "tcd": 21.7738995250407,
+     "pcm": 4.71282821626765,
+     "hyper4": 15.17997654948705,
+     "flash": 10.560073946754466
+    },
+    "direction_not_norm": false,
+    "residual_top_energy": {
+     "lcm": 0.9996881005277336,
+     "tcd": 0.9996148379035639,
+     "pcm": 0.9994917070480238,
+     "hyper4": 0.9995651791554151,
+     "flash": 0.9994935330898863
+    }
+   },
+   "name": "lora_wadi",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 59a",
+   "rule": "in DINOv2's embedding the bias alone is at most 0.5 seed-to-seed distances from the full adapter's image on four of five methods (at 1.0 or more on four: the same score, not the same images; between: reported)",
+   "outcome": "holds",
+   "detail": "the bias alone at 0.20 to 0.39 of the seed-to-seed distance (5 methods read: 5 at 0.5 or less, 0 at 1.0 or more); in CLIP's embedding 0.23 to 0.43; a random constant of the same size 1.94 to 2.32",
+   "numbers": {
+    "dino": {
+     "lcm": 0.30479631235218607,
+     "tcd": 0.20161674358286444,
+     "pcm": 0.24934470747560633,
+     "hyper4": 0.26774073500143464,
+     "flash": 0.3940467351704365
+    },
+    "clip": {
+     "lcm": 0.355271958765342,
+     "tcd": 0.22837895015850831,
+     "pcm": 0.30772516311784065,
+     "hyper4": 0.3443628771719099,
+     "flash": 0.42749544866647426
+    },
+    "random_constant": {
+     "lcm_rand2": 2.1258375154156846,
+     "lcm_rot90": 2.1280153893610376,
+     "tcd_rand2": 1.9401337568627584,
+     "tcd_rot90": 1.9374827571505975,
+     "pcm_rand2": 2.119449991430316,
+     "pcm_rot90": 2.112919183601295,
+     "hyper4_rand2": 2.3231142817097297,
+     "hyper4_rot90": 2.3186984238985433,
+     "flash_rand2": 2.0930335148140005,
+     "flash_rot90": 2.1001310923067518
+    },
+    "inside": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4",
+     "flash"
+    ],
+    "outside": []
+   },
+   "name": "readings_images",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 59b",
+   "rule": "the bias alone is within 0.02 of the full adapter in mean luminance (0 to 1) and within 10% of it in high-frequency share, on four of five methods",
+   "outcome": "holds",
+   "detail": "mean luminance minus the full adapter's -0.006 to +0.003; high-frequency share 0.89 to 1.00 times the full adapter's (4 of 5 methods read are inside both)",
+   "numbers": {
+    "brightness_minus_full": {
+     "lcm": 0.0022859574854373933,
+     "tcd": 0.002606515422463417,
+     "pcm": -0.00041747820377349855,
+     "hyper4": -0.002579189360141754,
+     "flash": -0.0064934659004211425
+    },
+    "high_frequency_ratio": {
+     "lcm": 0.9309678138434011,
+     "tcd": 0.9082832792463915,
+     "pcm": 1.0042372129538406,
+     "hyper4": 0.9921266834299475,
+     "flash": 0.8896107278791217
+    },
+    "inside": [
+     "lcm",
+     "tcd",
+     "pcm",
+     "hyper4"
+    ]
+   },
+   "name": "readings_look",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 60",
+   "rule": "a fully fine-tuned 4-step SDXL student (SDXL-Lightning, DMD2) acts as its mean shift if the mean shifts alone on the base weights keep at least 85% of its PickScore gain over the 4-step base model (lower end at least 75%), the student without them at most 25% (upper end at most 35%) and the shifts in random directions at most 10%, on both students; the shifts under 50% or the student without them over 50% on both: a property of the LoRA; otherwise a difference of degree, reported beside the LoRA twins",
+   "outcome": "not read",
+   "detail": "lightningunet: shifts alone 99% (from 99%), without them 2% (up to 4%), random directions -5%, not read (LoRA twin: bias 100%, without it 2%); dmd2unet: shifts alone 100% (from 99%), without them 39% (up to 41%), random directions 2%, degree (LoRA twin: bias 101%, without it 8%) (500 captions): a remainder's mean had not settled or a student's gain was not above zero",
+   "numbers": {
+    "readings": {
+     "lightningunet": "not read",
+     "dmd2unet": "degree"
+    },
+    "students": {
+     "lightningunet": {
+      "bias": 0.9949740767478943,
+      "bias_lo": 0.9868033424019813,
+      "rest": 0.024427419528365135,
+      "rest_hi": 0.038077689986675975,
+      "rand": -0.04694465175271034,
+      "gain": {
+       "mean": 3.800342321395874,
+       "lo": 3.6786332726478577,
+       "hi": 3.92239089012146
+      },
+      "moved_in_the_last_round": 0.026196789435542926,
+      "captions": 500,
+      "twin": {
+       "b64": 0.9994193911552429,
+       "nc64": 0.01565898396074772
+      }
+     },
+     "dmd2unet": {
+      "bias": 1.0013059377670288,
+      "bias_lo": 0.990870526432991,
+      "rest": 0.391892671585083,
+      "rest_hi": 0.41353790313005445,
+      "rand": 0.020291320979595184,
+      "gain": {
+       "mean": 4.934908390045166,
+       "lo": 4.809565448760987,
+       "hi": 5.059621214866638
+      },
+      "moved_in_the_last_round": 0.007724194079138616,
+      "captions": 500,
+      "twin": {
+       "b64": 1.012686014175415,
+       "nc64": 0.07860561460256577
+      }
+     }
+    }
+   },
+   "name": "full_students",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 61",
+   "rule": "the split is calibrated if, for rank-64 LoRAs distilled from teachers with a planted constant (a: LCM-LoRA's bias; b: a constant of its size per layer and step, turned by 90 degrees), the student's bias has a signed cosine of at least 0.9 with the planted vector (as one vector), explains at least 90% of the student's change at the output (study 26's measure) and the student holds at least 93% of its energy in its top direction, and for a teacher whose change has no mean (c: LCM-LoRA at 3 times its strength without its mean per image) the bias explains at most 25%. c at 80% or more in its top direction with a bias that explains over 50%: the split over-reports, and c's share is the floor beside every bias share. c is dropped if its teacher's change at the output is under a tenth of a's",
+   "outcome": "fails",
+   "detail": "a: cosine with the planted vector +0.55, bias explains 97%, top direction 57%; b: cosine with the planted vector +0.02, bias explains 82%, top direction 26%; c: bias explains 21%, top direction 30%, its teacher's change 0.12 of a's; the students learnt a 96%, b 37%, c 70% of their teacher's change (200 captions)",
+   "numbers": {
+    "cases": {
+     "a": {
+      "cos": 0.5549932468674535,
+      "explained": 0.9698615621356165,
+      "top": 0.5719238301719344,
+      "loss_base": 0.018076427427586167,
+      "learned": 0.9607642559557347,
+      "captions": 200
+     },
+     "b": {
+      "cos": 0.017183652319238223,
+      "explained": 0.817999873671237,
+      "top": 0.2614437296597669,
+      "loss_base": 0.00010481722816166439,
+      "learned": 0.36790031613871077,
+      "captions": 200
+     },
+     "c": {
+      "cos": null,
+      "explained": 0.20716125221241322,
+      "top": 0.2964003488449453,
+      "loss_base": 0.0021856287346417955,
+      "learned": 0.7046545936573309,
+      "captions": 200
+     }
+    },
+    "outcome": "not calibrated",
+    "floor": 0.20716125221241322,
+    "c_dropped": false,
+    "over_reports": false
+   },
+   "name": "planted_teacher",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "study 62",
+   "rule": "on DreamShaper 8 and on Counterfeit V2.5 the base model's bias (study 40's b64c, read from COCO items 10,000 to 10,063) keeps at least 85% of the adapter's gain on that model, and its difference to the full adapter is at most 0.2 points below the same difference on the base model, on four of five methods on both models; under 70% on two or more methods of a model on which the bias read again on that model keeps at least 85% says the bias belongs to the checkpoint",
+   "outcome": "holds",
+   "detail": "ds8 (500 captions): the base model's bias keeps 96% to 104%, the bias read on ds8 97% to 100%, the adapter without the bias 13% to 34%; further below the full adapter than on the base model by -0.13 to +0.03 points; carries over on 5 of 5 (lcm, tcd, pcm, hyper4, flash); the checkpoint's on none; cf25 (500 captions): the base model's bias keeps 92% to 97%, the bias read on cf25 93% to 97%, the adapter without the bias 5% to 28%; further below the full adapter than on the base model by +0.03 to +0.13 points; carries over on 5 of 5 (lcm, tcd, pcm, hyper4, flash); the checkpoint's on none",
+   "numbers": {
+    "ds8": {
+     "b64": {
+      "lcm": 1.002995252609253,
+      "tcd": 0.9594141244888306,
+      "pcm": 0.9557842016220093,
+      "hyper4": 1.037682294845581,
+      "flash": 0.9791154265403748
+     },
+     "b64ft": {
+      "lcm": 0.9924059510231018,
+      "tcd": 0.9730966687202454,
+      "pcm": 0.9843007326126099,
+      "hyper4": 1.0049844980239868,
+      "flash": 0.9682036638259888
+     },
+     "nc64on": {
+      "lcm": 0.13798761367797852,
+      "tcd": 0.1898871213197708,
+      "pcm": 0.3256198763847351,
+      "hyper4": 0.3408068120479584,
+      "flash": 0.12628303468227386
+     },
+     "worse_than_on_the_base_model": {
+      "lcm": -0.04440375231206417,
+      "tcd": 0.029491670429706573,
+      "pcm": 0.030600786209106445,
+      "hyper4": -0.09766580071300268,
+      "flash": -0.12765804678201675
+     },
+     "carries_over": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4",
+      "flash"
+     ],
+     "checkpoint": []
+    },
+    "cf25": {
+     "b64": {
+      "lcm": 0.9486851692199707,
+      "tcd": 0.9360509514808655,
+      "pcm": 0.9204222559928894,
+      "hyper4": 0.9656795263290405,
+      "flash": 0.9170636534690857
+     },
+     "b64ft": {
+      "lcm": 0.9731121063232422,
+      "tcd": 0.9651128649711609,
+      "pcm": 0.9527480006217957,
+      "hyper4": 0.9562090635299683,
+      "flash": 0.9278073310852051
+     },
+     "nc64on": {
+      "lcm": 0.07084617763757706,
+      "tcd": 0.16412095725536346,
+      "pcm": 0.27656230330467224,
+      "hyper4": 0.21684303879737854,
+      "flash": 0.05139295756816864
+     },
+     "worse_than_on_the_base_model": {
+      "lcm": 0.11303412169218063,
+      "tcd": 0.10478360950946808,
+      "pcm": 0.13126631826162338,
+      "hyper4": 0.07810412440449,
+      "flash": 0.03334486484527588
+     },
+     "carries_over": [
+      "lcm",
+      "tcd",
+      "pcm",
+      "hyper4",
+      "flash"
+     ],
+     "checkpoint": []
+    }
+   },
+   "name": "bias_transfer",
+   "missing": null,
+   "pilot": {}
+  },
+  {
+   "plan": "1.5",
+   "rule": "consistent CLIP shift left in each family on the same unguided four-step DDIM captions",
+   "outcome": "fails",
+   "detail": "accelerators 5% to 11%, style 13% to 16% (apart), preference 2% (below), subject 20% to 33% (apart)",
+   "numbers": {
+    "few_step": {
+     "lcm": 0.05456334976517873,
+     "tcd": 0.05284158465326199,
+     "pcm": 0.11191238951576157,
+     "hyper4": 0.06949640420770341,
+     "flash": 0.05190313562562822
+    },
+    "families": {
+     "style": {
+      "pixel": 0.16488522484795484,
+      "moneta": 0.12608131816681942,
+      "monetb": 0.1408915154906595
+     },
+     "preference": {
+      "spo": 0.019074695284923903
+     },
+     "subject": {
+      "trained-dog": 0.3290504474009231,
+      "trained-backpack": 0.19821649701120714
+     }
+    },
+    "where": {
+     "style": "apart",
+     "preference": "below",
+     "subject": "apart"
+    }
+   },
+   "name": "matched_specificity",
+   "missing": null,
+   "pilot": {}
+  }
+ ],
+ "reading": "Proposed pre-run amendment. Rule 2.1 also records the original joint reading.",
+ "verdict": {
+  "flags": {
+   "mostly guidance": {
+    "state": "not set",
+    "why": "rule 1.4: the guidance-only bias gives 58% of the trained g_to_4 gain; rule 1.3: two constants keep pcmn4g3 88%, hyper8cg5 87%; beside it, not deciding: study 55 (a) holds, its best arm base_tmap gives 6% to 8% of the gain",
+    "numbers": {
+     "guidance_only_share": 0.5842251946368766,
+     "two_constants": {
+      "pcmn4g3": 0.8831769874109571,
+      "hyper8cg5": 0.8654030224151963
+     },
+     "study55_best_outside": {
+      "arm": "base_tmap",
+      "share": {
+       "lcm": 0.07935494184494019,
+       "tcd": 0.07608049362897873,
+       "pcm": 0.07142116129398346,
+       "hyper4": 0.06447209417819977,
+       "flash": 0.07114135473966599
+      }
+     }
+    },
+    "jobs": []
+   },
+   "not specific": {
+    "state": "set",
+    "why": "accelerators 5% to 11%, style 13% to 16% (apart), preference 2% (below), subject 20% to 33% (apart)",
+    "numbers": {
+     "few_step": {
+      "lcm": 0.05456334976517873,
+      "tcd": 0.05284158465326199,
+      "pcm": 0.11191238951576157,
+      "hyper4": 0.06949640420770341,
+      "flash": 0.05190313562562822
+     },
+     "families": {
+      "style": {
+       "pixel": 0.16488522484795484,
+       "moneta": 0.12608131816681942,
+       "monetb": 0.1408915154906595
+      },
+      "preference": {
+       "spo": 0.019074695284923903
+      },
+      "subject": {
+       "trained-dog": 0.3290504474009231,
+       "trained-backpack": 0.19821649701120714
+      }
+     },
+     "where": {
+      "style": "apart",
+      "preference": "below",
+      "subject": "apart"
+     }
+    },
+    "jobs": []
+   },
+   "a guided solver catches up": {
+    "state": "not set",
+    "why": "the smaller lead at 8 evaluations (studies 23 and 53) lcm +0.66, tcd +0.77, pcm +0.94, hyper4 +1.24, flash +0.95; below 0.2 on 0 methods; beside it, rule 1.2 (study 53) holds",
+    "numbers": {
+     "lead_at_8": {
+      "lcm": 0.6628226637840271,
+      "tcd": 0.7703132033348083,
+      "pcm": 0.9402573108673096,
+      "hyper4": 1.2393486499786377,
+      "flash": 0.951168954372406
+     },
+     "below_0.2": []
+    },
+    "jobs": []
+   }
+  },
+  "venue": "the main track is not excluded by the plan",
+  "guidance": {
+   "reading": "mixed",
+   "why": "fewer steps alone gains fewer steps only, no guidance +0.58, fewer steps only, guidance outside +0.72; two constants keep pcmn4g3 88%, hyper8cg5 87%; the guidance-only bias gives 58% of the trained g_to_4 gain",
+   "numbers": {
+    "fewer_steps": {
+     "fewer steps only, no guidance": 0.5774956941604614,
+     "fewer steps only, guidance outside": 0.7222732901573181
+    },
+    "two_constants": {
+     "pcmn4g3": 0.8831769874109571,
+     "hyper8cg5": 0.8654030224151963
+    },
+    "guidance_only_share": 0.5842251946368766
+   }
+  },
+  "verb": {
+   "verb": "act as",
+   "why": "five of five methods reach it, the share at most 19% and the upper end at most 21%; controls at most 7%",
+   "exceptions": [],
+   "numbers": {
+    "share": 0.19308097893646348,
+    "upper_end": 0.20670918361362414,
+    "by_method": {
+     "lcm": "act as",
+     "tcd": "act as",
+     "pcm": "act as",
+     "hyper4": "act as",
+     "flash": "act as"
+    }
+   },
+   "jobs": []
+  },
+  "are": {
+   "allowed": "no",
+   "conditions": {
+    "the verb is 'act as'": "yes",
+    "rule 0.7 holds": "yes",
+    "not mostly guidance": "yes",
+    "specific": "no"
+   }
+  },
+  "framing": [
+   {
+    "row": "default: sufficiency holds",
+    "paper": "'A bias per layer suffices: what few-step distillation LoRAs have in common' (LoRAs, not adapters: full fine-tunes and the one-step adapter are out of scope)",
+    "state": "met",
+    "why": "rule 2.1 holds; the development reading, rule 0.1, holds",
+    "numbers": {},
+    "jobs": []
+   },
+   {
+    "row": "necessity holds too",
+    "paper": "the verb becomes 'act as'; if the output, guidance and specificity conditions also hold, 'Few-step LoRAs are biases in disguise'",
+    "state": "met",
+    "why": "verb act as; 'are' no",
+    "numbers": {
+     "verb": "act as",
+     "are": "no"
+    },
+    "jobs": []
+   },
+   {
+    "row": "the guidance ratio is mixed",
+    "paper": "Report transfer from 20 to four steps and the gains at fixed guidance separately. A transfer ratio cannot identify the causes of a public adapter's gain.",
+    "state": "met",
+    "why": "guidance reading mixed: fewer steps alone gains fewer steps only, no guidance +0.58, fewer steps only, guidance outside +0.72; two constants keep pcmn4g3 88%, hyper8cg5 87%; the guidance-only bias gives 58% of the trained g_to_4 gain",
+    "numbers": {
+     "fewer_steps": {
+      "fewer steps only, no guidance": 0.5774956941604614,
+      "fewer steps only, guidance outside": 0.7222732901573181
+     },
+     "two_constants": {
+      "pcmn4g3": 0.8831769874109571,
+      "hyper8cg5": 0.8654030224151963
+     },
+     "guidance_only_share": 0.5842251946368766
+    },
+    "jobs": []
+   },
+   {
+    "row": "guidance control meets the plan threshold",
+    "paper": "Describe the guidance control and its denominator. Check the matched S28 interactions before interpreting the mechanism.",
+    "state": "not met",
+    "why": "flag 'mostly guidance' not set: rule 1.4: the guidance-only bias gives 58% of the trained g_to_4 gain; rule 1.3: two constants keep pcmn4g3 88%, hyper8cg5 87%; beside it, not deciding: study 55 (a) holds, its best arm base_tmap gives 6% to 8% of the gain",
+    "numbers": {
+     "guidance_only_share": 0.5842251946368766,
+     "two_constants": {
+      "pcmn4g3": 0.8831769874109571,
+      "hyper8cg5": 0.8654030224151963
+     },
+     "study55_best_outside": {
+      "arm": "base_tmap",
+      "share": {
+       "lcm": 0.07935494184494019,
+       "tcd": 0.07608049362897873,
+       "pcm": 0.07142116129398346,
+       "hyper4": 0.06447209417819977,
+       "flash": 0.07114135473966599
+      }
+     }
+    },
+    "jobs": []
+   },
+   {
+    "row": "a guided solver comes within 0.2 points at 8 network evaluations",
+    "paper": "Report the measured gap at 8 evaluations and the separate 4-evaluation reference. Timing needs its own measurement.",
+    "state": "not met",
+    "why": "flag 'a guided solver catches up' not set: the smaller lead at 8 evaluations (studies 23 and 53) lcm +0.66, tcd +0.77, pcm +0.94, hyper4 +1.24, flash +0.95; below 0.2 on 0 methods; beside it, rule 1.2 (study 53) holds",
+    "numbers": {
+     "lead_at_8": {
+      "lcm": 0.6628226637840271,
+      "tcd": 0.7703132033348083,
+      "pcm": 0.9402573108673096,
+      "hyper4": 1.2393486499786377,
+      "flash": 0.951168954372406
+     },
+     "below_0.2": []
+    },
+    "jobs": []
+   },
+   {
+    "row": "families overlap or reverse order",
+    "paper": "Report the matched CLIP ranges on ordinary captions and avoid a family-specific claim.",
+    "state": "met",
+    "why": "flag 'not specific' set: accelerators 5% to 11%, style 13% to 16% (apart), preference 2% (below), subject 20% to 33% (apart)",
+    "numbers": {
+     "few_step": {
+      "lcm": 0.05456334976517873,
+      "tcd": 0.05284158465326199,
+      "pcm": 0.11191238951576157,
+      "hyper4": 0.06949640420770341,
+      "flash": 0.05190313562562822
+     },
+     "families": {
+      "style": {
+       "pixel": 0.16488522484795484,
+       "moneta": 0.12608131816681942,
+       "monetb": 0.1408915154906595
+      },
+      "preference": {
+       "spo": 0.019074695284923903
+      },
+      "subject": {
+       "trained-dog": 0.3290504474009231,
+       "trained-backpack": 0.19821649701120714
+      }
+     },
+     "where": {
+      "style": "apart",
+      "preference": "below",
+      "subject": "apart"
+     }
+    },
+    "jobs": []
+   },
+   {
+    "row": "a margin missed on GenEval or non-photo prompts",
+    "paper": "Limit the claim to quality on photo prompts and report the differences and intervals.",
+    "state": "met",
+    "why": "GenEval, constants: margin missed; non-photo prompts, two constants: within margin; GenEval, the bias alone: within margin; non-photo prompts, the bias alone: margin missed",
+    "numbers": {
+     "loss": {
+      "GenEval, constants": true,
+      "non-photo prompts, two constants": false,
+      "GenEval, the bias alone": false,
+      "non-photo prompts, the bias alone": true
+     }
+    },
+    "jobs": []
+   },
+   {
+    "row": "LoRAs trained with a reward reduce the same way",
+    "paper": "a joint statement with arXiv 2611.26627; what is new is the agreement across methods and the necessity",
+    "state": "not met",
+    "why": "rule 2.2: the reward LoRA's constant keeps grpo_pick 27%",
+    "numbers": {
+     "reward": {
+      "grpo_pick": 0.26957441413548283
+     }
+    },
+    "jobs": []
+   },
+   {
+    "row": "SD3.5 Medium does not run or does not hold",
+    "paper": "UNet models and SD3 Medium; the contrast with reward training is written as one between papers",
+    "state": "met",
+    "why": "rule 2.2 fails",
+    "numbers": {},
+    "jobs": []
+   },
+   {
+    "row": "full few-step students are their mean shift too",
+    "paper": "the claim is written for few-step distillation, not only for LoRAs, and 'LoRAs' can leave the title; where it is a property of the LoRA, 'LoRAs' stays, with study 60's number",
+    "state": "undetermined",
+    "why": "study 60 not read: lightningunet: shifts alone 99% (from 99%), without them 2% (up to 4%), random directions -5%, not read (LoRA twin: bias 100%, without it 2%); dmd2unet: shifts alone 100% (from 99%), without them 39% (up to 41%), random directions 2%, degree (LoRA twin: bias 101%, without it 8%) (500 captions): a remainder's mean had not settled or a student's gain was not above zero",
+    "numbers": {
+     "readings": {
+      "lightningunet": "not read",
+      "dmd2unet": "degree"
+     },
+     "students": {
+      "lightningunet": {
+       "bias": 0.9949740767478943,
+       "bias_lo": 0.9868033424019813,
+       "rest": 0.024427419528365135,
+       "rest_hi": 0.038077689986675975,
+       "rand": -0.04694465175271034,
+       "gain": {
+        "mean": 3.800342321395874,
+        "lo": 3.6786332726478577,
+        "hi": 3.92239089012146
+       },
+       "moved_in_the_last_round": 0.026196789435542926,
+       "captions": 500,
+       "twin": {
+        "b64": 0.9994193911552429,
+        "nc64": 0.01565898396074772
+       }
+      },
+      "dmd2unet": {
+       "bias": 1.0013059377670288,
+       "bias_lo": 0.990870526432991,
+       "rest": 0.391892671585083,
+       "rest_hi": 0.41353790313005445,
+       "rand": 0.020291320979595184,
+       "gain": {
+        "mean": 4.934908390045166,
+        "lo": 4.809565448760987,
+        "hi": 5.059621214866638
+       },
+       "moved_in_the_last_round": 0.007724194079138616,
+       "captions": 500,
+       "twin": {
+        "b64": 1.012686014175415,
+        "nc64": 0.07860561460256577
+       }
+      }
+     }
+    },
+    "jobs": []
+   },
+   {
+    "row": "the split finds a bias where the teacher's change has no mean",
+    "paper": "the share that c's student gives its bias is stated as a floor beside every bias share",
+    "state": "not met",
+    "why": "study 61 fails: a: cosine with the planted vector +0.55, bias explains 97%, top direction 57%; b: cosine with the planted vector +0.02, bias explains 82%, top direction 26%; c: bias explains 21%, top direction 30%, its teacher's change 0.12 of a's; the students learnt a 96%, b 37%, c 70% of their teacher's change (200 captions)",
+    "numbers": {
+     "floor": 0.20716125221241322,
+     "c_dropped": false
+    },
+    "jobs": []
+   },
+   {
+    "row": "the bias belongs to the checkpoint",
+    "paper": "the bias is read again on each fine-tuned checkpoint; carrying over to fine-tunes is said of the adapter, not of its bias",
+    "state": "not met",
+    "why": "study 62 holds: ds8 (500 captions): the base model's bias keeps 96% to 104%, the bias read on ds8 97% to 100%, the adapter without the bias 13% to 34%; further below the full adapter than on the base model by -0.13 to +0.03 points; carries over on 5 of 5 (lcm, tcd, pcm, hyper4, flash); the checkpoint's on none; cf25 (500 captions): the base model's bias keeps 92% to 97%, the bias read on cf25 93% to 97%, the adapter without the bias 5% to 28%; further below the full adapter than on the base model by +0.03 to +0.13 points; carries over on 5 of 5 (lcm, tcd, pcm, hyper4, flash); the checkpoint's on none",
+    "numbers": {
+     "ds8": {
+      "b64": {
+       "lcm": 1.002995252609253,
+       "tcd": 0.9594141244888306,
+       "pcm": 0.9557842016220093,
+       "hyper4": 1.037682294845581,
+       "flash": 0.9791154265403748
+      },
+      "b64ft": {
+       "lcm": 0.9924059510231018,
+       "tcd": 0.9730966687202454,
+       "pcm": 0.9843007326126099,
+       "hyper4": 1.0049844980239868,
+       "flash": 0.9682036638259888
+      },
+      "nc64on": {
+       "lcm": 0.13798761367797852,
+       "tcd": 0.1898871213197708,
+       "pcm": 0.3256198763847351,
+       "hyper4": 0.3408068120479584,
+       "flash": 0.12628303468227386
+      },
+      "worse_than_on_the_base_model": {
+       "lcm": -0.04440375231206417,
+       "tcd": 0.029491670429706573,
+       "pcm": 0.030600786209106445,
+       "hyper4": -0.09766580071300268,
+       "flash": -0.12765804678201675
+      },
+      "carries_over": [
+       "lcm",
+       "tcd",
+       "pcm",
+       "hyper4",
+       "flash"
+      ],
+      "checkpoint": []
+     },
+     "cf25": {
+      "b64": {
+       "lcm": 0.9486851692199707,
+       "tcd": 0.9360509514808655,
+       "pcm": 0.9204222559928894,
+       "hyper4": 0.9656795263290405,
+       "flash": 0.9170636534690857
+      },
+      "b64ft": {
+       "lcm": 0.9731121063232422,
+       "tcd": 0.9651128649711609,
+       "pcm": 0.9527480006217957,
+       "hyper4": 0.9562090635299683,
+       "flash": 0.9278073310852051
+      },
+      "nc64on": {
+       "lcm": 0.07084617763757706,
+       "tcd": 0.16412095725536346,
+       "pcm": 0.27656230330467224,
+       "hyper4": 0.21684303879737854,
+       "flash": 0.05139295756816864
+      },
+      "worse_than_on_the_base_model": {
+       "lcm": 0.11303412169218063,
+       "tcd": 0.10478360950946808,
+       "pcm": 0.13126631826162338,
+       "hyper4": 0.07810412440449,
+       "flash": 0.03334486484527588
+      },
+      "carries_over": [
+       "lcm",
+       "tcd",
+       "pcm",
+       "hyper4",
+       "flash"
+      ],
+      "checkpoint": []
+     }
+    },
+    "jobs": []
+   }
+  ],
+  "decided_by": "the author and the advisor on the day; this script only prints"
+ },
+ "sizes": {
+  "lcm": {
+   "layers": 278,
+   "rank": 64,
+   "lora": 67252224,
+   "top_direction": 1050816,
+   "bias_per_step": 1361920,
+   "one_constant": 315520,
+   "two_constants": 340480
+  },
+  "tcd": {
+   "layers": 278,
+   "rank": 64,
+   "lora": 67252224,
+   "top_direction": 1050816,
+   "bias_per_step": 1361920,
+   "one_constant": 315520,
+   "two_constants": 340480
+  },
+  "pcm": {
+   "layers": 278,
+   "rank": 64,
+   "lora": 67252224,
+   "top_direction": 1050816,
+   "bias_per_step": 1361920,
+   "one_constant": 315520,
+   "two_constants": 340480
+  },
+  "hyper4": {
+   "layers": 278,
+   "rank": 64,
+   "lora": 67252224,
+   "top_direction": 1050816,
+   "bias_per_step": 1361920,
+   "one_constant": 315520,
+   "two_constants": 340480
+  },
+  "flash": {
+   "layers": 128,
+   "rank": 128,
+   "lora": 25509888,
+   "top_direction": 199296,
+   "bias_per_step": 499200,
+   "one_constant": 99840,
+   "two_constants": 124800
+  }
+ }
+}

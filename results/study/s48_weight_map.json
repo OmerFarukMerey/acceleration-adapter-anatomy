@@ -1,0 +1,175 @@
+{
+ "rule_at_most": 0.1,
+ "models": {
+  "spo": {
+   "source": {
+    "repo": "SPO-Diffusion-Models/SPO-SD-v1-5_4k-p_10ep_LoRA",
+    "file": "spo-sd-v1-5_4k-p_10ep_lora_diffusers.safetensors",
+    "revision": "769c24606d5d621fbc976de650dda9ea7452d86c"
+   },
+   "layers": 128,
+   "rank": 4,
+   "top1_energy_share": 0.46637736848950534,
+   "top1_share_median_layer": 0.43557622935674367,
+   "with": {
+    "lcm": {
+     "layers": 128,
+     "out_cos_weighted": 0.07871344693748729,
+     "mismatched_out_cos_weighted": 0.028855930565675522,
+     "random_out_cos": 0.027174725168469634,
+     "in_cos_weighted": 0.03359723466553376,
+     "delta_cos_global": 0.001133657602901806,
+     "same_sign_share": 0.59375,
+     "energy_share_along_top_direction": 1.01398856371711e-05
+    },
+    "tcd": {
+     "layers": 128,
+     "out_cos_weighted": 0.08304012533772523,
+     "mismatched_out_cos_weighted": 0.03289704854479339,
+     "random_out_cos": 0.027879384976018086,
+     "in_cos_weighted": 0.03383173361620036,
+     "delta_cos_global": 0.0009967591853174197,
+     "same_sign_share": 0.6015625,
+     "energy_share_along_top_direction": 1.3016217716093708e-05
+    },
+    "pcm": {
+     "layers": 128,
+     "out_cos_weighted": 0.07480683948904186,
+     "mismatched_out_cos_weighted": 0.027916855856897856,
+     "random_out_cos": 0.028382658390382204,
+     "in_cos_weighted": 0.03273019061295899,
+     "delta_cos_global": 0.0005021108650033082,
+     "same_sign_share": 0.5625,
+     "energy_share_along_top_direction": 7.970632768360256e-06
+    },
+    "hyper4": {
+     "layers": 128,
+     "out_cos_weighted": 0.06429240840653916,
+     "mismatched_out_cos_weighted": 0.03170896724576871,
+     "random_out_cos": 0.026464546789850545,
+     "in_cos_weighted": 0.035141077838110046,
+     "delta_cos_global": 0.0010485330863432905,
+     "same_sign_share": 0.5390625,
+     "energy_share_along_top_direction": 8.563611991725743e-06
+    },
+    "flash": {
+     "layers": 128,
+     "out_cos_weighted": 0.07703246339167975,
+     "mismatched_out_cos_weighted": 0.02692414198724882,
+     "random_out_cos": 0.028276677051007476,
+     "in_cos_weighted": 0.03162617864890602,
+     "delta_cos_global": 0.00026866122405329367,
+     "same_sign_share": 0.5703125,
+     "energy_share_along_top_direction": 8.876310012990342e-06
+    },
+    "shared direction": {
+     "layers": 128,
+     "out_cos_weighted": 0.08048449004320771,
+     "mismatched_out_cos_weighted": 0.031207309265430278,
+     "random_out_cos": 0.02703074919688919,
+     "in_cos_weighted": 0.034000442398941476,
+     "delta_cos_global": 0.0012070336695726685,
+     "same_sign_share": 0.6171875,
+     "energy_share_along_top_direction": 1.3631453058392062e-05
+    }
+   },
+   "at_control_level": true
+  },
+  "dpo": {
+   "source": {
+    "repo": "mhdang/dpo-sd1.5-text2image-v1",
+    "file": "unet/diffusion_pytorch_model.safetensors",
+    "revision": "66867e753736784565604ee38829e5039c8b85e7"
+   },
+   "layers": 278,
+   "rank": "full",
+   "top1_energy_share": 0.03834897838985638,
+   "top1_share_median_layer": 0.03970427802028361,
+   "kept_directions": 64,
+   "kept_energy_share": 0.3859641306393991,
+   "with": {
+    "lcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.08041946864811989,
+     "mismatched_out_cos_weighted": 0.02274295222730309,
+     "random_out_cos": 0.022380658798573334,
+     "in_cos_weighted": 0.3637990100669153,
+     "delta_cos_global": 0.011416431452155021,
+     "same_sign_share": 0.6798561151079137,
+     "energy_share_along_top_direction": 9.242662391638961e-05
+    },
+    "tcd": {
+     "layers": 278,
+     "out_cos_weighted": 0.09192261861304675,
+     "mismatched_out_cos_weighted": 0.022560637884755423,
+     "random_out_cos": 0.022417378433623864,
+     "in_cos_weighted": 0.3690495439437608,
+     "delta_cos_global": 0.014965257478783535,
+     "same_sign_share": 0.6726618705035972,
+     "energy_share_along_top_direction": 0.00015766949493896268
+    },
+    "pcm": {
+     "layers": 278,
+     "out_cos_weighted": 0.07983776334095327,
+     "mismatched_out_cos_weighted": 0.022450524066283204,
+     "random_out_cos": 0.022592806074028037,
+     "in_cos_weighted": 0.3369633042008994,
+     "delta_cos_global": 0.012771535399225549,
+     "same_sign_share": 0.6510791366906474,
+     "energy_share_along_top_direction": 0.00012150575650043431
+    },
+    "hyper4": {
+     "layers": 278,
+     "out_cos_weighted": 0.09900524166771217,
+     "mismatched_out_cos_weighted": 0.021154854960709298,
+     "random_out_cos": 0.020882424747629167,
+     "in_cos_weighted": 0.40962530051180945,
+     "delta_cos_global": 0.010409066610327113,
+     "same_sign_share": 0.658273381294964,
+     "energy_share_along_top_direction": 0.00010152107720895451
+    },
+    "flash": {
+     "layers": 128,
+     "out_cos_weighted": 0.09220277372940164,
+     "mismatched_out_cos_weighted": 0.027616848069122325,
+     "random_out_cos": 0.02873520821009532,
+     "in_cos_weighted": 0.30790574160832623,
+     "delta_cos_global": 0.00776527310312237,
+     "same_sign_share": 0.671875,
+     "energy_share_along_top_direction": 1.9880608989325513e-05
+    },
+    "shared direction": {
+     "layers": 278,
+     "out_cos_weighted": 0.09097471940136184,
+     "mismatched_out_cos_weighted": 0.022990436957414023,
+     "random_out_cos": 0.022213085398248227,
+     "in_cos_weighted": 0.4222468401031079,
+     "delta_cos_global": 0.01618982329410221,
+     "same_sign_share": 0.6798561151079137,
+     "energy_share_along_top_direction": 0.00019868771912691575
+    }
+   },
+   "at_control_level": true
+  }
+ },
+ "control": {
+  "style_monet_a": {
+   "layers": 192,
+   "out_cos_weighted": 0.035583495689853986,
+   "mismatched_out_cos_weighted": 0.013568198552526984,
+   "delta_cos_global": 0.009201416100584815
+  },
+  "style_monet_b": {
+   "layers": 192,
+   "out_cos_weighted": 0.027998858537004026,
+   "mismatched_out_cos_weighted": 0.017227660112409594,
+   "delta_cos_global": 0.00010656743915537188
+  },
+  "style_pixel": {
+   "layers": 192,
+   "out_cos_weighted": 0.02385016045530816,
+   "mismatched_out_cos_weighted": 0.014328793077439096,
+   "delta_cos_global": -0.0019288292995519754
+  }
+ }
+}

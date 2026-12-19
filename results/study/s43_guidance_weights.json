@@ -1,0 +1,172 @@
+{
+ "adapters": {
+  "hyper8": {
+   "file": "Hyper-SD15-8steps-lora.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 6.462574984962256,
+   "top1_energy_share": 0.9544406209248092,
+   "top1_share_median_layer": 0.8782652942314426,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.4495439284800964,
+    "mismatched_out_cos_weighted": 0.014264211554465653,
+    "same_sign_share": 0.9172661870503597
+   }
+  },
+  "hyper8_cfg": {
+   "file": "Hyper-SD15-8steps-CFG-lora.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 2.3222282193659063,
+   "top1_energy_share": 0.9366058693779004,
+   "top1_share_median_layer": 0.8926701737828131,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.5051908557193381,
+    "mismatched_out_cos_weighted": 0.026039168104295893,
+    "same_sign_share": 0.8561151079136691
+   }
+  },
+  "pcm": {
+   "file": "sd15/pcm_sd15_smallcfg_4step_converted.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 5.560775129217708,
+   "top1_energy_share": 0.9669474508135121,
+   "top1_share_median_layer": 0.9501248809487544,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.6205837196836627,
+    "mismatched_out_cos_weighted": 0.028153741272764557,
+    "same_sign_share": 0.9928057553956835
+   }
+  },
+  "pcm_normal4": {
+   "file": "sd15/pcm_sd15_normalcfg_4step_converted.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 5.452553063178143,
+   "top1_energy_share": 0.9728256961357538,
+   "top1_share_median_layer": 0.917662892080941,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.4343653747045514,
+    "mismatched_out_cos_weighted": 0.04146158606574089,
+    "same_sign_share": 0.9316546762589928
+   }
+  },
+  "pcm_normal8": {
+   "file": "sd15/pcm_sd15_normalcfg_8step_converted.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 13.51210209288614,
+   "top1_energy_share": 0.9875773376325275,
+   "top1_share_median_layer": 0.7716604327319765,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.38708872936758193,
+    "mismatched_out_cos_weighted": 0.058579662825807614,
+    "same_sign_share": 0.8812949640287769
+   }
+  },
+  "pcm_small8": {
+   "file": "sd15/pcm_sd15_smallcfg_8step_converted.safetensors",
+   "layers": 278,
+   "rank": 64,
+   "norm": 4.303617783324734,
+   "top1_energy_share": 0.953440219139269,
+   "top1_share_median_layer": 0.91604684626979,
+   "shared_direction_of_the_other_four": {
+    "out_cos_weighted": 0.6911647728234536,
+    "mismatched_out_cos_weighted": 0.0198734769721047,
+    "same_sign_share": 0.9640287769784173
+   }
+  }
+ },
+ "pairs": {
+  "PCM, 4 steps": {
+   "guidance_outside": "pcm_normal4",
+   "guidance_stored": "pcm",
+   "layers": 278,
+   "out_cos_weighted": 0.6895372473300596,
+   "out_cos_median": 0.5582990646362305,
+   "mismatched_out_cos_weighted": 0.023378184677581227,
+   "in_cos_weighted": 0.7689744585999739,
+   "cos_of_whole_changes": 0.59925905120554,
+   "same_sign_share": 0.9676258992805755,
+   "size_outside_against_stored": 0.9805383407229238,
+   "difference": {
+    "size_against_outside": 1.0014015631454367,
+    "size_against_stored": 0.9819126271239688,
+    "top1_energy_share": 0.8274335611680307,
+    "top1_share_median_layer": 0.7825869489644922,
+    "out_cos_with_outside": 0.5931192839403503,
+    "out_cos_with_stored": 0.8707394568789781,
+    "out_cos_with_shared_direction": 0.48902964820603234,
+    "mismatched_out_cos_with_shared_direction": 0.03167424732070406
+   }
+  },
+  "PCM, 8 steps": {
+   "guidance_outside": "pcm_normal8",
+   "guidance_stored": "pcm_small8",
+   "layers": 278,
+   "out_cos_weighted": 0.5210226254692844,
+   "out_cos_median": 0.3756791204214096,
+   "mismatched_out_cos_weighted": 0.03389346019620035,
+   "in_cos_weighted": 0.5631931788659705,
+   "cos_of_whole_changes": 0.34398255175870884,
+   "same_sign_share": 0.8848920863309353,
+   "size_outside_against_stored": 3.1397075913298216,
+   "difference": {
+    "size_against_outside": 1.0125916595086915,
+    "size_against_stored": 3.1792417202767007,
+    "top1_energy_share": 0.9708852656229974,
+    "top1_share_median_layer": 0.7749058469898615,
+    "out_cos_with_outside": 0.9616047422538635,
+    "out_cos_with_stored": 0.8035102133064493,
+    "out_cos_with_shared_direction": 0.39230889981773776,
+    "mismatched_out_cos_with_shared_direction": 0.05765132596343975
+   }
+  },
+  "Hyper-SD, 8 steps": {
+   "guidance_outside": "hyper8_cfg",
+   "guidance_stored": "hyper8",
+   "layers": 278,
+   "out_cos_weighted": 0.4020929949773082,
+   "out_cos_median": 0.42697200179100037,
+   "mismatched_out_cos_weighted": 0.023142733827065966,
+   "in_cos_weighted": 0.4960798648447322,
+   "cos_of_whole_changes": 0.2072047393015617,
+   "same_sign_share": 0.8741007194244604,
+   "size_outside_against_stored": 0.35933482183134474,
+   "difference": {
+    "size_against_outside": 2.8007866840449904,
+    "size_against_stored": 1.0064201840989095,
+    "top1_energy_share": 0.8891736877034854,
+    "top1_share_median_layer": 0.7318137154415654,
+    "out_cos_with_outside": 0.4140556093148402,
+    "out_cos_with_stored": 0.9736269261219083,
+    "out_cos_with_shared_direction": 0.4211608082294337,
+    "mismatched_out_cos_with_shared_direction": 0.020501398828096522
+   }
+  }
+ },
+ "panel": {
+  "lcm": {
+   "out_cos_weighted": 0.6984392581796517,
+   "mismatched_out_cos_weighted": 0.020500305321516296
+  },
+  "tcd": {
+   "out_cos_weighted": 0.7718438517850678,
+   "mismatched_out_cos_weighted": 0.020527744960069417
+  },
+  "pcm": {
+   "out_cos_weighted": 0.6205837196836627,
+   "mismatched_out_cos_weighted": 0.028153741272764557
+  },
+  "hyper4": {
+   "out_cos_weighted": 0.4760790658297769,
+   "mismatched_out_cos_weighted": 0.015211944359960596
+  },
+  "flash": {
+   "out_cos_weighted": 0.41835057063612824,
+   "mismatched_out_cos_weighted": 0.031588069664367044
+  }
+ }
+}
