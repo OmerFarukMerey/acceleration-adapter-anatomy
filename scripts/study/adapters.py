@@ -79,7 +79,9 @@ def factorize(up: torch.Tensor, down: torch.Tensor, scale: float):
     """SVD of scale * up @ down through two thin QRs, so truncation is exact and cheap."""
     qu, ru = torch.linalg.qr(up.flatten(1).double())
     qd, rd = torch.linalg.qr(down.flatten(1).double().T)
-    u, s, vh = torch.linalg.svd(ru @ rd.T)
+    # Thin: a LoRA whose rank is above a layer's size has fewer singular values than rows of
+    # down, and the full SVD would return directions without a singular value beside them.
+    u, s, vh = torch.linalg.svd(ru @ rd.T, full_matrices=False)
     return (qu @ u).float(), (scale * s).float(), (qd @ vh.T).T.float()
 
 
