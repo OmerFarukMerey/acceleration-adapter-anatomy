@@ -445,8 +445,17 @@ def table() -> None:
             if not stored(variant).exists():
                 continue
             f = load_lora(variant)
+            # The centred LoRA cannot change a layer whose input has no positions (the time-embedding
+            # projections): its change there is exactly zero and has no top direction. Such layers are
+            # left out of what follows, and counted.
+            unchanged = {n for n, (_, s, _) in f.items() if float(s.pow(2).sum()) == 0}
+            f = {n: parts for n, parts in f.items() if n not in unchanged}
             p = profile(f)
             results["weights"][variant] = r = {"top1_energy_share": p["top1_energy_share"], "top1_share_median_layer": p["top1_share_median_layer"], "with": {}}
+            if unchanged:
+                per = [float(s[0] ** 2 / s.pow(2).sum()) for _, s, _ in f.values()]  # study 35 counts a layer without a change as a share of zero
+                r.update(layers=len(f), layers_without_change=len(unchanged), top1_share_median_all_layers=float(np.median(per + [0.0] * len(unchanged))))
+                print(f"  {variant}: {len(unchanged)} of {len(f) + len(unchanged)} layers carry no change and are left out of its weights' reading (with them counted as zero the median layer's share is {100 * r['top1_share_median_all_layers']:.0f}%)", flush=True)
             for other, g in {**public, "shared direction": shared}.items():
                 c = compare(f, g)
                 r["with"][other] = {k: c[k] for k in ("layers", "out_cos_weighted", "mismatched_out_cos_weighted", "delta_cos_global", "same_sign_share")}
