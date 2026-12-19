@@ -477,3 +477,31 @@ no held-out caption had been opened.
    decides about those changes is recorded here afterwards. Until then both readings
    that the entry names are reported: the proposed PickScore outcome beside
    `numbers.original_joint`, and the shares against both references.
+
+### 19 December 2026 · Two corrections to the code during the run
+
+Recorded on 19 December 2026, after the run had ended (02:23 UTC, 51 of 51 jobs done).
+Each correction was made while the run was going, after a job had stopped on an error, and
+the tables named below were made with it. The two files that ran on the machine are the
+committed ones, byte for byte. No threshold and no rule changes.
+
+1. **Study 50's table leaves out the layers that the centred LoRA cannot change** (commit
+   d5a4505). The centred LoRA cannot change a layer whose input has no positions, so its
+   22 time-embedding projections, of 278 layers, are exactly zero, and the reading of the
+   weights divides by a layer's energy. On 17 December the table of the quick pass of job
+   wait/14 stopped on that division; the training went on. `table()` now leaves such
+   layers out of that reading and counts them (`layers`, `layers_without_change`). It
+   also stores the median layer's share with them counted as zero, as study 35 counts
+   them (`top1_share_median_all_layers`), so the table holds both medians for the centred
+   LoRA. The plain LoRA's numbers are the same as before. Rule 2.3 reads the image
+   comparisons, which this change does not touch.
+2. **`adapters.factorize` takes the thin SVD** (commit b179b99). It took the full SVD of
+   the product of its two QR factors. For a LoRA whose rank is above a layer's size that
+   gives factors of unequal sizes. The case in the run is the rank-192 few-step file
+   `stepx4` of SD3.5 Medium on `proj_out`, which has 64 outputs: on 18 December the SD3.5
+   jobs of studies 8 and 20 (wait/15 and wait/16) stopped on it. Where the rank is at or
+   below the layer's size nothing changes: random factorizations of the usual shapes and
+   the 391 other layers of that file are the same bit for bit, and `proj_out` keeps its
+   singular values and its rebuilt change. The caches of `stepx4` from before the change
+   were set aside and made again, and both jobs then ran to the end. The run's SD3.5
+   tables of studies 8 and 20 were made with this change.
