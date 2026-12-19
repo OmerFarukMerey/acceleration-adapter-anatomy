@@ -8,17 +8,22 @@ across methods.
 It is an individual term project for Generative Models for Multimedia at METU. The
 one-page course proposal is
 [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf), the long
-version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results so
-far are in [`docs/RESULTS.md`](docs/RESULTS.md). The development analysis was corrected
-on 14 December 2026. No new images were generated for that correction. The
-paper plan was written on 4 December and has status notes up to 14 December. The
+version is [`research_ideas/proposal.md`](research_ideas/proposal.md), and the results up
+to 6 December are in [`docs/RESULTS.md`](docs/RESULTS.md). The development analysis was
+corrected on 14 December 2026. No new images were generated for that correction. The
+paper plan was written on 4 December and has status notes up to 19 December. The
 related work was last extended on 10 December. The
-[analysis plan](docs/ANALYSIS_PLAN.md), which fixes how the next tests are read, was
-agreed with the advisor on 10 December 2026 and extended on 12, 13 and 14 December.
+[analysis plan](docs/ANALYSIS_PLAN.md), which fixes how the tests of the December run
+are read, was agreed with the advisor on 10 December 2026 and extended on 12, 13 and 14
+December; its dated deviations go up to 19 December.
 
-**Before the next run**, review the [proposed amendments](docs/ANALYSIS_PLAN.md#deviations)
-and [evaluation commands and checks](docs/EVALUATION.md). The new readings still
-need advisor review. The reserved COCO evaluation has not run.
+**The December GPU run took place from 14 to 19 December 2026.** Its result tables are in
+`results/study/`; this document and the results document do not describe them yet. The
+reserved COCO captions were used in it, by study 45, as the plan sets. The
+[proposed amendments](docs/ANALYSIS_PLAN.md#deviations) to the readings still need
+advisor review; until then the run's results are reported under both readings. The
+[evaluation commands and checks](docs/EVALUATION.md) are the notes written before the
+run.
 
 ## Current direction
 
@@ -29,9 +34,10 @@ FLUX.1-dev; the weight comparison covers four base models and fully fine-tuned m
 The laptop tests of the paper plan ran on 5 and 6 December. They were stopped then: what
 they did not reach is left for a rented GPU, at the plan's sizes. The scripts for that
 run were written from 7 to 13 December (studies 43 to 62, and additions to earlier
-studies); they are prepared, not run, and have no results yet. On 14 December the code
-was read against the analysis plan and corrected where a rule could hold on too little.
-Status on 14 December 2026.**
+studies). On 14 December the code was read against the analysis plan and corrected where
+a rule could hold on too little. The run took place from 14 to 19 December on a rented
+machine with two RTX 4090 cards, and all 51 of its jobs finished. Its result tables are
+in `results/study/`; what they show is not written up yet. Status on 19 December 2026.**
 
 At scale, in short (4 steps without guidance, PickScore):
 
@@ -219,7 +225,7 @@ adapter, full adapter, rank 1, one constant per layer and step, one constant per
 Last row: the base model at 28 steps.*
 
 **Open:** a FLUX.1-dev test at fewer steps (one RTX 4090 cannot hold FLUX.1-dev for
-these tests, so the next run covers it by weights only, in study 58); training the
+these tests, so the December run covers it by weights only, in study 58); training the
 strengths with a full distillation loss. The thresholds used to read the 5,000-caption
 run were proposed before the run and were not agreed in time; they stay "proposed, not
 agreed". On 10 December 2026 the advisor agreed to an
@@ -233,8 +239,9 @@ gives those of three optional studies, 60 to 62. The section of 14 December list
 corrections to the code that reads the rules, made after the code was read against the
 plan, and two readings that are to be settled before the held-out captions are used.
 
-The December GPU run is prepared, not run. Beside studies 43 to 52 it now has ten new
-studies, the last three optional:
+The December GPU run took place from 14 to 19 December 2026; its results are not written
+up yet. Beside studies 43 to 52 it has ten new studies, the last three optional, and all
+ten ran:
 
 - **s53:** the base model with guidance under more samplers and schedules at 8 and 16
   network evaluations.
@@ -254,24 +261,25 @@ studies, the last three optional:
 - **s62:** the base model's bias on two fine-tuned checkpoints (DreamShaper 8,
   Counterfeit V2.5): does it carry over as the adapter does?
 
-Its downloads, and the list and licences of the 29 LoRAs, wait for the author's yes. The
-non-photo prompts are 800 of the HPS v2 benchmark; two subject LoRAs are trained for
-study 24 by study 51. A search on 3 and 4 December found two papers of November 2026
-that make the same kind of claim for RL post-training and for language-model LoRAs; what
-that asks of this project is in the [paper plan](research_ideas/paper-plan.md) and in
-section 11 of the [literature review](docs/LITERATURE_REVIEW.md).
+Its downloads, and the list and licences of the 29 LoRAs, had the author's yes on 14
+December. The non-photo prompts are 800 of the HPS v2 benchmark; two subject LoRAs were
+trained for study 24 by study 51. A search on 3 and 4 December found two papers of
+November 2026 that make the same kind of claim for RL post-training and for
+language-model LoRAs; what that asks of this project is in the
+[paper plan](research_ideas/paper-plan.md) and in section 11 of the
+[literature review](docs/LITERATURE_REVIEW.md).
 
 | Read | For |
 |---|---|
 | [`research_ideas/proposal-one-page.pdf`](research_ideas/proposal-one-page.pdf) | The one-page course proposal |
 | [`research_ideas/proposal.md`](research_ideas/proposal.md) | Questions, hypotheses with their current state, plan, timeline and risks |
-| [`docs/RESULTS.md`](docs/RESULTS.md) | Every result so far, with tables, images and limits |
-| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 to 14 December) |
+| [`docs/RESULTS.md`](docs/RESULTS.md) | Every result up to 6 December, with tables, images and limits; the tables of the December GPU run are in `results/study/` and are not in it yet |
+| [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read: data, margins, rules study by study (agreed 10 December 2026, extended 12 to 14 December, dated deviations up to 19 December) |
 | [`research_ideas/plan-explained.md`](research_ideas/plan-explained.md) | The plan and findings in plain language |
 | [`docs/LITERATURE_REVIEW.md`](docs/LITERATURE_REVIEW.md) | Background and related work |
 | [`research_ideas/study-guide.md`](research_ideas/study-guide.md) | A route through everything that was done, then what to read, in what order, and what to look for |
 | [`research_ideas/workshop-ideas.md`](research_ideas/workshop-ideas.md) | Side results that could be short workshop papers beside the main paper: what is in hand and what each needs (a note of 14 December) |
-| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work, status notes up to 14 December; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
+| [`research_ideas/paper-plan.md`](research_ideas/paper-plan.md) | A proposed plan for a paper at ICML 2027 (3 December, revised 4 December after a search for the closest work, status notes up to 19 December; in Turkish): the thesis, the closest papers, the experiments still needed in order of priority, and the open decisions |
 
 ## Reproduce
 
@@ -296,7 +304,7 @@ photos. The full list of scripts, in order, is at the end of
 
 ```
 research_ideas/              Proposals, plain-language plan, study guide and GPU plan
-docs/RESULTS.md              All results so far (sections 1 to 30)
+docs/RESULTS.md              All results up to 6 December (sections 1 to 30)
 docs/ANALYSIS_PLAN.md        How the December run's tests are read (agreed 10 December)
 docs/LITERATURE_REVIEW.md    Background and related work
 first_presentation/          Slides, speaker script and expected questions of the first talk

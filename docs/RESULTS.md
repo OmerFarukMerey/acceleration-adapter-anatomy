@@ -27,11 +27,11 @@ they did not reach are left for a rented GPU, where they can run at the plan's s
 section 30 checks that the two machines give the same scores. The scripts of those
 tests (studies 43 to 52) were written by 9 December, studies 53 to 59 by 12 December and
 three optional studies, 60 to 62, on 13 December.
-Together they make the December GPU run, which is prepared and has not run
-([GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started));
-this document has no result of theirs yet. How their results will be read was fixed
-before the run in the [analysis plan](ANALYSIS_PLAN.md), agreed with the advisor on 10
-December 2026.
+Together they make the December GPU run, which took place from 14 to 19 December 2026
+([GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies));
+its result tables are in `results/study/`, and this document has no result of theirs yet.
+How their results are read was fixed before the run in the
+[analysis plan](ANALYSIS_PLAN.md), agreed with the advisor on 10 December 2026.
 
 ## Findings
 
@@ -265,8 +265,8 @@ From the laptop runs that began on 5 December:
 - **Two machines.** Sections 1 to 16 and 19 to 29 ran on a laptop, the runs at larger
   scale on a rented machine with RTX 4090 cards. The same arms on both differ by at most
   0.003 PickScore points on 500 captions (section 30). The laptop runs of December are
-  small, 50 to 500 captions and one seed, and are to be repeated at the plan's sizes;
-  the December GPU run, prepared and not run, is where that happens.
+  small, 50 to 500 captions and one seed. The December GPU run (14 to 19 December 2026)
+  repeated them at the plan's sizes; its results are not in this document yet.
 - **Sample sizes differ by section.** Sections 1 to 4 use 16 prompts and one seed, with no
   intervals. Sections 10, 12, 13 and 15 use 50 to 400 COCO captions and one seed. The
   larger runs use 5,000 captions and three seeds (section 7), 1,000 (section 11), 500
@@ -312,7 +312,8 @@ From the laptop runs that began on 5 December:
   adapters are the only LoRAs that act as a bias is not supported; that they are the
   ones that do so most nearly is, on these three. The December run adds two subject
   LoRAs trained for it on the DreamBooth data set's dog and backpack (study 51) and 29
-  unrelated public LoRAs, weights only (study 58); prepared, not run.
+  unrelated public LoRAs, weights only (study 58); it ran from 14 to 19 December 2026,
+  and its results are not in this document yet.
 - **A sixth method was held back, the other five were not.** The tests were designed while
   looking at LCM-LoRA, TCD, PCM, Hyper-SD and Flash Diffusion. Only YOSO (section 21) was
   first opened after the tests were fixed.
@@ -2707,7 +2708,7 @@ YOSO from section 21, on 200). Vertical lines: the base model with guidance at 8
   time a guided 4-step run is closer to an adapter than the count says. PickScore is one
   learned score, the captions describe photos, and this is one base model. Study 53 of
   the December run gives the base model more samplers and schedules at 8 and 16
-  evaluations; prepared, not run.
+  evaluations; it ran, and its result is not in this document yet.
 
 ## 23. Captions on which a reduced form falls behind
 
@@ -3054,7 +3055,7 @@ The same measure for the other ways of taking the mean in section 20.
   LoRA, none trained for a preference score and none trained on LCM-LoRA's 278 layers
   was run. The measures are on CLIP embeddings; nobody judged the style. The December
   run adds a style LoRA and two subject LoRAs trained on LCM-LoRA's 278 layers (study
-  51); prepared, not run.
+  51); it ran, and its result is not in this document yet.
 
 ### Four ways of taking the mean
 
@@ -3681,7 +3682,7 @@ other:
   different layers need not be, so its spread may be understated. Three style LoRAs are
   the only measured case of unrelated training. The 99th percentiles come from 2,000
   pairs per layer. Study 58 of the December run takes 29 unrelated public LoRAs of SD 1.5
-  as the reference; prepared, not run.
+  as the reference; it ran, and its result is not in this document yet.
 
 ## 27. At the network's output, step by step
 
@@ -3811,7 +3812,8 @@ Cosine and size for five of the forms.
   sees the inputs the adapter made, not the inputs it would make itself. The distance
   is taken in the space of the network's output; how much of an image hangs on the few
   percent that are not explained is not measured here. Study 59 of the December run
-  reads how far the bias's images are from the full adapter's; prepared, not run.
+  reads how far the bias's images are from the full adapter's; it ran, and its result is
+  not in this document yet.
 
 ## 28. The bias at other step counts
 
@@ -4020,8 +4022,9 @@ After the laptop runs of December (sections 19 to 29). Each row is a rule from t
 their thresholds were proposals when these runs were read; the advisor agreed to them on
 10 December 2026 ([analysis plan](ANALYSIS_PLAN.md)). The runs are smaller than the
 plan's: 50 to 500 captions and one seed. The rules of the December run, those of its new
-studies 53 to 62 among them, are in the analysis plan; that run is prepared and has not
-run, and `s52_rules.py` reads every rule, with the verdict, once its files are there.
+studies 53 to 62 among them, are in the analysis plan. That run took place from 14 to 19
+December 2026; `s52_rules.py` read every rule on its files, and the table it printed is
+`results/study/s52_rules.json`. The table below is the earlier one, of the laptop runs.
 
 | Rule in the paper plan | Outcome |
 |---|---|
@@ -4172,11 +4175,11 @@ reason.
 .venv/bin/python scripts/study/s52_rules.py                       # the table of plan rules above; no image generation; reads the result files
 ```
 
-The December GPU run (studies 43 to 62, with changes to several earlier studies) is
-prepared and has not run. Its queue is in `runs/pod/queue_dec/`, outside git, with
-`pipeline.sh` as the entry point; the
-[GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies-not-started)
-lists its jobs, the downloads that wait for a yes and the order.
+The December GPU run (studies 43 to 62, with changes to several earlier studies) took
+place from 14 to 19 December 2026. Its queue is in `runs/pod/queue_dec/`, outside git,
+with `pipeline.sh` as the entry point; the
+[GPU plan](../research_ideas/gpu-plan.md#a-second-run-the-december-studies)
+lists its jobs, the downloads and the order.
 
 The first run downloads about 2 GB of adapters from Hugging Face. Install with
 `pip install -e '.[dev,study]'`; the `study` extra adds clean-fid for FID and KID. On the

@@ -6,7 +6,7 @@
 |---|---|
 | Author | Ömer Faruk Merey (individual project) |
 | Course | Generative Models for Multimedia, METU |
-| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November). Two rows of the risk table and the related work were updated on 4 December after a search for the closest work. The results table and an update note carry the laptop runs that began on 5 December. The evaluation, plan of runs and timeline were brought to 13 December 2026: the analysis plan agreed on 10 December and the studies prepared for the December GPU run |
+| Date | 30 November 2026 (fourth version of 24 November, brought up to date with the GPU runs of 29 and 30 November; earlier versions 11, 15 and 16 November). Two rows of the risk table and the related work were updated on 4 December after a search for the closest work. The results table and an update note carry the laptop runs that began on 5 December. The evaluation, plan of runs and timeline were brought to 13 December 2026: the analysis plan agreed on 10 December and the studies prepared for the December GPU run. On 19 December the status of that run (14 to 19 December) was entered; its results are not in this document yet |
 | Status | Long version of the [one-page course proposal](proposal-one-page.pdf), which was due on 22 November 2026. Same hypotheses, with the plan, timeline and risks |
 
 Supporting documents: the [study results](../docs/RESULTS.md) behind every number here,
@@ -55,10 +55,10 @@ seeds), SDXL (500 captions), SD3 Medium (100) and FLUX.1-dev (100), on four SD 1
 fine-tunes (500) and two SDXL fine-tunes (200). On FLUX.1-dev the test has too little room
 to decide: at 8 steps the base model is 0.4 PickScore points below the adapters. Not done:
 a FLUX test at fewer steps, training the strengths with a full distillation loss, and the
-later items of the plan (guidance, relation to the time path). The December GPU run,
-prepared and not run, takes up guidance (studies 28, 43, 44 and 55) and reads the bias
-against the timestep and the sampling path (study 55); it covers FLUX.1-dev by its
-weights only.
+later items of the plan (guidance, relation to the time path). The December GPU run
+takes up guidance (studies 28, 43, 44 and 55) and reads the bias against the timestep and
+the sampling path (study 55); it covers FLUX.1-dev by its weights only. It took place
+from 14 to 19 December 2026, and its results are not written up here yet.
 
 ## Motivation
 
@@ -258,7 +258,7 @@ The project is done by one person. What is left, by what it needs:
 | Reading | The eight readings in the [study guide](study-guide.md), then a revised literature review |
 | The laptop | Done on 24 November: step count (A4), constant by layer type (B1), the free vector with plain gradient descent (C2), transfer to fine-tuned SD 1.5 models (C3) |
 | A GPU | Done on 29 and 30 November on a rented machine with two RTX 4090 cards, 41 hours: FID on 5,000 captions with 3 seeds (A1); function tests on SD3 and FLUX (A2); gradients of adversarial and distribution-matching losses (B2); longer training runs (C1, C2); the repeats left for the laptop (two constants on fresh captions and on fine-tunes, the shared direction at 2 and 8 steps, transfer at 1,000 captions, more fine-tunes). What was run and how is in the [GPU plan](gpu-plan.md). Left: a FLUX.1-dev test at fewer steps; a full distillation loss for C1 and C2; B3 and B4 |
-| A second GPU run | Prepared from 6 to 13 December, not run: the rest of the [paper plan](paper-plan.md) as studies 43 to 62 (held-out captions, guidance, GenEval, other scores, trained LoRAs and biases, the new studies 53 to 59: more guided samplers, a colour and tone null, guidance and timestep, the shared part of the bias, an exchange of the adapter's output between images, a pool of 29 unrelated LoRAs, image-level readings; and three optional studies, 60 to 62: full few-step students against their LoRA twins, teachers with a planted constant, the bias on fine-tuned checkpoints). FLUX.1-dev is covered by weights only: one RTX 4090 cannot hold it for these tests. Each result is read by the [analysis plan](../docs/ANALYSIS_PLAN.md); the queue and its order are in the [GPU plan](gpu-plan.md) |
+| A second GPU run | Prepared from 6 to 13 December and run from 14 to 19 December 2026 on two RTX 4090 cards (51 jobs, all finished; the results are in `results/study/` and are not written up here yet): the rest of the [paper plan](paper-plan.md) as studies 43 to 62 (held-out captions, guidance, GenEval, other scores, trained LoRAs and biases, the new studies 53 to 59: more guided samplers, a colour and tone null, guidance and timestep, the shared part of the bias, an exchange of the adapter's output between images, a pool of 29 unrelated LoRAs, image-level readings; and three optional studies, 60 to 62: full few-step students against their LoRA twins, teachers with a planted constant, the bias on fine-tuned checkpoints). FLUX.1-dev is covered by weights only: one RTX 4090 cannot hold it for these tests. Each result is read by the [analysis plan](../docs/ANALYSIS_PLAN.md); the queue and its order are in the [GPU plan](gpu-plan.md) |
 
 ## Timeline
 
@@ -268,7 +268,7 @@ Assumes the term ends in mid-January 2027.
 |---|---|---|---|
 | 16-22 Nov | One-page course proposal; results sections 5 to 13 | Proposal; results at 100 to 500 captions | Done |
 | 23 Nov - 6 Dec | Laptop tests A4, B1, C2 and C3 (done on 24 November, results sections 14 to 16); GPU runs A1, A2, B2, C1 and C2 and the repeats (done on 29 and 30 November, results sections 7 to 18); first reading pass; laptop pilots of the paper plan (5 and 6 December, sections 19 to 30) | Results at scale; reading notes; revised literature review | Done |
-| 7-20 Dec | Review of the results and the thresholds with the advisor; decide on a FLUX.1-dev test at fewer steps and on a full distillation loss for the strengths; prepare the second GPU run | Narrowed claim; plan for any further GPU run | Current. The analysis plan was agreed on 10 December (extended 12 and 13 December); studies 43 to 62 are prepared, not run; FLUX.1-dev is covered by weights only in this run. The November thresholds stay proposed, not agreed |
+| 7-20 Dec | Review of the results and the thresholds with the advisor; decide on a FLUX.1-dev test at fewer steps and on a full distillation loss for the strengths; prepare the second GPU run | Narrowed claim; plan for any further GPU run | Current. The analysis plan was agreed on 10 December (extended 12 to 14 December); studies 43 to 62 ran from 14 to 19 December and their results are not written up yet; FLUX.1-dev is covered by weights only in this run. The November thresholds stay proposed, not agreed |
 | 21-27 Dec | B3 (guidance) and B4 (relation to the time path), if kept | Mechanism results | |
 | 28 Dec - 12 Jan | Write the term report | Report and presentation | |
 | Jan - Apr | Remaining GPU work; paper draft | Submission | |
@@ -311,7 +311,7 @@ and the verb the paper may use for the bias.
 | The effect is mostly built-in guidance | Medium to high | Partly, at the first step. B3. A re-reading of section 7's scores on 4 December: the base model with guidance at 4 steps already reaches 57% to 79% of the adapters' gain, and measured against it one constant keeps 83% to 102% on four methods and 30% on Flash Diffusion. A stronger guided sampler and adapters that leave guidance to the sampler have not been tested (paper plan, experiments 1.2 to 1.4) |
 | Results on SD 1.5 look dated | Medium | Weights on SDXL, SD3 and FLUX; function on SDXL and SD3 Medium. On FLUX.1-dev the function test was undecided and needs a setting with fewer steps |
 | "LoRA ranks can be cut" is seen as known | High | It is known, including rank-1 resizes on model hubs. The claims are agreement, mechanism and use |
-| No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan. The second run (studies 43 to 59) is prepared and waits; without it the paper plan's tests, the held-out captions among them, stay open |
+| No further GPU access | Unknown | The results of 29 and 30 November already cover the GPU items of the plan. The second run (studies 43 to 62) took place from 14 to 19 December, so the paper plan's tests, the held-out captions among them, no longer wait for a machine; a repeat or an addition would need a new rental |
 
 ## Expected outcomes
 
@@ -384,14 +384,14 @@ Both are in section 11 of the literature review.
   (anime, concept art, paintings). Two subject LoRAs, a dog and a backpack from the
   DreamBooth dataset, are trained by study 51 for study 24. LCM-LoRA and Hyper-SD get a
   second seed on the held-out captions. FLUX.1-dev is covered by weights only.
-- **New studies, prepared, not run:** 53 (more guided samplers and schedules at equal
-  cost), 54 (a colour, tone and sharpness null), 55 (guidance, timestep and trajectory;
-  corrections outside the layers; a shift of the text embedding), 56 (the part of the
-  bias shared with the other methods), 57 (the adapter's output exchanged between
-  images), 58 (29 unrelated public LoRAs as the reference for agreement; four more
-  few-step groups; WaDi's statistics), 59 (image-level readings). Several earlier
-  studies were extended. There is no new result.
-- **Three optional studies, prepared, not run:** 60 (two fully fine-tuned 4-step SDXL
+- **New studies, run from 14 to 19 December:** 53 (more guided samplers and schedules
+  at equal cost), 54 (a colour, tone and sharpness null), 55 (guidance, timestep and
+  trajectory; corrections outside the layers; a shift of the text embedding), 56 (the
+  part of the bias shared with the other methods), 57 (the adapter's output exchanged
+  between images), 58 (29 unrelated public LoRAs as the reference for agreement; four
+  more few-step groups; WaDi's statistics), 59 (image-level readings). Several earlier
+  studies were extended. Their results are not written up here yet.
+- **Three optional studies, run in the same run:** 60 (two fully fine-tuned 4-step SDXL
   students against their LoRA twins: is a full few-step student its mean shift too?),
   61 (LoRAs distilled from teachers with a planted constant, and from one whose change
   has no mean: the split calibrated on a known answer), 62 (the base model's bias on two

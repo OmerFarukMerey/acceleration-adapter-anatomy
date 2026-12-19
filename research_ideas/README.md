@@ -10,9 +10,9 @@ The term project follows one idea. This folder holds the plan; the results are i
 | [proposal.md](proposal.md) | The long proposal (fourth version, updated 30 November; results table extended on 5 December; evaluation, plan of runs and timeline brought to 13 December): questions, hypotheses with their current state, plan, timeline, risks |
 | [plan-explained.md](plan-explained.md) | The same plan and findings in plain language, for a newcomer to generative AI |
 | [study-guide.md](study-guide.md) | A route through everything that was done, stage by stage; then what to read, in what order, and what to look for |
-| [gpu-plan.md](gpu-plan.md) | The GPU runs of 29 and 30 November: setup, order, the code of each step, and how long each took; and the queue and scripts prepared from 6 to 12 December for a second run (studies 43 to 59; prepared, not run) |
-| [../docs/ANALYSIS_PLAN.md](../docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read, agreed with the advisor on 10 December 2026, with a section added on 12 December for the newer studies |
-| [paper-plan.md](paper-plan.md) | A proposed plan for a paper at ICML 2027, written 3 December and revised 4 December after a search for the closest work, with status notes up to 14 December (the new studies and the queue's jobs), in Turkish: the thesis, the closest papers, the experiments still needed in order of priority, a timetable and the open decisions. It quotes quick checks of 3 and 4 December that are not yet in the results |
+| [gpu-plan.md](gpu-plan.md) | The GPU runs of 29 and 30 November: setup, order, the code of each step, and how long each took; and the queue and scripts prepared from 6 to 13 December for a second run (studies 43 to 62), which took place from 14 to 19 December, with its outcome in one paragraph |
+| [../docs/ANALYSIS_PLAN.md](../docs/ANALYSIS_PLAN.md) | How the tests of the December GPU run are read, agreed with the advisor on 10 December 2026, with sections added on 12, 13 and 14 December for the newer studies and the code, and dated deviations up to 19 December |
+| [paper-plan.md](paper-plan.md) | A proposed plan for a paper at ICML 2027, written 3 December and revised 4 December after a search for the closest work, with status notes up to 19 December (the new studies, the queue's jobs, and that the run took place), in Turkish: the thesis, the closest papers, the experiments still needed in order of priority, a timetable and the open decisions. It quotes quick checks of 3 and 4 December that are not yet in the results |
 | [workshop-ideas.md](workshop-ideas.md) | Side results that could be short workshop papers beside the main paper, with what each has and needs (a note of 14 December) |
 | [../docs/LITERATURE_REVIEW.md](../docs/LITERATURE_REVIEW.md) | Background and related work |
 | [pilots.md](pilots.md) | The LCM-LoRA pilot that started the project, and its controls |
@@ -30,8 +30,10 @@ alone. These reduced forms also work on fine-tuned versions of the base model. O
 November the main results were repeated at 5,000 COCO captions with three seeds and held,
 with one known exception (Flash Diffusion and the constant). On 5 and 6 December the
 laptop tests of the paper plan were run; they were then stopped, and the rest of the plan
-is left for a rented GPU (its scripts, studies 43 to 59, were written by 12 December and
-have not run; how they are read was agreed on 10 December in the analysis plan). The
+was left for a rented GPU (its scripts, studies 43 to 62, were written by 13 December;
+how they are read was agreed on 10 December in the analysis plan). That run took place
+from 14 to 19 December; its result tables are in `results/study/` and are not written up
+yet, so what follows is the state before it. The
 first of the laptop tests split each adapter into its bias
 (the mean of what it adds, per layer and step) and the rest: the bias alone keeps 97% to
 101% of the gain on all five methods at 500 captions, and as much on a sixth method that

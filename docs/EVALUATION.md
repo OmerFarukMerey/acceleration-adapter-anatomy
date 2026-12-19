@@ -1,5 +1,8 @@
 # Evaluation before the GPU run
 
+Note of 19 December 2026: the December GPU run took place from 14 to 19 December. This
+page is the note written before it and is kept as written.
+
 The corrected development analysis and the synthetic tests can run offline with the
 existing environment. The image experiments below still need model execution. The
 [proposed amendments](ANALYSIS_PLAN.md#deviations) record what changed and why.

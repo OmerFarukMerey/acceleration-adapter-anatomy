@@ -9,8 +9,9 @@ quote results follow [`docs/RESULTS.md`](../docs/RESULTS.md) as of 30 November, 
 papers are discussed in context in
 [`docs/LITERATURE_REVIEW.md`](../docs/LITERATURE_REVIEW.md). On 4 December 2026 a pass of
 seven readings was added for the [paper plan](paper-plan.md). On 10 December 2026 a pass
-for the studies of the December run (prepared, not run) followed, with the few statistical
-ideas their [analysis plan](../docs/ANALYSIS_PLAN.md) uses (under "Background").
+for the studies of the December run (run from 14 to 19 December) followed, with the few
+statistical ideas their [analysis plan](../docs/ANALYSIS_PLAN.md) uses (under
+"Background").
 
 **How far to trust the citations.** Every arXiv number here was checked against the arXiv
 listing, on 24 November 2026 or, for those added later, on 1 or 4 December 2026, and opens
@@ -391,6 +392,7 @@ Every script starts with a description of what it asks and how to run it. Read t
   output between images, a pool of 29 unrelated LoRAs, and image-level readings. On 13
   December three optional studies followed: two fully fine-tuned students against their
   LoRA twins (60), teachers with a planted constant (61), and the bias on fine-tuned
-  checkpoints (62). All of them are prepared, not run. A search of 10 December placed the
+  checkpoints (62). All of them ran from 14 to 19 December 2026 on a rented machine;
+  their results are not written up yet. A search of 10 December placed the
   work they answer to (section 12 of the literature review, and the seven readings of 10
   December above).

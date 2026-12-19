@@ -72,7 +72,14 @@ aynısı adaptörden çıkarılıyor (`nc64o`). Karara bağlanmamış iki okuma 
 (7 ve 8). Ana makaleye sığmayan yan sonuçlar için not:
 [`workshop-ideas.md`](workshop-ideas.md).
 
-Yeni çalışmalar (script'i ve işi hazır, koşulmadı):
+**19 Aralık durumu:** GPU koşusu 14–19 Aralık'ta yapıldı (kiralık bir makine, iki RTX
+4090; 14 Aralık 20:05 UTC – 19 Aralık 02:23 UTC). Kuyruğun 51 işinin 51'i bitti, seçmeli
+üç deney dahil. Koşunun başında alınan kararlar ve koşu sırasında yapılan kod
+düzeltmeleri analiz planının "Deviations" bölümünde tarihli olarak duruyor. Sonuç
+tabloları `results/study/` altında, kural tablosu `results/study/s52_rules.json`. Bu
+belgedeki durum sütunları ve aşağıdaki notlar o sonuçlarla henüz güncellenmedi.
+
+Yeni çalışmalar (14–19 Aralık koşusunda koşuldu; sonuçları buraya henüz yazılmadı):
 
 | Çalışma | Ne soruyor | Hizmet ettiği plan maddesi | İş |
 |---|---|---|---|
@@ -525,6 +532,9 @@ Her durumda özet şunları söylemeli: tek sabit aynı kalitede ama farklı bir
 hazırlandı (`queue_dec`); 13 Aralık'ta o koşu başlamadı. Kuyruğu hazır; makinenin
 kiralanmasını ve yazarın indirme onaylarını bekliyor.
 
+19 Aralık notu: o koşu 14–19 Aralık'ta yapıldı ve bitti. Tablodaki tarihler buna göre
+henüz güncellenmedi.
+
 ## Yazarın kendisinin yapması gerekenler
 
 - **Tam okuma:** 2611.26627 ve 2611.32991 analiz planı imzalanmadan önce (12 Aralık);
@@ -573,7 +583,8 @@ Main track yetişmezse yedek: ICML workshop'u ve NeurIPS 2027 (tarihleri doğrul
 1. Main track mi, yoksa workshop ve NeurIPS mi? Öneri: main track hedeflensin, karar 24
    Aralık'ta yukarıdaki ölçütlerle verilsin. 13 Aralık: analiz planı main track'e karşı
    sayılan üç sonucu sabitledi; karar GPU koşusunun sonuçlarından sonra verilir ve o koşu
-   henüz başlamadı.
+   henüz başlamadı. 19 Aralık: koşu 14–19 Aralık'ta yapıldı; karar sonuçlar okunduktan
+   sonra verilecek.
 2. Çalışma başlığı "suffices" mi olsun, yoksa "biases in disguise" mı kalsın? Hakem
    rolündeki beş okuyucunun hiçbiri ikincisini bugünkü kanıtla kabul etmiyor.
 3. Pod bütçesi (yaklaşık 160–190 dolar) uygun mu, ve eski volume duruyor mu?

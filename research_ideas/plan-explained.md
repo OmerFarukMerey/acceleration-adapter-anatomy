@@ -392,8 +392,8 @@ It has three parts, and each is a block of work:
    of the gradients.
 3. **Separate out guidance.** Partly done. The adapters are now also compared with the
    original model under guidance at the same computing cost (section 9). Left: compare
-   with an adapter trained only to replace guidance. Prepared for the December run below,
-   not run.
+   with an adapter trained only to replace guidance. This was part of the December run
+   below, which took place from 14 to 19 December; its result is not written up here yet.
 
 ### Part C. Use it
 
@@ -401,8 +401,9 @@ It has three parts, and each is a block of work:
    Training longer does not close the gap to the public adapters.
 2. **Train the constant push directly.** Done. With a well-chosen training speed and the
    long run it does slightly better than fitting the strength, with a thousand times more
-   numbers. Left: one of the methods' real training errors, for both. Prepared for the
-   December run with LCM's own training error (study 50), not run.
+   numbers. Left: one of the methods' real training errors, for both. This ran in the
+   December run with LCM's own training error (study 50); its result is not written up
+   here yet.
 3. **Carry it over.** Done on four customised versions of the model and two of SDXL
    (section 8).
 
@@ -410,7 +411,10 @@ It has three parts, and each is a block of work:
 
 The laptop runs of December were small: 50 to 500 captions and one random start. The
 tests they could not reach, and the new questions below, make a second run on a rented
-GPU machine. It is prepared and has not run, so there is no result of it anywhere yet.
+GPU machine. It took place from 14 to 19 December 2026, on a machine with two graphics
+cards, and all 51 of its jobs finished. Its result tables are stored with the project;
+what they show is not written up in this document yet, so the rest of this section is
+the plan as it stood before the run.
 
 **Why the rules come first.** A test convinces only if its pass mark was written down
 before anyone saw the result; otherwise one can always find a mark the result passes. For
@@ -512,7 +516,7 @@ project started with, without the claim that an LLM can read weights.
 | Someone has already shown the constant-push result | We would confirm and extend it, not discover it. A search on 3 and 4 December found it shown in November 2026 for two other kinds of fine-tuning (models tuned with a reward, and language models), not for fast-sampling adapters. So the idea of a constant push is no longer new by itself; what is still ours is that separate groups arrive at the same push and that it can be read off without any training. The closest papers are on the reading list |
 | The gradient result is already expected | Theory says a LoRA follows its first gradient. What would be new is that different training recipes share that gradient |
 | The groups agree because they trained on the same images | The shared direction would say something about the data, not about speed. Hard to rule out without training our own |
-| No further access to a GPU | The runs of 29 and 30 November cover what the first plan needed a GPU for. A second rental, the December run of section 11, is prepared and has not run; without it the tests on the captions put aside and the new questions stay open |
+| No further access to a GPU | The runs of 29 and 30 November cover what the first plan needed a GPU for. A second rental, the December run of section 11, took place from 14 to 19 December, so the tests on the captions put aside and the new questions no longer wait for a machine; a repeat or an addition would need a new rental |
 
 How much of the claim stands is decided after the December run, by the rules of the
 analysis plan (section 11).

@@ -43,6 +43,14 @@ vector carries a record of its training. Job a/03 makes one more arm per method,
 0.4 GPU hours. Two readings are still to be settled before job wait/06 (the held-out
 captions) runs: what a share divides by, and the image-set part of rule 2.1.
 
+Update, 19 December: the second run took place on a rented machine with two RTX 4090
+cards, from 14 December 20:05 UTC to 19 December 02:23 UTC. All 51 jobs of its queue
+finished, the three optional studies among them. The decisions taken at its start, the
+one on the held-out job among them, and the corrections to the code made on the way are
+in the analysis plan under "Deviations". The result tables are in `results/study/`; they
+are not written into the results document yet. The section "A second run" below is the
+plan as written, with an "Outcome" paragraph at its top.
+
 ## Before the first run
 
 1. **Code.** Clone the repository and install with `pip install -e '.[dev,study]'`. Run
@@ -381,13 +389,37 @@ The queue scripts and their logs are kept outside git, in `runs/pod/queue/` and
   seed 0, 100 or 200 elsewhere), the Inception features behind FID and KID (3.4 GB), and
   the model caches. FID on another subset of the captions needs the Inception features.
 
-## A second run: the December studies (not started)
+## A second run: the December studies
+
+**Outcome.** The run took place from 14 December 20:05 UTC to 19 December 02:23 UTC on
+one rented machine with two RTX 4090 cards, one lane per card. All 51 jobs finished: 48
+of the plan and the 3 optional ones. Jobs that stopped on an error were put back after a
+correction to the code; the corrections are dated entries in the analysis plan's section
+"Deviations". The result tables are in `results/study/` and are not written into the
+results document yet. The rest of this section is the plan as it was written before the
+run.
+
+What came back from it:
+
+- **In the repository:** the result tables, in `results/study/`: 62 new files, and 33
+  that replace earlier versions (those are in the git history).
+- **On the laptop, outside git, under `runs/pod2/`:** the per-image scores and features
+  of every arm, the trained weights and teacher files, the first six images of every arm,
+  the logs and the queue as it ran (24 GB).
+- **On the author's Google Drive, in the folder `aaa_december_run_2026` (173 GB):** every
+  generated image, one tar file per image folder (85 files, 102 GB); the scores and
+  features, the COCO photos that were used, the result tables, the logs and the queue
+  once more (19 GB); and the 489 files that lie directly in `runs/study` on the machine,
+  trained weights, caches and teacher files, in eight tar parts (51 GB). `README.txt`
+  there says what is where. Every file was compared with the machine's by checksum.
+- **Not kept:** the model downloads, and the caches set aside when a correction to the
+  code made them stale.
 
 The laptop ran parts of the paper plan on 5 and 6 December, with 50 to 500 captions and
 one seed (results, sections 19 to 29). A second rented machine is to repeat those studies
 at larger sizes, to run the ones the laptop did not reach, and to run studies 53 to 59,
-written on 10 to 12 December, and the optional studies 60 to 62, written on 13 December
-(prepared, not run). The laptop's runs stand as
+written on 10 to 12 December, and the optional studies 60 to 62, written on 13 December.
+The laptop's runs stand as
 pilots: the same arms on the laptop and on the first rented machine differ by at most
 0.003 PickScore points on 500 captions (results, section 30). The run's tests are read
 by the [analysis plan](../docs/ANALYSIS_PLAN.md), agreed on 10 December, with its sections
