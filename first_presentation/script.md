@@ -1,256 +1,161 @@
-# Speaker script: Few-step adapters are biases in disguise
+# What do four-step diffusion LoRAs learn?
 
-A talk of about 15 minutes on 13 slides (`slides.pptx`; `slides.pdf` is the same deck as a
-PDF). The text below is about 1,950 words, which is 15 minutes at a calm pace of 130 words
-a minute. The times are a guide: if you run late, shorten slide 9 (keep only the style
-LoRA sentence) and slide 10 (keep the first and the last point).
+Ömer Faruk Merey · Generative Models for Multimedia · METU · December 2026
 
-The same text is in the speaker notes of each slide, so the presenter view shows it.
+The talk has 15 slides, followed by a contact slide for questions. Aim to finish at **14:30**. The final 30 seconds cover pauses and slide changes before the 15:00 hard stop. The times below are elapsed time. The audience can ask questions afterward.
 
-Lines in *italics* are stage directions, not to be read out.
+Read the plain paragraphs. The italic lines are silent cues. PowerPoint includes the same text and cues in Presenter View, followed by source notes.
 
-## Slide 1: Title (0:00 to 0:40)
+**Rehearsal checkpoints**
 
-Hello everyone. My project is about the small add-on files that make image diffusion
-models fast: few-step acceleration adapters. The title is the claim I want to test, that
-few-step adapters are biases in disguise.
+Start the held-out results at 7:55 and the swap experiment at 10:55. If you are 30 seconds behind, use the short versions on slides 10 and 14. If you reach 14:20 before the conclusion, go straight to slide 15 and use its short close.
 
-*Point at the three images.
+## Slide 1 · What do four-step diffusion LoRAs learn? (0:00–0:35)
 
-These three images come from the same model, the same caption and the same starting
-noise. On the left is Stable Diffusion 1.5 after only four steps, with no help. On the
-right, the same four steps with a public speed-up adapter. In the middle, we threw away
-almost everything inside that adapter and kept only its average effect: one vector per
-layer and per step. In the next fifteen minutes I will show what we found so far, and how
-we plan to test the rest.
+*Point to the middle giraffe, then the one on the right.*
 
-## Slide 2: Few-step adapters make diffusion fast (0:40 to 1:50)
+These pictures started with the same noise and the same description of a giraffe. On the right, a small adapter helps Stable Diffusion produce the image in four steps. In the middle, I replaced the adapter with its average contribution at each layer and step.
 
-First, the setting. A diffusion model makes an image by removing noise step by step.
-Stable Diffusion 1.5 needs about 25 steps with classifier-free guidance, and guidance runs
-the network twice per step, so that is 50 network evaluations for one image.
+The giraffe still appears. How much does the adapter need to know about the image it’s helping to generate?
 
-Few-step distillation trains the model to take much bigger steps, so that four steps are
-enough. Many of these methods are released in the same form: a LoRA, a low-rank change of
-the weights that you plug onto the frozen base model. We study five public ones from
-separate groups: LCM-LoRA, TCD, PCM, Hyper-SD and Flash Diffusion.
+## Slide 2 · The cost of generating an image (0:35–1:30)
 
-*Point at the three numbers.*
+*Compare the two four-step images first.*
 
-The numbers are PickScore, a model trained to predict which image people prefer, averaged
-over 5,000 COCO captions with three seeds. Without an adapter, four steps score 18.7.
-With an adapter they score 21.1 to 21.7, which is where the base model gets with 25
-guided steps. So the adapter buys about twelve times fewer network evaluations.
+A diffusion model starts with noise and gradually removes it. With only four steps, the base model barely resolves the jar and carrots. Adding a trained adapter makes them recognizable.
 
-## Slide 3: The question (1:50 to 2:50)
+The reference on the right uses twenty-five steps with classifier-free guidance. At each step the network makes one prediction with the prompt and another without it. That costs fifty network evaluations. The two four-step examples use just four evaluations each.
 
-So what does such an adapter actually change? Five groups trained them with different
-recipes, and they all ship a change of the same layers. We ask three questions.
+Distillation trains a student to approximate a longer generation process in fewer steps. My question concerns what the trained adapter contributes at that fixed budget. I measured network evaluations, so I can’t infer an exact speedup in seconds.
 
-First, the weights: what shape is the change in each layer? Second, the function: when we
-generate images, which part of that change does the work? Third, the methods: do
-separate methods end up writing the same change?
+## Slide 3 · What earlier work established (1:30–2:35)
 
-Our working thesis is the title of the talk: per layer, a few-step adapter acts as one
-constant vector added to the layer's output, in other words a bias, and the rest of the
-low-rank change matters very little.
+LoRA stands for low-rank adaptation. It keeps the original model weights frozen and learns a small correction. LCM-LoRA showed that a correction like this could turn an existing diffusion model into a few-step generator.
 
-## Slide 4: Taking an adapter apart (2:50 to 4:20)
+Two recent papers motivated my experiment. Meral and colleagues fitted fixed vectors inside diffusion models that had been trained with rewards. Those vectors recovered much of the reward improvement.
 
-Here is how we take an adapter apart. A layer of the base model computes W times x. The
-adapter adds Delta W times x, where Delta W is low rank.
+Dang and Ngo studied language models that make decisions. A fixed offset helped on its own, yet the models also kept much of their gain when the authors removed it.
 
-*Point at the equation.*
+That distinction matters here. A replacement can work even if the original adapter has another way of doing the same job. So I tested both replacement and removal.
 
-We split that addition in two. The first part is Delta W times the mean input of the
-layer. That is one vector per layer and per step, the same for every prompt and every
-position in the image. We call it the bias. The second part is everything else: Delta W
-times the deviation from the mean. That is where the prompt and the position could
-matter. We call it the remainder.
+## Slide 4 · Five adapters on the same base model (2:35–3:25)
 
-Then we build simpler versions of the adapter. We keep only its strongest direction,
-which is rank 1. We replace it by one fixed vector per layer. We put only the bias on the
-base weights. And we keep the adapter but subtract its bias. We also run controls: the
-bias with its sign flipped, a random vector of the same size, and constants shuffled
-between layers.
+I compared five public releases on Stable Diffusion 1.5. They use different ways to teach a model to take larger denoising steps. They also use different samplers, the algorithms that turn predictions into the next image state.
 
-*Point at the dark box.*
+For each adapter, I ran the base model alone, the full release and each replacement. I kept the sampler fixed within that comparison. Each version received the same caption and starting noise.
 
-Every version draws the same captions from the same noise, at four steps, and we score
-it with PickScore and FID, with paired bootstrap intervals. The number we report most is
-the share of the adapter's gain that a version keeps: 100 percent means it is as good as
-the full adapter.
+This pairing lets me ask what changes when I replace a particular adapter. It also means that I’m careful about ranking releases that use different samplers.
 
-## Slide 5: Finding 1, one direction per layer (4:20 to 5:20)
+## Slide 5 · Datasets and benchmarks (3:25–4:25)
 
-Finding one: each adapter is close to a single direction per layer.
+I chose one caption per photograph from the 2014 COCO validation set. I developed the method on five thousand captions with three seeds each. I reserved another five thousand for the final comparison, with one matched noise draw per caption.
 
-*Point at the first number.*
+I estimated the stepwise averages from sixty-four other COCO captions. The simpler static replacement used sixteen separate prompts outside COCO. Neither used the held-out captions for calibration.
 
-The LoRAs have rank 64, but the strongest singular direction holds 93 to 98 percent of
-the energy of the change in each layer. When we keep only that one direction, the
-adapter keeps 95 to 101 percent of its PickScore gain, on all five methods, on 5,000
-captions with three seeds. On four methods rank 1 costs at most 0.05 PickScore points;
-Flash Diffusion loses 0.2.
+I also wanted to know what happens beyond photo descriptions. I tested eight hundred prompts for art and illustration from HPS, and five hundred and fifty-three GenEval prompts. GenEval checks whether the requested objects appear with the right properties and relationships. I used eight matched seeds there for the main comparisons.
 
-So a rank-64 adapter behaves like a rank-1 adapter: in each layer it reads the input
-along one direction and writes along one direction.
+## Slide 6 · Replacing a LoRA with fixed vectors (4:25–5:40)
 
-## Slide 6: Finding 2, one fixed vector per layer is enough (5:20 to 6:35)
+*Read the equation as “the adapter adds delta W times x.”*
 
-Finding two goes further. A rank-1 adapter still depends on the input. What if we
-replace the whole adapter by one fixed vector per layer, the same for every prompt,
-every position and every step?
+At one layer, x is the current input. The original model computes W times x. The adapter adds a correction, delta W times x, which can change with the input.
 
-*Point at the images.*
+First I kept only the strongest direction of each weight update. That’s rank one. Its strength still depends on x.
 
-On the left you see TCD: no adapter, one constant per layer, and the full adapter. The
-constant does not give the same image, but it gives an equally good one.
+For the main test, I fixed that strength to its average and reused the vector at every denoising step. Where attention reads the prompt, I kept the start token separate from the remaining positions. That’s what I call static shifts.
 
-*Point at the chart.*
+The stepwise version keeps all directions when estimating the average and allows a different vector at each step. In both replacements, the base model still reads the prompt. Only the adapter’s contribution is fixed.
 
-The chart shows the share of the gain at 5,000 captions and three seeds. One constant
-per layer keeps 96 to 101 percent on four methods, and its FID is equal to or lower than
-the full adapter's. With a second constant in the cross-attention layers, where the model
-reads the prompt, it keeps 102 to 105 percent. Flash Diffusion is the exception: 80
-percent, and 89 with the second constant.
+## Slide 7 · Testing whether the shift matters (5:40–6:35)
 
-## Slide 7: Finding 3, the bias is needed, not only enough (6:35 to 7:55)
+*Follow the cat from left to right. These are development examples.*
 
-Finding three: the constant part is not only enough, it is needed. This was run on the
-laptop as a pilot, on 500 captions.
+If the mean works on its own, does the full adapter actually depend on it? I subtracted exactly the same stepwise vectors from the running adapter. In this example the cat disappears.
 
-*Point at the orange bars, then the grey bars.*
+But a large intervention might damage generation regardless of what I remove. So I rotated each vector by ninety degrees, kept its length and subtracted that instead. The cat remains visible.
 
-The orange bars are the bias alone, put on the base weights: it keeps 95 to 100 percent
-of the gain. The grey bars are the adapter with its own bias subtracted: it keeps between
-2 and 19 percent.
+Finally, after removing the original mean, I added back an estimate from a different set of sixty-four captions. The image recovered. I measured all three effects across a thousand captions.
 
-*Point at the two images.*
+## Slide 8 · How I judged a replacement (6:35–7:55)
 
-The images show this for Hyper-SD. The bias alone gives the bus. The adapter without its
-bias falls back to the blur of the base model.
+PickScore is a model trained to predict which image a person might prefer for a prompt. For each caption I subtracted the full adapter’s score from the replacement’s score. Positive means the replacement scored higher.
 
-The controls, the flipped sign, the random vector and the shuffled layers, stay below 8
-percent. The means here come from 64 COCO captions, the stricter of our two readings;
-with our development prompts the remainder keeps 0 to 12 percent. A sixth method, YOSO,
-which we never used to design anything, behaves the same way.
+I resampled whole caption pairs ten thousand times to get a ninety-five percent confidence interval. I allowed a loss of one tenth of a point. That’s smaller than the development gap between two of the full adapters. The lower end of the interval had to exceed minus zero point one on at least four of the five releases.
 
-## Slide 8: Finding 4, separate methods write related changes (7:55 to 9:10)
+I also checked two other preference models, HPS and ImageReward. GenEval measures prompt correctness. DINO compares individual images visually.
 
-Finding four is about the methods.
+The original plan also required the image sets to stay close, using a distance called CMMD. Before opening the held-out data, I documented a proposal to read PickScore separately. I’ll give you both outcomes.
 
-*Point at the heat map.*
+## Slide 9 · Four adapters cleared the PickScore margin (7:55–9:00)
 
-The heat map compares the strongest direction of every pair of adapters, layer by layer.
-Two random directions would agree at 0.02. Between methods we see 0.29 to 0.76, while
-three style LoRAs, our controls, stay at 0.02 to 0.07.
+*Point to Hyper-SD and then Flash. The brackets give 95% intervals.*
 
-The biases agree in sign too: their cosines are plus 0.22 to plus 0.79, with the same
-sign in 87 to 99 percent of the layers. And the agreement does work in the images: an
-adapter built only from the other four methods keeps 93 to 105 percent of a host's gain
-on three hosts, and 71 and 78 percent on the other two.
+The four positive rows all have intervals above zero. Hyper-SD has the smallest positive difference, about five hundredths of a point. So the static replacement passed the PickScore rule on four of five methods.
 
-One caution: four of the five methods train the same 278 modules at rank 64. So we say
-separate groups with related recipes, not fully independent methods. The same agreement
-shows up on SDXL, SD3 Medium and FLUX.1-dev.
+Flash was the clear exception. It lost about four tenths of a point, almost exactly what I saw during development. Even the more flexible stepwise mean missed the margin for Flash.
 
-## Slide 9: Finding 5, beyond SD 1.5 and beyond speed (9:10 to 10:20)
+The original joint test is inconclusive. I needed a reliable distance between two seeds of the full adapter as a denominator. Both estimates came out slightly negative. That can happen with this estimator near zero, so dividing by those estimates would be misleading.
 
-Finding five: how far does this reach?
+## Slide 10 · What changes in a single image? (9:00–9:45)
 
-On SDXL, one constant per layer stays within 0.15 PickScore points of the full adapter
-for LCM, TCD, Hyper-SD and DMD2. On SD3 Medium, a transformer with a T5 text encoder,
-rank 1 and the constants hold too; you see Hyper-SD, PCM and Flash Diffusion on the
-left. Constants fitted on the base model also carry over to fine-tuned versions of
-Stable Diffusion 1.5, such as DreamShaper, and keep 90 to 110 percent of the gain. On
-FLUX.1-dev the test has too little room: the base model is already close to the
-adapters.
+*If behind, use just the first paragraph.*
 
-And is this special to speed adapters? Partly. A style LoRA is mostly its bias too, but
-without its bias it keeps 17 to 38 percent of its effect, where a few-step adapter keeps
-3 to 12. So few-step adapters come closest to being a bias. It is a difference of degree,
-and we will say so.
+Look at the large pan. The static version adds a handle at the bottom and rearranges the food. The stepwise version is much closer to the full image.
 
-## Slide 10: What we cannot claim yet (10:20 to 11:30)
+That pattern held across all five adapters. I compared images using features from a vision model called DINO. For Hyper-SD, switching from static shifts to stepwise means more than halved the median distance to the full image. The version with the higher average PickScore can produce a visibly different image.
 
-Now, what we cannot claim yet.
+## Slide 11 · Removing the measured shift erased most of the gain (9:45–10:55)
 
-First, the same score is not the same image. The constants act like a different
-sampler: their images are more varied, and recall against real photos goes up by 0.08 to
-0.10. So we will never say the images are indistinguishable.
+*Read the chart using the base model as zero and the full adapter as one hundred percent.*
 
-Second, Flash Diffusion stays an exception for the constant per layer. Third, most of our
-evidence rests on one learned metric, PickScore.
+Now return to the cat experiment. The vertical axis measures how much of the full adapter’s improvement over its own base sampler survives.
 
-Fourth, a fair baseline is the base model with guidance at the same cost. At eight
-network evaluations the adapters still lead by 0.7 to 1.3 points, but at sixteen the base
-model catches up with LCM-LoRA and TCD.
+For PCM, removing the measured mean leaves about twenty-eight percent of the improvement. Removing an equally large vector pointing in a different direction leaves about ninety-nine percent. For Hyper-SD the first intervention goes below zero. That means the result scored worse than the unadapted base.
 
-Fifth, we do not yet know how much of the bias is distilled guidance and how much is
-skipping steps. And finally, the thresholds of our November run were proposed before the
-run but not agreed in time. That is why the next run has a written plan.
+Restoring the independently estimated means brought all five methods back to about their full gain. The direction of the shift clearly matters. Each edit also changes later denoising steps, so the percentages needn’t add up to a hundred.
 
-## Slide 11: One last GPU run, read by a fixed plan (11:30 to 12:50)
+## Slide 12 · Swapping updates between images (10:55–11:50)
 
-This brings us to the plan. All further numbers will come from one rented GPU run, on one
-RTX 4090.
+*Pause briefly on the bus and the plate before giving the number.*
 
-*Point at the arrows, left to right.*
+Here I removed the averaging procedure entirely. I generated two images together, each with its own caption and noise. At every layer and step, I gave each image the adapter output computed for the other image.
 
-The code is written: twenty new studies, numbered 43 to 62, in 49 queued jobs, estimated
-at about 170 to 210 GPU hours. Before any of it runs, the reading is fixed. On 10
-December my advisor and I agreed an analysis plan: PickScore with 95 percent bootstrap
-intervals, a margin of 0.1 points that decides, two constants per layer as the tested
-form, and a rule holds only on at least four of the five methods. COCO captions 5,000 to
-9,999 have never been looked at; they are used once, for the main test. One script reads
-all 59 rules and prints the verdict, and the results are frozen on 5 January.
+The bus still looks like a bus, even though it received updates from the food image. The base network kept its own text and image state.
 
-*Point at the boxes on the right.*
+Across two hundred and fifty pairs, the five methods kept roughly ninety-four to ninety-nine percent of their PickScore gain. The two generations can influence each other, so this demonstrates robustness to swapping. It doesn’t prove complete independence.
 
-The run also adds GenEval, HPS v2.1 and ImageReward; guided samplers at equal cost;
-SDXL, SD3 and SD3.5; LoRAs we train ourselves; and a calibration with teachers that carry
-a bias we planted ourselves.
+## Slide 13 · Where the scores disagree (11:50–12:50)
 
-## Slide 12: What the outcomes will decide (12:50 to 14:05)
+The choice of metric changes the answer. On held-out COCO captions, four static replacements cleared the PickScore margin. ImageReward also passed four, while HPS passed three. Hyper-SD is the interesting disagreement. Its PickScore went up while HPS fell beyond the allowed margin.
 
-What will the outcomes decide?
+On GenEval, Flash lost about three point eight percentage points. That exceeded the three-point limit. In the separate art benchmark, static shifts passed on four adapters and stepwise means on three.
 
-*Point at the ladder on the left.*
+I’d limit the claim to the scores I actually measured. I did not ask people to choose between these images, and an average score can hide individual failures.
 
-The word we may use depends on the remainder, the adapter without its bias. If it keeps
-at most 25 percent of the gain, with the upper end of its interval at most 35, on at
-least four methods, the paper may say the adapters act as a bias. Up to 50 percent, the
-bias is the main route. Above that, we can only say that a bias suffices.
+## Slide 14 · How far does the result generalize? (12:50–13:35)
 
-*Point at the three flags.*
+*If behind, use the first and last paragraphs.*
 
-Three outcomes count against a main-track paper: if the gain is mostly distilled
-guidance; if other kinds of LoRA turn out to be just as much a bias; or if a guided
-solver comes within 0.2 points at 8 network evaluations. If two of these happen, the
-paper goes to a workshop.
+On Stable Diffusion 3 Medium, stepwise means kept at least ninety-two percent of the gain across three adapters.
 
-The target is ICML 2027, with the abstract due on 14 January and the paper on 22
-January. If everything holds, the title can stay "Few-step LoRAs are biases in
-disguise". Otherwise it becomes the more careful "A bias per layer suffices".
+On Stable Diffusion 3.5 Medium, StepX kept only fifteen percent with a static shift. Rank one alone kept eighteen percent. Most of the loss occurred before I fixed the coefficient.
 
-## Slide 13: Three takeaways (14:05 to 15:00)
+A preference adapter also showed a strong fixed shift. Training controls suggest both guidance and fewer steps contribute, but I can’t say how much each explains in a public release.
 
-To sum up, three takeaways.
+## Slide 15 · Conclusion and future work (13:35–14:25)
 
-One: per layer, a few-step adapter is close to one direction, and close to one fixed
-vector.
+*Short close if needed: “Four of five static replacements passed on PickScore. I’d next show people paired images to see whether they agree with the scores.”*
 
-Two: that bias carries nearly all of the gain, and separate methods write related
-biases.
+Fixed shifts met the PickScore margin for four of five adapters. Removing the shifts erased most of the gain, yet matching the score could still change the image.
 
-Three: what is still open, guidance or fewer steps, how specific this is and how general,
-will be settled by one pre-registered GPU run in December, with the results frozen on 5
-January.
+I’d start with human judgments. For the same prompt, I’d show two images without model labels and ask which looks better and which follows the prompt more closely.
 
-*Point at the link at the bottom.*
+For Flash, I’d keep the full LoRA update only in the attention value projections and use fixed shifts everywhere else. How much of the gap closes?
 
-If you want to follow the experiments, everything is on GitHub: the code, every result so
-far and the plans. The results of the December run will appear there too.
+For StepX, I’d compare stepwise averages with and without the rank-one restriction to see how much that restriction costs.
 
-Thank you. I am happy to take questions.
+## Slide 16 · Questions? (14:25–14:30)
+
+*Leave your email and the GitHub repository on screen during questions.*
+
+Thank you. I’m happy to take questions.

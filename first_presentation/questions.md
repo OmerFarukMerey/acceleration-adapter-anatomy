@@ -1,196 +1,171 @@
-# Questions the audience may ask, with answers
+# What do four-step diffusion LoRAs learn?
 
-Short answers for the questions period after the talk. Each one gives the number to
-quote and where it comes from. "Results, section N" is `docs/RESULTS.md`; "the plan" is
-`docs/ANALYSIS_PLAN.md`. A table of key numbers is at the end.
+**Instructor Q&A · Generative Models for Multimedia · Ömer Faruk Merey**
 
-## The method
+For a short question period, rehearse questions 1–6 first. Give the first sentence, then use the evidence if the instructor asks for more. The [score table](#quick-reference-for-follow-up-questions) gives the numbers behind slide 9.
 
-**1. What exactly is "the bias"? How do you compute it?**
-For each layer the adapter adds ΔW·x to the output. We average the layer's input x over
-the image positions and over a set of captions, separately for each of the four steps,
-and take ΔW·E[x]. That gives one vector per layer and per step, the same for every
-prompt. In the stricter reading the means come from 64 COCO captions (items 10,000 to
-10,063) that are never used for scoring. In the cross-attention layers that read the
-text, the start token gets its own mean.
+## The questions I expect first
 
-**2. What is the difference between "the bias" and "one constant per layer"?**
-The bias has one vector per layer for each of the four steps. One constant per layer is
-a single vector per layer used at every step. The second is the stronger reduction and
-holds on four of five methods (slide 6). The bias holds on all five, Flash Diffusion
-included (slide 7).
+**1. What problem did you solve?**
 
-**3. Why PickScore and not FID?**
-PickScore scores each image, so every form can be compared with the full adapter caption
-by caption, with paired bootstrap intervals. It also separates what CLIP could not: the
-base model with guidance at 4 steps matches the adapters on CLIP but is 0.8 to 1.4
-points lower on PickScore (results, section 7). We do report FID, KID and CMMD at 5,000
-captions. The December run adds HPS v2.1, ImageReward and GenEval, with Holm's
-correction for the secondary scores.
+A diffusion model normally refines an image over many steps. Different groups trained adapters that make four steps work. I asked how much of each adapter’s contribution has to change with the input. On Stable Diffusion 1.5, vectors held fixed across prompts and steps passed my PickScore test for four of five adapters. Flash Diffusion lost 0.392 points. [Held-out results](../results/study/s45_heldout.json)
 
-**4. What does "share of the gain" mean?**
-(score of the form − score without an adapter) / (score of the full adapter − score
-without an adapter), on the same captions and noise. 100% means as good as the adapter;
-0% means no better than the base model at 4 steps.
+**2. What did you contribute beyond running public models?**
 
-**5. How certain are these numbers?**
-At 5,000 captions and three seeds the 95% intervals are about ±0.01 to ±0.02 PickScore
-points, against a gain of about 3 points. The laptop and the rented GPU give the same
-scores to within 0.003 points (results, section 30). The next run decides with a margin
-of 0.1 points, which is smaller than the 0.13 between two published methods, LCM-LoRA
-and TCD.
+I replaced the updates inside each model, removed their average effect, and even exchanged updates between unrelated prompts. That let me test which parts matter for the score. The exchange kept 94–99% of the gain on 500 development captions, without estimating any average. [Exchange experiment](../results/study/s57_resample.json)
 
-**6. Which captions did you use to choose things, and which to test?**
-Captions 0 to 4,999 are for evaluation, 5,000 to 9,999 are held out and used once by
-the main test of the December run, and everything that is fitted, trained or averaged
-uses items from 10,000 on.
+**3. Did your main experiment pass?**
 
-## What the results mean
+The proposed PickScore test passed. The original joint test is **indeterminate**. It also required the distance between image sets to be within 1.5 times the distance between two seeds of the full adapter. Both reference estimates were negative, so neither gave a usable scale. [Decision record](../results/study/s52_rules.json)
 
-**7. If an adapter is just a bias, why train a LoRA at all? Can you train the bias
-directly?**
-Not as well yet. With the base model frozen, 1,112 strengths trained along the shared
-direction reach a PickScore of 21.02, and a freely trained vector per layer and step
-(1.26 million numbers) 20.97 to 21.03, against 21.21 to 21.79 for the public adapters.
-Longer training does not close the gap (results, section 8). The LoRA may be the easier thing
-to train, even if the result acts as a bias. The December run trains a bias with LCM's
-own consistency loss and compares it with a LoRA trained the same way (study 50).
+**4. Did you change the rule after seeing the result?**
 
-**8. Why can one fixed vector work, when the image depends on the prompt?**
-The frozen base model still reads the prompt through its own cross-attention. The
-adapter mostly adds the same correction to every image. Why it ends up that way is still
-a hypothesis: the first gradient of a plain teacher-matching loss at the base weights
-already agrees with the shared direction at 0.44 (0.03 for random directions), and LCM's
-own consistency loss points the same way (0.67). A LoRA's training tends to follow its
-first gradient.
+I recorded the proposed change before opening the held-out captions, after seeing development results. I ran the test before discussing that change with my advisor. I report both readings because the original agreement included image-set distance and the amendment still awaits review. [Dated decisions](../docs/ANALYSIS_PLAN.md#deviations)
 
-**9. Is the bias just distilled classifier-free guidance?**
-That is the main open question. At the first step the adapters change the prediction
-much as guidance for the right prompt would (cosine 0.20 to 0.61, against 0.05 to 0.12
-for another prompt's guidance), but by the last step that falls to 0.10 to 0.18, and
-guidance plus a rescaling explains under half of the effect (results, section 4). With
-guidance turned on, LCM-LoRA and PCM are still their bias (100% to 122% of the gain). The December run trains separate biases for guidance and for
-fewer steps (study 28) and compares the bias with the base model's own guidance (study
-55). "Mostly guidance" is one of the three outcomes that count against the main track.
+**5. Why did Flash Diffusion fail?**
 
-**10. Do the constants give the same images as the adapter?**
-No, and we do not claim that. They give images of equal score from a slightly different
-sampler: between seeds, images with one constant per layer are 1.16 to 1.28 times as far
-apart as the adapter's, and recall against real photos rises by 0.08 to 0.10. The bias
-with one vector per step samples like the adapter (1.01 to 1.09 times).
+About half of Flash’s 0.392-point loss appeared when I cut each layer to rank one. Fixing the coefficient cost another 0.196 points. The stepwise version kept all ranks and narrowed the total loss to 0.202. Flash updates 128 layers at rank 128, while the other four update 278 at rank 64. I haven’t isolated the reason for the difference. [Scores](../results/study/s45_heldout.json) · [Layer counts](../results/study/s52_rules.json)
 
-**11. Why is Flash Diffusion different?**
-The constant fails in the cross-attention layers that read the prompt. There, attention
-puts about 80% of its weight on the start token, whose share one constant per layer
-misrepresents. A second constant for those layers raises Flash Diffusion from 80% to 89%
-of its gain. Rank 1 keeps 95%, and the bias per step keeps 95%.
+**6. Does a similar score mean the images are the same?**
 
-**12. Is this specific to few-step adapters, or are all LoRAs biases?**
-Partly general. On three style LoRAs the bias alone gives 70% to 108% of the style. But
-without its bias a style LoRA still keeps 17% to 38% of its effect, where a few-step
-adapter keeps 3% to 12%. The style LoRAs' directions do not agree with the methods'
-(0.02 to 0.07). So it is a difference of degree. The December run adds 29 unrelated
-public LoRAs as a reference, plus preference and subject LoRAs.
+No. I compared each image to the full adapter’s image from the same noise. For Hyper-SD, the static version gained 0.053 PickScore points, yet its median DINOv2 image distance was 62% of the distance produced by changing the seed. The stepwise version was much closer at 25%. [Image distances](../results/study/s59_readings.json)
 
-**13. Could your split find a "bias" in anything?**
-The controls say no: the bias with its sign flipped, a random vector of the same size,
-and constants shuffled between layers all stay below 8% of the gain. Fully fine-tuned
-few-step models are not rank 1 either. The December run also calibrates the split on a
-known answer: LoRAs distilled from teachers with a planted bias, and from one whose
-change has no mean (study 61).
+## How the experiment works
 
-**14. Does it work at other step counts?**
-Yes. Read and run at 2 and at 8 steps, the bias of the top direction keeps 92% to 103%
-of the gain (LCM-LoRA, TCD, Hyper-SD). Hyper-SD's 1-step adapter is the hardest case:
-86%.
+**7. What is a LoRA, and what did you replace?**
 
-## Generality and related work
+A LoRA adds a low-rank weight update, ΔW = BA. At a layer with input x, the full adapter adds ΔW x to the output. I kept the base model frozen and changed what that branch contributes. [Implementation](../scripts/study/s7_quality.py)
 
-**15. Does it hold for transformers, such as SD3 or FLUX?**
-On SD3 Medium rank 1 and the constants hold (100 captions). On FLUX.1-dev the weights
-agree with the other methods (0.20 to 0.49), but the image test cannot decide: at 8
-steps the base model is already within 0.4 points of the adapters. One RTX 4090 cannot
-hold FLUX.1-dev for these tests, so the December run covers it by its weights only. The
-run adds the bias split on SD3 Medium and tests on SD3.5 Medium.
+| Version | What I run at inference |
+|---|---|
+| Full | I keep the whole learned update. Its output depends on x. |
+| Rank one | I keep the strongest singular direction in each layer. Its strength still depends on x. |
+| Static (`const2`) | I average the rank-one output and reuse one vector per layer across all four steps. In text cross-attention keys and values, I use separate vectors for the start token and the other 76 positions. |
+| Stepwise (`b64`) | I replace the branch with its average output across calibration examples and positions, separately for each layer, step and relevant token group. I include all ranks. |
+| Recentered (`nc64`) | I keep the full branch and subtract its average, re-estimating that average on the altered sampling path during calibration. |
 
-**16. How is this different from existing work?**
-Two arXiv papers from November 2026 make the same kind of claim for other fine-tunes:
-2611.26627 for reinforcement-learning post-training, and 2611.32991 for language-model
-LoRAs. What is new here: it is shown for few-step
-distillation, adapters from separate groups write related biases, the adapter without its
-bias does almost nothing, and the bias is read off the adapter without any training.
-WaDi (2612.12549) reports that distillation changes the direction of the weights far
-more than their norm.
+**8. Why can a fixed vector produce different images for different prompts?**
 
-**17. Is there a practical use?**
-The reduced forms are far smaller than the LoRA: on Stable Diffusion 1.5 the bias (one
-vector per layer and step) has about 1.26 million numbers and one constant per layer a
-quarter of that, against 67 million for LCM-LoRA. Constants fitted on the base model
-also carry over to fine-tuned models (90% to 110% of the gain). But the main contribution
-is understanding what distillation changes, not a new compression method.
+The frozen model still sees the text and noise. In a text attention layer, for example, each image location assigns a different weight to the start token. Even a fixed shift to that token’s value can therefore affect different locations differently. [Start-token controls](../results/study/s17_token_controls.json)
 
-## The plan
+**9. Have you proved the bias is necessary?**
 
-**18. Why should we trust a single GPU run?**
-Because the reading was fixed before it starts. The analysis plan was agreed with the
-advisor on 10 December and committed before the run: the metric, the margin, the form
-tested, the four-of-five rule, and the held-out captions that are used once. One script
-reads every rule from the result files, and any later change to a rule is recorded as a
-dated deviation.
+I found strong dependence under a specific intervention. After recentering, only 2–19% of the gain remained. Removing a shift changes later activations, so I re-estimated the mean until it moved by less than 1%. Subtracting the original vector just once left −31% to 28% on development data. The interventions answer different questions. [Calibration and controls](../results/study/s40_caption_means.json) · [Held-out removal](../results/study/s45_heldout.json)
 
-**19. What happens if the run contradicts you?**
-The plan says in advance what each outcome means. If the adapter without its bias keeps
-over 50% of the gain, the paper only says that a bias suffices. If two of the three
-outcomes against the main track happen, it goes to a workshop. Either way the result is
-reported.
+**10. Could any large vector do this?**
 
-**20. Why COCO captions? Are photos representative?**
-They are the standard captions for this kind of test, and they are photos. The December
-run adds 800 prompts that are not photos (anime, concept art and paintings, from the HPS
-v2 benchmark) and GenEval's 553 prompts, which check objects, counts, colours and
-positions.
+The direction matters. Subtracting an equally long, perpendicular vector left 91–100% of the gain, while subtracting the measured mean left −31% to 28%. A negative share means the edited model scored below the bare base model. Adding back an independent estimate restored 99–101% on 1,000 development captions. [Removal and recovery](../results/study/s40_caption_means.json)
 
-**21. How much compute does this take?**
-The November runs took 41 hours on a rented machine with two RTX 4090 cards; the pilots
-ran on a laptop. The December run is estimated at 170 to 210 GPU hours on one RTX 4090.
+**11. How do you know the method identifies the true mechanism?**
 
-**22. What is a LoRA, briefly?**
-A low-rank change of a weight matrix: ΔW = B·A, where A maps the input down to r numbers
-and B maps them back up, with r = 64 here, much smaller than the layer's width. It is
-added to chosen layers of a frozen base model and can be switched on and off.
+I tested that directly by training students from teachers with known shifts. The recovered directions had cosines of 0.55 and 0.02 with the planted ones, below my 0.90 target. One student also learned its teacher poorly. I can describe what a replacement achieves, but I can’t reliably reconstruct how training produced it. [Planted shifts](../results/study/s61_planted.json)
 
-**23. Can we see the code and the results?**
-Yes: github.com/OmerFarukMerey/acceleration-adapter-anatomy (the link on the last slide).
-Every study is a script there, every number in the talk is in `docs/RESULTS.md`, the
-rules of the next run are in `docs/ANALYSIS_PLAN.md`, and the December run's results will
-be added as they come in.
+## Data, benchmarks and metrics
 
-**24. Which baseline are the shares measured against?**
-The base model at 4 steps with the same sampler as the adapter. For PCM and Hyper-SD
-that is DDIM. For LCM-LoRA, TCD and Flash Diffusion it is their own sampler, which gives
-the base model a lower score. Against one common DDIM base the bias alone keeps 93% to
-100% instead of 95% to 100%, and the adapter without its bias −32% to 19% instead of 2%
-to 19% (a negative share means below that base). The differences in PickScore points,
-which decide the main test, do not depend on the baseline.
+**12. How did you keep development and testing separate?**
 
-## Key numbers
+I used a fixed order of COCO 2014 validation images, one caption per image. I developed the tests on the first 5,000 captions with three seeds and reserved the next 5,000 for one paired test seed. I estimated static vectors on 16 separate prompts and stepwise means on 64 COCO items starting at index 10,000. [Data split](../docs/ANALYSIS_PLAN.md#the-data) · [Development comparison](../results/study/s29_margins.json)
 
-| What | Number | Where |
-|---|---|---|
-| Base model, 4 steps, no adapter | PickScore 18.71 | 5,000 captions × 3 seeds |
-| Full adapters, 4 steps | 21.13 to 21.71 | same |
-| Base model, 25 steps with guidance (50 evaluations) | 21.51 | same |
-| Energy in the top direction | 93% to 98% | nine adapters |
-| Gain kept by rank 1 | 95% to 101% | five methods, 5,000 × 3 |
-| Gain kept by one constant per layer | 96% to 101%; Flash 80% | four methods, 5,000 × 3 |
-| Gain kept by two constants | 102% to 105%; Flash 89% | same |
-| Bias alone | 95% to 100% | 500 captions, COCO means |
-| Adapter without its bias | 2% to 19% (0% to 12% with the development prompts) | 500 captions |
-| Controls (flipped, random, shuffled) | below 8% | pilots |
-| Agreement of top directions between methods | 0.29 to 0.76 (random 0.02, style 0.02 to 0.07) | SD 1.5 |
-| Cosine of the biases between methods | +0.22 to +0.79 | SD 1.5 |
-| Adapter built from the other four methods | 93% to 105% on three hosts, 71% and 78% on two | 1,000 captions |
-| Style LoRA without its bias | 17% to 38% (few-step adapters: 3% to 12%) | 50 captions |
-| Lead over the guided base model at 8 evaluations | 0.69 to 1.29 points (0.64 to 1.20 on captions not used to choose its arm) | 200 captions, then 300 more |
-| December run | studies 43 to 62, 49 jobs, about 170 to 210 GPU hours, 59 rules | estimate |
-| Dates | results frozen 5 January; ICML 2027 abstract 14 January, paper 22 January | |
+**13. Why PickScore, and what does “within 0.1” mean?**
+
+PickScore predicts preference for a prompt and image. I used the same caption and noise on both sides, then resampled captions 10,000 times. The lower end of the 95% interval had to exceed −0.1 on at least four methods. I chose 0.1 because two public adapters differed by about 0.13 in development. [Main test](../docs/ANALYSIS_PLAN.md#the-main-test) · [Bootstrap](../src/wspd/metrics.py)
+
+**14. Would other metrics give the same answer?**
+
+Only partly. The static version passed on three methods with HPS v2.1 and four with ImageReward after Holm correction. Hyper-SD improved on PickScore but fell outside the HPS margin. Flash’s FID against photos improved from 21.28 to 20.83 even as PickScore fell. I have no human preference study. [Preference tests](../results/study/s45_heldout.json) · [FID](../results/study/s45_heldout_quality.json)
+
+**15. Why can the image-set distance be negative?**
+
+The population distance is nonnegative. The original CMMD estimate drops self-comparisons within each image set but keeps matching captions across sets. Around zero that estimate can go negative. I also reported an estimate that drops matched pairs throughout. Two samples of the same distribution still have zero population distance, so the ratio remains unstable. [Estimators](../scripts/study/s7_score.py)
+
+**16. What if the prompt asks for a painting or a precise count?**
+
+On 800 anime, concept-art and painting prompts, the static version passed PickScore on four methods and the stepwise version on three. GenEval checks objects, counts, colors and positions. On 553 prompts with eight matched seeds, Flash’s static version lost 0.038 overall, beyond the 0.03 cutoff. I limit the main claim to average scores on photo captions. [Non-photo prompts](../results/study/s45_nonphoto.json) · [GenEval](../results/study/s47_geneval.json)
+
+**17. How much faster is the replacement?**
+
+I didn’t benchmark latency. At four denoiser evaluations the best selected base sampler scored 19.01 and the full adapters scored 21.12–21.68. At eight evaluations the best selected base scored 20.52. The static LCM-LoRA replacement stores about 340,000 values versus 67.3 million for the LoRA. Storage and evaluation counts alone can’t predict runtime. [Sampler comparisons](../results/study/s45_heldout.json) · [Sizes](../results/study/s52_rules.json)
+
+## Related work, limits and next steps
+
+**18. How does this differ from the closest work?**
+
+[Meral et al.](https://arxiv.org/abs/2611.26627) fitted shifts to reward-tuned image models. [Dang and Ngo](https://arxiv.org/abs/2611.39674) found that language models could keep much of their gain after removing offsets. I extracted the shifts from five public acceleration LoRAs and tested replacement, controlled removal and exchange. Here, subtracting the measured mean cost most of the gain. The papers use different domains and metrics, so I wouldn’t compare their percentages directly. [Literature review](../docs/LITERATURE_REVIEW.md)
+
+**19. Do the adapters all learn the same thing?**
+
+I found shared structure. Keeping one direction per layer captured 93–98% of the update energy in nine SD 1.5 adapters. Across six accelerators including YOSO, the median absolute cosine between top output directions was 0.353. The 95th percentile among 28 usable control LoRAs was 0.054. My stricter layer-by-layer test failed. [Weights](../results/study/s1_weights.json) · [Control pool](../results/study/s58_lora_pool.json) · [Activation controls](../results/study/s27_nulls.json)
+
+**20. Is the effect unique to acceleration?**
+
+No. I compared several LoRA families at four unguided DDIM steps on ordinary captions. After removing the mean, the accelerators retained 5–11% of their consistent CLIP embedding shift. A preference LoRA retained only 2%. That counterexample rules out a clean separation by family. [Matched comparison](../results/study/s24_matched.json)
+
+**21. Is the adapter simply reproducing classifier-free guidance?**
+
+My evidence is mixed. Guidance usually combines two predictions per step, one with the prompt and one without. In a controlled training experiment, learning guidance alone gained 1.38 PickScore points, learning fewer steps alone gained 0.68, and learning both gained 2.21. I can’t assign each public adapter’s gain to those two causes. [Matched training experiment](../results/study/s28_matched.json)
+
+**22. Could you train the vectors directly?**
+
+I did. With a consistency loss, my trained static bias finished 0.023 points below my trained LoRA, inside that experiment’s 0.15 margin. Both trailed public LCM-LoRA. In a separate teacher-matching experiment, the LoRA beat the free vector by 0.31 points. The training objective matters. [Consistency training](../results/study/s50_consistency_training.json) · [Teacher matching](../results/study/s35_same_recipe.json)
+
+**23. How far does this generalize?**
+
+On SDXL, four of five static replacements passed the 0.1 margin. Lightning missed it. On SD3.5 Medium, one constant per layer retained only 15% of the gain for four-step StepX-OPD. I’d keep the main conclusion tied to the five SD 1.5 adapters and treat other models as separate tests. [SDXL](../results/study/s11_sdxl_quality.json) · [SD3.5](../results/study/s20_sd35_quality.json)
+
+**24. What is finished, and what would you do next?**
+
+All 51 jobs in the December run finished. I’d next run a blinded human comparison on fresh prompts, including Flash and Hyper-SD where the scores expose problems. I’d ask separately about visual preference and prompt accuracy, then repeat across noise seeds. [Run record](../docs/ANALYSIS_PLAN.md#deviations) · [Results by study](../results/study/)
+
+## Follow-ups on the figures
+
+**25. On slide 6, why take the start token separately when estimating the shifts?**
+
+The start token has a special role in text attention, and I tested whether its position mattered. For Flash, separating the start token in both keys and values gained 0.34 PickScore points over separating the next position instead. That comparison used 500 development captions and two seeds. It helped without closing the full gap. [Token controls](../results/study/s17_token_controls.json)
+
+**26. On slide 9, could one seed have been lucky?**
+
+The five thousand captions each have their own noise draw. Matching that draw controls noise within a comparison. On the earlier five thousand captions with three seeds, the same four releases passed, and Flash lost 0.393 instead of 0.392. I still have limited information about seed sensitivity for any one held-out caption. [Development](../results/study/s29_margins.json) · [Held out](../results/study/s45_heldout.json)
+
+**27. Why would I ever choose rank one if static shifts score higher?**
+
+Rank one still responds to the input and can better reproduce a particular image. For TCD, the median DINOv2 distance from the full image was 0.035 for rank one and 0.263 for static shifts. Both cleared the PickScore margin. Which one I would use depends on whether I care more about average preference or matching images. [Image fidelity](../results/study/s59_readings.json) · [Scores](../results/study/s45_heldout.json)
+
+**28. On slide 12, did the bus really receive the food prompt?**
+
+Only the LoRA outputs crossed between the two images. The bus kept its own prompt and noise. Because the exchange happened repeatedly, an update could affect the other path and later feed back. I can say the score was robust to that exchange. I can’t say that each image evolved independently. [Swap procedure](../scripts/study/s57_resample.py)
+
+**29. How did you set the other preference margins on slide 13?**
+
+For each scorer, I took one sixth of the gap between the highest and lowest full-adapter means. The score scales differ, so each has its own margin. I used Holm correction across HPS and ImageReward within each method. This correction does not cover every exploratory comparison in the project. [Analysis plan](../docs/ANALYSIS_PLAN.md#other-scores)
+
+**30. Did you pick only the nicest images for the slides?**
+
+I chose examples from the saved outputs to illustrate particular differences. They are paired by prompt and initial noise. I rely on the aggregate scores for the conclusions. For example, slide 10 shows one prompt, while its two distances are medians over all 5,000 held-out captions. [Paired examples](assets/december/) · [Distance tables](../results/study/s59_readings.json)
+
+## Future work
+
+**31. How would you run the human comparison on slide 15?**
+
+I’d generate pairs with the full adapter and the static replacement using fresh prompts and the same starting noise within each pair. I’d hide the method names, randomize which image appears on the left and allow ties. I’d ask separately about visual preference and prompt accuracy. Hyper-SD would be especially interesting because [PickScore and HPS disagreed](../results/study/s45_heldout.json).
+
+**32. Why keep the full LoRA update in Flash’s value projections?**
+
+In an earlier test on 100 captions, replacing only the value updates with constants cost 1.18 PickScore points relative to rank one. I’d reverse the test and keep full updates only in those projections, with fixed shifts elsewhere. I’d compare that version with both the full adapter and the fully static version. The layers interact, so the earlier loss doesn’t tell me how much I’ll recover. [Layer tests](../docs/RESULTS.md#15-which-layers-take-a-constant-and-why-flash-diffusion-did-not)
+
+**33. How would you tell whether reducing StepX to rank one caused the loss?**
+
+StepX already kept only about 15% of the gain when I averaged the top direction separately at each step. I’d repeat that comparison using all directions, with the same calibration examples, test prompts and seeds. A large improvement would show that rank reduction mattered. If both averages scored poorly, I’d compare each with its input-dependent counterpart to see how much averaging costs. [Original StepX results](../results/study/s20_sd35_quality.json)
+
+## Quick reference for follow-up questions
+
+[Study 45](../results/study/s45_heldout.json) · SD 1.5 · 5,000 held-out COCO captions · four unguided steps · one paired seed
+
+| Adapter | Full PickScore | Static minus full [95% interval] | Stepwise minus full | Stepwise gain kept | Recentered gain left |
+|---|---:|---:|---:|---:|---:|
+| LCM-LoRA | 21.119 | +0.151 [+0.130, +0.173] | −0.049 | 98.5% | 2.0% |
+| TCD | 21.237 | +0.116 [+0.098, +0.135] | −0.031 | 98.9% | 7.8% |
+| PCM | 21.387 | +0.129 [+0.110, +0.147] | −0.063 | 97.7% | 18.8% |
+| Hyper-SD | 21.685 | +0.053 [+0.034, +0.071] | −0.011 | 99.6% | 15.4% |
+| Flash Diffusion | 21.419 | **−0.392 [−0.410, −0.373]** | −0.202 | 94.3% | 2.2% |
+
+**How I calculate a share.** I divide the score gain over the unmodified base model by the full adapter’s gain over that same base, using each adapter’s own sampler. With a common four-step DDIM reference, the stepwise shares span 92.6–99.6% and the recentered shares span −31.6% to 18.8%. Negative means below the chosen base. The two interventions run separately, so their shares needn’t add to 100%.
