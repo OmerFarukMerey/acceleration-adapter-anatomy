@@ -10,7 +10,8 @@ solver baseline to section 11; one on its split of style LoRAs and one on its re
 of diversity followed on 6 December, and a second reference in one row of section 10.
 Section 12, from a search of 10 December 2026, places the work that the studies of the
 December run answer to, with a new mark, [E], for how it is known. That run took place
-from 14 to 19 December 2026; its results are not written up yet.
+from 14 to 19 December 2026; its results are in the [README](../README.md) and the paper
+draft ([`paper/`](../paper/)), and this review is not set against them yet.
 
 The project asks whether few-step "acceleration" adapters trained with different
 distillation methods make the same change to a diffusion model, what that change is, and
@@ -529,8 +530,9 @@ or that tests it by centring a LoRA's input or by giving the LoRA a bias.
 A search on 10 December 2026 (six automated readers, about 200 queries) looked for the
 work that the studies of the December run answer to. Those studies and the rules they are
 read by are in the [analysis plan](ANALYSIS_PLAN.md). The run took place from 14 to 19
-December 2026, after this section was written, and its results are not written up yet,
-so nothing below is set against a new result. Every paper here is marked [E] and dated by
+December 2026, after this section was written. Its results are in the
+[README](../README.md) and the paper draft ([`paper/`](../paper/)), and nothing below is
+set against them. Every paper here is marked [E] and dated by
 its first arXiv version. Like the search of section 11, this one found no paper that
 compares few-step adapters of different methods in weight space, reduces one to a constant
 per layer, or trains a bias alone with a distillation loss. That is absence in a search,

@@ -393,6 +393,7 @@ Every script starts with a description of what it asks and how to run it. Read t
   December three optional studies followed: two fully fine-tuned students against their
   LoRA twins (60), teachers with a planted constant (61), and the bias on fine-tuned
   checkpoints (62). All of them ran from 14 to 19 December 2026 on a rented machine;
-  their results are not written up yet. A search of 10 December placed the
+  their results are in the [README](../README.md) and the paper draft
+  ([`paper/`](../paper/)), not in this guide. A search of 10 December placed the
   work they answer to (section 12 of the literature review, and the seven readings of 10
   December above).

@@ -32,8 +32,8 @@ with one known exception (Flash Diffusion and the constant). On 5 and 6 December
 laptop tests of the paper plan were run; they were then stopped, and the rest of the plan
 was left for a rented GPU (its scripts, studies 43 to 62, were written by 13 December;
 how they are read was agreed on 10 December in the analysis plan). That run took place
-from 14 to 19 December; its result tables are in `results/study/` and are not written up
-yet, so what follows is the state before it. The
+from 14 to 19 December; its results are in the repository's [README](../README.md) and
+in the paper draft ([`paper/`](../paper/)). What follows is the state before it. The
 first of the laptop tests split each adapter into its bias
 (the mean of what it adds, per layer and step) and the rest: the bias alone keeps 97% to
 101% of the gain on all five methods at 500 captions, and as much on a sixth method that
