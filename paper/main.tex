@@ -1,0 +1,693 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite}
+\ifdefined\XeTeXversion
+  \usepackage[no-math]{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+    \IfFontExistsT{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}}
+\fi
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={How Much Input Dependence Do Four-Step Diffusion LoRAs Need?},
+            pdfauthor={Ömer Faruk Merey}}
+\urlstyle{same}
+\input{results}
+\newcommand{\img}[1]{\includegraphics[width=.241\columnwidth]{figures/#1.png}}
+\newcommand{\dif}{\Delta}
+
+\begin{document}
+\bstctlcite{ieeestyle}
+\title{How Much Input Dependence Do Four-Step\\Diffusion LoRAs Need?}
+\author{\IEEEauthorblockN{\"Omer Faruk Merey}
+\IEEEauthorblockA{Middle East Technical University\\
+Ankara, T\"urkiye\\
+\href{mailto:mereyomerfaruk@gmail.com}{mereyomerfaruk@gmail.com}}}
+\maketitle
+
+\begin{abstract}
+How much of a diffusion adapter's benefit survives when its output
+no longer depends on its input? We study five released four-step
+low-rank adapters (LoRAs) for Stable Diffusion 1.5. On 5,000 held-out
+COCO captions, replacing each adapter branch with
+a fixed shift along its leading direction improved mean PickScore for
+four releases. Flash Diffusion lost 0.392 points. Averaging the full
+branch separately at each step retained 94.3--99.6\% of the PickScore
+gain over the corresponding unadapted sampler. On development captions,
+subtracting those means from the full adapters left at most 27.8\% of
+the gain, whereas subtracting equally large orthogonal vectors left at
+least 91.0\%. Exchanging live updates between paired generations retained
+93.8--98.8\%. In a separate training control, shifts learned for
+guidance alone at twenty steps recovered 58\% of the gain of shifts
+trained jointly for guidance and step reduction. Static replacement
+changed 11.3--14.1\% of paired GenEval decisions after task balancing.
+The original joint test of score and image distribution was indeterminate.
+Fixed internal shifts can preserve average preference scores while
+changing which individual images pass a compositional evaluation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Diffusion models, low-rank adaptation, knowledge distillation,
+text-to-image generation, model interpretation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+A four-step image generator must make a large change to a noisy latent
+at each call to its denoiser. Several distillation methods distribute
+this ability as a low-rank adaptation (LoRA) of a common pretrained
+model~\cite{lora,ldm,lcmlora,tcd,pcm,hypersd,flash}. At each adapted
+layer the LoRA reads the current input and adds a correction. Even a
+rank-one correction can encode information about the image through its
+input-dependent scalar coefficient.
+
+Consider replacing that coefficient by its average before sampling
+begins. Every image would then receive the same correction at that
+layer. This may sound too restrictive for a generator that must respond
+to a different caption and noise realization on each run. Yet the
+pretrained network still reads both. A fixed displacement of an
+internal activation can produce a different change in the final image
+for every input.
+
+\begin{figure}[t]
+\centering
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular}{@{}cccc@{}}
+\footnotesize Full & \footnotesize Rank one & \footnotesize Static & \footnotesize Stepwise\\
+\img{hyper4-full}&\img{hyper4-rank1}&\img{hyper4-const2}&\img{hyper4-b64}\\
+\img{flash-full}&\img{flash-rank1}&\img{flash-const2}&\img{flash-b64}
+\end{tabular}
+\caption{One held-out caption (COCO image 528875) with matched noise
+within each row. Top row, Hyper-SD. Bottom row, Flash Diffusion.
+Compare the cookware and the arrangement of the food across columns.
+Rank one still reads each input. The two right columns use only
+calibrated shifts in place of the adapter.}
+\label{fig:food}
+\end{figure}
+
+There are three ways this approximation could appear to work. The
+measured direction could carry most of the effect of the adapter.
+Alternatively, many directions of the same size might give similar
+improvements. Finally, an evaluator could assign similar scores to
+quite different images. Figure~\ref{fig:food} illustrates the last
+possibility. To distinguish these explanations we compare substitution,
+subtraction and paired changes in the outputs.
+
+On four releases, static shifts improve mean PickScore. On all five,
+an input-dependent rank-one adapter better reproduces the original
+images. We test the static replacement against a fixed margin on
+reserved captions and report both the original joint criterion
+and a proposed score-only analysis. We then ask
+whether the full adapter is sensitive to removing the very vectors
+that improve the base model. We control their magnitude, replace them
+with independent estimates and exchange updates during generation.
+Finally, we compare changes in individual images and object-level
+decisions with the net change in the corresponding averages. This
+distinction matters for a user who wants to reproduce a particular
+image from its seed.
+
+\section{Related Work}
+\subsection{Few-step sampling and weight updates}
+Consistency models learn to map points along a trajectory toward a
+common endpoint~\cite{consistency,lcm}. LCM-LoRA exposes this ability
+as a portable weight update~\cite{lcmlora}. TCD uses trajectory
+consistency~\cite{tcd}, PCM divides the sampling trajectory into
+phases~\cite{pcm}, and Hyper-SD combines trajectory segmentation with
+additional objectives~\cite{hypersd}. Flash Diffusion uses distribution
+matching and adversarial supervision~\cite{flash}. These releases
+provide a way to compare learned updates while holding the underlying
+latent diffusion model fixed.
+
+Low rank constrains the space in which a layer can change its output.
+Studies of LoRA compression~\cite{compress} and of weight directions in
+few-step distillation~\cite{wadicvpr,wadi} motivate testing the leading
+singular direction. Its weight-space energy alone cannot determine how
+much the coefficient must vary with the input. A related approach
+optimizes layer-specific time embeddings for a frozen generator
+\cite{mteo}. Here we extract the shifts directly from the released
+adapter's activations, without an optimization objective.
+
+\subsection{Fixed shifts as explanations of adaptation}
+Gr\"oger et al.~\cite{groger} separate shared and input-dependent
+effects of adaptation. Dang and Ngo~\cite{dang} replace changed
+matrices with offsets in language models and also evaluate the
+remainder after subtraction. Their decision models often retain strong
+performance after removal. The domain, feedback during sampling and
+evaluation target differ in image generation.
+
+The closest diffusion study is Meral et al.~\cite{meral}, who recover
+much of the reward improvement of reinforcement-learning post-training
+with fixed steering vectors in diffusion transformers. They also study
+mean differences and agreement on individual examples. Our question
+concerns released few-step adapters. We measure how a live adapter
+responds to norm-matched orthogonal controls and to receiving another image's
+updates repeatedly along its trajectory. This tests a stronger
+prediction than a successful replacement alone.
+
+\begin{table*}[t]
+\centering
+\caption{Four-step SD 1.5 results on 5,000 held-out COCO captions, except
+for the development column (dev.). Full is mean PickScore.
+Differences are variant minus full. Brackets give paired 95\% bootstrap intervals.}
+\label{tab:primary}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Adapter & Sampler & Full & Rank one $\dif$ & Static $\dif$ (dev.) &
+ Static $\dif$ (held out) & Stepwise $\dif$ (held out)\\
+\midrule
+\scoreRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\section{Interventions}
+\subsection{From a weight update to an activation shift}
+At adapted layer $\ell$, let $x$ be one input vector or a flattened
+convolutional patch. Suppress the original bias for clarity. The
+pretrained layer computes $W_\ell x$ and the full adapter adds
+\begin{equation}
+ d_\ell(x)=\dif W_\ell x
+  =\sum_{j=1}^{r_\ell}\sigma_{\ell j}u_{\ell j}
+                   (v_{\ell j}^{\mathsf T}x).
+ \label{eq:branch}
+\end{equation}
+We include the released scaling in $\dif W_\ell$ and compute its
+singular value decomposition using thin QR factorizations of the
+two LoRA factors. The \emph{rank-one} baseline retains only $j=1$ in
+(\ref{eq:branch}) and evaluates the projection on the current input.
+
+The \emph{static} replacement averages the leading coefficient on
+trajectories generated by that rank-one baseline. For a position in
+group $g$, the correction is
+\begin{equation}
+ a_{\ell g}=\sigma_{\ell 1}u_{\ell 1}
+ \left\langle v_{\ell 1}^{\mathsf T}x^{(1)}_{\ell t p}
+ \right\rangle_{\mathcal{D}_{16},\,t,\,p\in g}.
+ \label{eq:static}
+\end{equation}
+The brackets average over 16 development prompts outside COCO,
+all four steps $t$ and positions $p$ in the group. Almost every layer
+uses one group. The key and value projections in text cross-attention
+use two, one for the start token and one for the other 76 positions,
+including padding. The start token has a distinct role in diffusion
+cross-attention~\cite{dgq}. Each group receives its own fixed scalar
+along the same layer direction. No coefficient depends on the test
+caption or latent.
+
+The \emph{stepwise} replacement instead averages the complete update
+on full-adapter trajectories,
+\begin{equation}
+ b_{\ell t g}=
+ \left\langle d_\ell(x^{(F)}_{\ell t p})\right\rangle_{
+ \mathcal{C}_{64},\,p\in g}.
+ \label{eq:bias}
+\end{equation}
+It uses 64 calibration captions and the same grouping. Both replacements
+add the stored vector to the output of the unadapted layer. Their
+comparison changes rank, calibration data, trajectory and time
+resolution together. Only the comparison of rank one with the static
+version holds the leading weight direction fixed.
+
+\subsection{Subtraction, rotation and restoration}
+We next leave the full adapter active. In \emph{exact subtraction}
+each layer adds $d_\ell(x)-b_{\ell t g}$. The vector is identical to
+the one inserted in (\ref{eq:bias}), but $x$ evolves along the
+intervened trajectory. We compare this with two controls.
+
+For each layer, step and group, we draw a Gaussian vector, project it
+onto the subspace perpendicular to $b_{\ell t g}$ and rescale it to the
+same Euclidean norm. We use this fixed vector $q_{\ell t g}$ both as
+a replacement on the base model and as a subtraction from the full
+model. This controls the size of the perturbation at each site. It
+samples one orthogonal direction per site. In the restoration control
+a disjoint set of 64 captions supplies an estimate $b'$. The live
+branch adds $d_\ell(x)-b+b'$ in a single intervention. Restoration
+measures how well a second calibration substitutes for the first.
+
+\emph{Recentered subtraction} addresses a different question. Removing
+$b$ changes later inputs and can induce a new mean. Let $x(c)$ denote
+activations from a run that subtracts $c$ from the live update. On
+calibration captions we iterate
+\begin{equation}
+ c^{(k+1)}_{\ell t g} =
+ \left\langle d_\ell\big(x_{\ell t p}(c^{(k)})\big)
+ \right\rangle_{\mathcal{C}_{64},\,p\in g}.
+ \label{eq:iter}
+\end{equation}
+Starting from a development estimate, we allow up to eight iterations
+and stop when $\|c^{(k+1)}-c^{(k)}\|/\|c^{(k)}\|$ falls below 1\%.
+The norm weights the two token groups by their frequencies. We freeze
+the fitted $c$ before evaluation. This tests how much a branch
+contributes when its average on its own trajectory is small.
+
+\subsection{Exchange and replay}
+To perturb input dependence without estimating a mean, we generate
+two images together from different captions and noise. At every
+adapted layer and step, the paired layer outputs are
+\begin{equation}
+ (W_\ell x_i+d_\ell(x_j),\; W_\ell x_j+d_\ell(x_i)).
+ \label{eq:swap}
+\end{equation}
+Each sample retains its caption and scheduler stream. Both updates use
+the current coupled inputs. A signal sent from $i$ to $j$ can return at
+a later layer, so exchange tests robustness to this coupling.
+
+For a complementary test we hold the denoiser inputs fixed. We replay
+each noisy latent on a full-adapter trajectory through the full model
+$F$, the unadapted model $B$ and a variant $V$. For denoiser
+predictions $y$ we measure
+\begin{equation}
+ R(V)=1-\frac{\sum_{i,t}\|y^V_{it}-y^F_{it}\|_2^2}
+                  {\sum_{i,t}\|y^B_{it}-y^F_{it}\|_2^2}.
+ \label{eq:replay}
+\end{equation}
+A value of one means exact agreement with the full predictions on
+these states. We also add a fixed per-step correction directly to
+the denoiser output, averaging $y^F-y^B$ over the opposite half of
+the replay captions. This tests where in the network a fixed vector
+can reproduce an input-dependent output change.
+
+\section{Experimental Protocol}
+\subsection{Models and data}
+We evaluate the four-step releases of LCM-LoRA, TCD, PCM, Hyper-SD and
+Flash Diffusion on Stable Diffusion (SD) 1.5 at $512\times512$ pixels.
+The first four adapt 278 denoiser layers at rank 64. Flash adapts
+128 attention projections at rank 128. Table~\ref{tab:primary} lists
+the schedulers. DDIM uses trailing timesteps~\cite{ddim,trailing}. We generate
+with four denoiser evaluations and no external classifier-free
+guidance~\cite{cfg}. Each within-release comparison fixes the sampler,
+prompt, starting noise and scheduler randomness. A change in the number
+of stored weights need not change the number of denoiser calls.
+
+We take the lowest-ID caption for each COCO 2014 validation image
+\cite{coco,cococaptions} and permute the sorted image IDs with
+NumPy's default generator seeded at zero. The first 5,000 captions
+form the development set. We used these results, including three
+noise draws per caption, to select the static intervention. The next
+5,000 captions were reserved for evaluation with one paired draw per
+caption. A second full-adapter draw was available for LCM-LoRA and
+Hyper-SD. Three subsequent disjoint sets of 64 captions supply the
+stepwise means, a check of recentering and the independent restoration
+estimate, respectively.
+
+The development experiments use overlapping subsets. Exact removal,
+rotation and restoration use 1,000 captions. Exchange pairs consecutive
+items among 500 captions, and replay uses 200 captions. These tests
+probe the intervention on familiar data. The held-out comparisons
+include the static, rank-one, stepwise and recentered variants.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/interventions.pdf}
+\caption{Percentage of the full adapter's PickScore gain retained on
+1,000 development captions. Both horizontal axes show $G$ from
+(\ref{eq:share}). Dashed lines mark the matched base (0) and full
+adapter (100). Whiskers show paired 95\% intervals, often narrower
+than the markers. (a) The mean and its equal-norm orthogonal control
+replace the live update. (b) We subtract each vector from the live
+update. Triangles show subtraction of the mean together with addition
+of a second estimate from disjoint calibration captions.}
+\label{fig:intervene}
+\end{figure*}
+
+\subsection{Score differences and decision rules}
+PickScore v1~\cite{pickscore} is a learned predictor of image preference.
+We use its scaled image--text similarity. For each release, we average
+the paired differences between a variant and the full adapter, first
+within caption when several seeds exist. The held-out interval spans the 2.5th to
+97.5th percentile of 10,000 caption bootstrap means. The planned
+PickScore criterion requires the lower limit to exceed $-0.1$ on at
+least four of the five releases. The margin is smaller than the
+0.137-point development gap between LCM-LoRA and TCD. It is a study
+tolerance with no established perceptual interpretation. The static
+form is the designated comparison. We use $-0.2$ as a sensitivity
+threshold and report the other forms separately.
+
+The December 10, 2026 analysis plan also required the CLIP maximum mean
+discrepancy (CMMD)~\cite{cmmd,clip} to the full image set to be at
+most 1.5 times the distance between two full-adapter draws. A December
+14 amendment proposed assessing PickScore separately because this
+denominator estimates a population value of zero. The proposal was
+recorded before held-out evaluation, which proceeded before review
+the amendment was complete. We report both decisions. The additional
+direction controls, token controls and GenEval disagreement analysis
+are exploratory.
+
+\subsection{Relative gains and additional endpoints}
+For a variant $V$ and mean PickScore $P$, define
+\begin{equation}
+ G(V;B)=100\,\frac{P(V)-P(B)}{P(F)-P(B)}.
+ \label{eq:share}
+\end{equation}
+We report the unadapted base with the release's own sampler as $B$ and
+also use a common four-step DDIM base. All reported denominators exceed
+ten standard errors. For intervals on $G$ we resample paired captions
+5,000 times, keeping exchange partners together. These intervals reflect
+caption variation for the tested checkpoints, calibration and seeds.
+
+We also evaluate HPS v2.1~\cite{hpsv2} and ImageReward~\cite{imagereward}.
+For each scorer and evaluation set, the margin is one sixth of the
+range of the five full-adapter means. We compare the bootstrap fraction
+at or below the negative margin against a one-sided level of 0.025,
+using Holm correction~\cite{holm} across the two scorers within each release
+and variant. We separately evaluate 800 HPS benchmark prompts for
+anime, concept art and paintings (267, 267 and 266 in file order).
+
+Same-caption, same-noise image fidelity is the median cosine distance
+between DINOv2-L/14 class-token embeddings~\cite{dinov2} for a variant
+and the full adapter. GenEval~\cite{geneval} evaluates 553 prompts
+across six object-composition tasks. Full, static and stepwise
+generations share eight draws per prompt. We weight tasks equally,
+use 2,000 prompt resamples for intervals on the overall difference and
+require a point loss of at most 0.03 on each release.
+
+\section{Results}
+\subsection{A reproducible exception to static replacement}
+Four static replacements increased mean held-out PickScore
+(Table~\ref{tab:primary}). The smallest increase was 0.053 for Hyper-SD.
+Flash lost 0.392 points and missed even the wider margin. All five
+static point estimates were within 0.016 of the corresponding
+development estimates. Thus the proposed PickScore rule holds,
+including Flash in the denominator. The input-dependent rank-one
+baseline and the stepwise replacement each clear the same margin on
+the same four releases.
+
+The original joint result is \emph{indeterminate}. Our implementation
+uses normalized CLIP ViT-L/14-336 features, a Gaussian kernel of
+bandwidth 10 and a scale factor of 1,000. The original estimator omits
+within-set diagonals and includes all cross pairs. The two seed
+denominators are $-0.000995$ for LCM-LoRA and $-0.001073$ for Hyper-SD.
+Negative estimates are possible near zero. Excluding same-caption pairs
+from all three kernel averages gives small positive values of about
+$0.000019$ and $0.000061$, still without a stable population scale.
+Including all diagonals instead gives static-to-seed ratios of 33.6
+and 266.7. This sensitivity precludes a claim of distributional
+equivalence.
+
+\begin{table}[t]
+\centering
+\caption{Percentage of PickScore gain retained. The first four columns
+of scores use held-out captions. Exchange uses 250 development pairs
+and the matched sampler.}
+\label{tab:shares}
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Matched base}&\multicolumn{2}{c}{DDIM base}&\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Adapter & Step & Resid. & Step & Resid. & Exchange [95\% CI]\\
+\midrule
+\shareRows
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\raggedright\footnotesize
+Step adds the stepwise means to the base. Resid. reports the full
+adapter after recentered subtraction.
+\end{table}
+
+\subsection{How much gain survives?}
+The stepwise means retain 94.3--99.6\% of the matched-sampler gain
+(Table~\ref{tab:shares}). Flash illustrates why a large retained
+percentage can coexist with a meaningful score loss. Its unadapted
+LCM sampler scores 17.860 and the full adapter scores 21.419. A
+0.202-point deficit costs only 5.7\% of that improvement, yet exceeds
+the study margin.
+
+The recentered residual retains 2.0--18.8\% on the same captions.
+PCM has the largest share, with a 95\% interval of 18.3--19.4\%.
+All five meet the planned secondary criterion of at most 25\%
+remaining with an upper limit of at most 35\%. The secondary joint
+test for the stepwise replacement shares the same unusable CMMD
+denominators as the static test.
+Changing the reference to DDIM raises the base score to 18.692 for
+LCM-LoRA and Flash. The LCM-LoRA residual then falls from 2.0\% to
+$-31.6$\%. A negative share means the intervention scores below the
+chosen reference. The paired differences in Table~\ref{tab:primary}
+do not depend on this choice.
+
+A competitive base sampler narrows the absolute advantage. Among the
+tested configurations selected on development captions, four
+unguided UniPC~\cite{unipc} evaluations score 19.008. At eight evaluations,
+guided UniPC scores 20.520 and DPM-Solver++~\cite{dpm} scores 20.458
+using a five-step schedule with guidance on the middle three steps
+\cite{ays,interval}.
+On held-out captions the full adapters lead those two alternatives
+by 0.60--1.23 points. Across the two sixteen-evaluation alternatives
+the gap ranges from $-0.17$ to $+0.46$.
+All comparisons count denoiser evaluations. We did not benchmark
+wall-clock time.
+
+\begin{table*}[t]
+\centering
+\caption{Fidelity and decision changes. DINOv2 entries are median
+cosine distances to the full adapter on held-out COCO. GenEval entries
+are task-balanced percentages. The gap is static minus stepwise
+disagreement in percentage points with a paired 95\% interval.}
+\label{tab:pairs}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{DINOv2 distance}
+&\multicolumn{3}{c}{GenEval, full to static}
+&\multicolumn{3}{c}{GenEval disagreement with full}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Adapter & Rank one & Static & Stepwise & Lost & Gained & Net
+ & Static & Stepwise & Gap [95\% CI]\\
+\midrule
+\imageRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{The direction of the intervention matters}
+Figure~\ref{fig:intervene} compares addition and exact subtraction.
+Adding the measured stepwise vectors to the base retains
+95.1--100.6\% on development captions. Equal-norm orthogonal vectors
+retain $-1.4$ to $-0.7$\%. Subtracting the measured vectors leaves
+between $-30.5$\% and 27.8\%, whereas subtracting the orthogonal
+controls leaves 91.0--100.1\%. Even for PCM, where the separation is
+smallest, orthogonal subtraction scores 1.969 points above exact
+subtraction (95\% interval 1.893--2.045). Independent restoration
+returns every release to 99.3--101.0\% of the original gain.
+Figure~\ref{fig:cat} shows the effect on a single trajectory.
+
+\begin{figure}[t]
+\centering
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular}{@{}cccc@{}}
+\footnotesize Full & \footnotesize Subtract $b$ & \footnotesize Subtract $q$ & \footnotesize Restore\\
+\img{cat-full}&\img{cat-nc64o}&\img{cat-nrot64c}&\img{cat-rescue64c}
+\end{tabular}
+\caption{Hyper-SD with the same caption and noise (development COCO
+image 324383). Removing the stepwise mean $b$ obscures the cat. The
+cat remains visible after subtracting the matched orthogonal vector
+$q$ or adding the independent estimate $b'$ alongside removal of $b$.}
+\label{fig:cat}
+\end{figure}
+
+Exact and recentered subtraction can differ sharply. For Hyper-SD on
+the same development captions, exact removal leaves $-30.5$\% and
+recentering leaves $+15.4$\%. The iterative fits settled in two to
+four rounds. Across releases, the final estimates differ from the
+full-path means by 43--66\% of the original norm. The two interventions
+evaluate different trajectories. Their retained shares cannot be
+interpreted as a unique additive partition of the gain.
+
+\subsection{Exchange and denoiser replay}
+Exchanging live updates retains 93.8--98.8\% of the gain
+(Table~\ref{tab:shares}). Flash again shows the largest deficit.
+The result rules out a simple account in which most of the score gain
+requires each image to receive its own branch output at every layer.
+It leaves open which individual updates matter and how much information
+passes back through the paired trajectories.
+
+On full-adapter inputs the internal stepwise means give $R$ between
+0.908 and 0.965. The static replacement gives 0.748--0.920.
+Adding a fixed correction at the final denoiser output instead gives
+$R$ between $-0.010$ and $-0.008$. A fixed internal vector can
+therefore approximate a correction that changes substantially at the
+network output. These replay results concern one denoiser call at a
+time. They do not measure whether the resulting images follow the
+same trajectory.
+
+\subsection{Which images and decisions change?}
+On every release, both rank one and the stepwise means produce
+images closer to the full adapter than the static shifts do
+(Table~\ref{tab:pairs}). On TCD, the median distance grows from 0.035
+for rank one to 0.263 for the static variant even as mean PickScore
+improves. For scale, static shifts move the median image distance
+to 60\% of the distance between different full-adapter seeds on
+LCM-LoRA and 62\% on Hyper-SD. The corresponding ratios for stepwise
+means are 32\% and 26\%. Each ratio divides the two medians.
+
+GenEval gives a more explicit account of what an average hides.
+Let $L$ be the rate of correct full-adapter outputs judged incorrect
+after replacement, expressed as a fraction of all trials. Let $A$
+be the reverse rate. The overall score changes by $A-L$, while
+$A+L$ measures disagreement. We calculate both within each task
+and average across tasks. For this exploratory comparison, we
+resample prompts 10,000 times within tasks, keeping all eight seeds
+and all variants together.
+
+After task balancing, 5.69\% of TCD trials lose a correct decision and 6.39\% gain
+one. The score increases by 0.70 percentage points while 12.08\%
+of decisions change. Across releases, stepwise replacement reduces
+disagreement by 3.10--5.97 points relative to static replacement.
+These are changes in detector judgments. A changed judgment can be
+an improvement, a regression or a detector error.
+
+The static version misses the planned GenEval criterion on Flash,
+with a difference of $-0.038$ and a 95\% interval of
+$[-0.049,-0.026]$. Its point estimate exceeds the allowed loss,
+although the interval includes the threshold. The stepwise Flash
+difference is $-0.016$ $[-0.026,-0.007]$. All five stepwise
+replacements meet the overall criterion. For the fraction of prompts
+with at least one successful draw in eight, both forms stay within
+three points of full on all releases.
+
+\subsection{Metric and prompt dependence}
+The static shifts meet the COCO margin on four releases with
+ImageReward and three with HPS. Hyper-SD gains 0.053 PickScore points
+but loses 0.0104 HPS points (95\% interval $[-0.0110,-0.0097]$),
+exceeding the 0.00646 HPS tolerance. Its ImageReward loss of 0.0648
+is inside the 0.1036 margin. For the stepwise means, four releases
+meet the criterion on each secondary scorer. On the 800 non-photo
+prompts, four static and three stepwise replacements clear the
+PickScore margin. These differences limit the inference we can draw
+from a single preference predictor.
+
+\section{Where the Approximation Breaks}
+\subsection{Flash loses performance at two distinct operations}
+The Flash deficit splits almost evenly. Retaining a live rank-one
+update costs 0.196 points relative to the full adapter. Freezing its
+coefficient costs a further 0.196. The other four releases have
+much broader layer coverage, including convolutions. The difference
+in coverage is a candidate explanation, but the training methods
+and ranks also differ.
+
+The token split provides a more controlled test. Within one attention
+head, before the output projection, adding the same vector $a$ to
+every value contributes exactly $a$ to the weighted sum, since the
+attention weights sum to one. With two groups it becomes
+\begin{equation}
+ a_{\mathrm{rest}}+\alpha_0
+   (a_{\mathrm{start}}-a_{\mathrm{rest}}),
+ \label{eq:token}
+\end{equation}
+where $\alpha_0$ is attention to the start position for the current
+query. Thus a fixed value shift can induce a query-dependent effect.
+A common shift to all keys cancels under softmax, whereas a split
+can also change the relative attention weights.
+
+On 500 development captions with two seeds, separating the start
+token in both keys and values improves Flash by 0.340 points
+$[0.302,0.377]$ over separating position one instead. Splitting
+the values alone gains 0.293 over a uniform shift. The distinction
+also matters outside Flash. A uniform static shift on held-out
+LCM-LoRA loses 0.134 points, compared with the two-group gain
+of 0.151. These comparisons show why the location of even a small
+amount of retained structure matters.
+
+\subsection{Other backbones}
+A separate SD3 Medium experiment~\cite{sd3} includes the T5 encoder
+and uses all-rank stepwise means calibrated on 32 captions. On 300
+evaluation captions, Hyper-SD, PCM and Flash retain approximately
+92\%, 100\% and 100\% of the gain, respectively. The corresponding
+recentered residuals retain 19\%, 5\% and 15\%. These checkpoints
+use their own sampling settings.
+
+On SD3.5 Medium, the four-step StepX-OPD adapter~\cite{stepx} is a
+counterexample to the rank-one approximation. Across 500 captions
+the full score is 23.154, against 19.601 for the base. Rank one
+scores 20.233 and a single static vector per layer scores 20.146.
+Thus only 18\% of the gain survives the rank restriction, before
+any coefficient is frozen. Four-step Turbo~\cite{turbo} on the same
+backbone retains about 103\% with a static vector. We used one group
+per layer and no external guidance for both. StepX ran at $512^2$
+with noise levels $(1,0.75,0.5,0.25)$ and Turbo at $1024^2$ with the
+default schedule. We scored both at $512^2$. The contrast is descriptive.
+
+\section{Interpretation and Limitations}
+\subsection{What could the shifts encode?}
+Few-step training can combine trajectory compression with learning
+to approximate classifier-free guidance~\cite{cfg,guidancedistill}.
+In a separate training experiment, transferring a guidance vector
+from twenty steps to four recovers 58\% of the gain of a jointly
+trained four-step vector. That ratio also reflects a change in
+schedule. To separate the training targets more directly, we start
+from matched states of a guided teacher and vary whether the local
+target uses guidance and whether it spans one coarse hop or five
+fine hops. The base supplies the conditional coarse prediction.
+We train shifts for the other three cases and evaluate all variants
+with four unguided steps.
+
+On 500 development captions the guidance-only shifts gain 1.382
+points and the step-compression shifts gain 0.680. Joint training
+gains 2.214 and beats adding the two separately trained shifts by
+0.326 $[0.263,0.391]$. This experiment uses one training seed.
+Both objectives can induce useful fixed corrections. Their individual
+contributions to any released checkpoint remain unknown.
+
+\subsection{Sensitivity and identification}
+We tested whether a strong mean component distinguishes acceleration
+from other adaptations. With a common four-step DDIM sampler and
+200 unmodified captions, we projected each image's CLIP feature change
+onto the full adapter's average change on the other captions. After
+recentering, the five accelerators retain 5--11\% of this consistent
+change. A preference LoRA trained with step-by-step preference
+optimization~\cite{spo} retains only 2\%. This comparison uses a
+feature projection in place of PickScore. It shows that sensitivity
+to mean removal also occurs outside acceleration.
+
+A controlled teacher experiment illustrates an identification limit.
+We added known LCM-LoRA stepwise shifts to the base and distilled
+this teacher into a fresh rank-64 LoRA. On 200 evaluation captions
+the extracted means reproduce 97.0\% of the student's denoiser
+change under (\ref{eq:replay}), yet their cosine with the planted
+vectors is only 0.555, below the planned 0.90 target. A second
+teacher with rotated shifts also fails the recovery criterion, with
+weaker student fit. Good behavioral reconstruction can coexist with
+poor recovery of known internal parameters.
+
+\subsection{Scope and next experiments}
+The five releases share a base model and several training ideas.
+More captions give precise within-release estimates while providing
+little information about an unseen sixth release. The held-out
+preference test uses one draw per caption, only two releases have
+a second full seed, and the direction control samples one orthogonal
+alternative per site. The intervals omit uncertainty from training
+and calibration. We selected the image examples to illustrate changes.
+We have no direct human judgments.
+
+A blinded comparison could ask separately about visual preference
+and prompt accuracy on fresh prompts and noise draws, especially where
+HPS and PickScore disagree. For Flash, retaining live value projections
+while freezing the other branches would test how much of the deficit
+is localized there. For StepX, comparing one and all directions at
+the same step resolution and on the same calibration trajectories
+would isolate the cost of truncation.
+
+\section{Conclusion}
+Four of five SD 1.5 LoRAs clear the held-out PickScore margin with
+static shifts. Removing the measured means sharply reduces the gain,
+while equal-norm orthogonal removal preserves most of it. Exchanging
+updates between images also preserves much of the gain. When the
+goal is to reproduce an individual image, rank one and stepwise means
+both give closer matches than static shifts on all five releases.
+
+\section*{Reproducibility}
+The project repository%
+\footnote{\url{https://github.com/OmerFarukMerey/acceleration-adapter-anatomy}}
+includes the analysis plan (revision \texttt{4343df3}), study data
+(\texttt{9ac421f}) and evaluation code. Saved summaries suffice to
+rebuild the tables and plot. Recomputing GenEval disagreement
+requires the per-image evaluator logs.
+
+\section*{Acknowledgment}
+OpenAI Codex drafted text across all sections, helped verify references
+and wrote the table and figure scripts. The image examples are outputs
+of the reported diffusion experiments.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
