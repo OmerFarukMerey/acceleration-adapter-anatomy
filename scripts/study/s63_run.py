@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import gc
+import fcntl
 import io
 import math
 import os
 import time
+from collections import defaultdict
+from functools import wraps
 from importlib.metadata import version
 
 from s63_plan import (
     ARMS,
+    CARD_COUNTS,
     DEV,
     ALL,
     PAIRED,
@@ -20,10 +24,16 @@ from s63_plan import (
     forecast,
     code_id,
     design,
+    detector_starts,
+    device_ids,
     digest,
+    producer_lock,
     publish,
+    rates,
     read,
     sha,
+    timing_suffix,
+    validate_devices,
 )
 from s64_manifest import make_manifest, validate, validate_splits
 
@@ -159,14 +169,126 @@ def freeze(args):
     return {"lock": str(path), "digest": digest(lock)}
 
 
+def _owner(case, count):
+    # Rotate the owner of each task position across eight-pair blocks. A plain
+    # modulo would give the same worker every spatial or unrelated scene.
+    i = int(case["pair"].rsplit("p", 1)[1])
+    return (i + i // 8) % count
+
+
 def assigned(case, index, count):
-    # Each pair stays intact, including all hosts, directions and arms.
-    return int(case["pair"].rsplit("p", 1)[1]) % count == index
+    return _owner(case, count) == index
+
+
+def _exclusive(method):
+    @wraps(method)
+    def run(self, *args, **kwargs):
+        if self.args.cards > 1 and not self.toy:
+            visible = os.getenv("CUDA_VISIBLE_DEVICES")
+            if not visible or len(validate_devices(visible.split(","))) != 1:
+                raise ValueError("pin each producer to a single CUDA_VISIBLE_DEVICES identifier")
+        with producer_lock(self.path, self.args.cards, self.args.shard):
+            return method(self, *args, **kwargs)
+
+    return run
+
+
+def timing_case(host, shard):
+    """Disjoint sanity scenes across workers. Include all predicate types on four cards."""
+    return make_manifest("sanity", hosts=[host])["cases"][4 * (0, 4, 6, 1)[shard]]
+
+
+def timing_image(path, host, arm, cards, shard):
+    return path / ("timing" + timing_suffix(cards, shard)) / host / (arm + ".png")
+
+
+def combine_timings(records):
+    """Require a complete, homogeneous set of probes and price with worst per-item times."""
+    if len(records) not in CARD_COUNTS:
+        raise ValueError("expected 1, 2 or 4 timing records")
+    rows = sorted(records, key=lambda row: row["shard"])
+    first = rows[0]
+    common = {
+        k: first[k]
+        for k in ("stage", "code", "run", "synthetic", "cards", "batch", "models", "repeats", "block_queries")
+    }
+    if (
+        common["stage"] != "s63"
+        or common["code"] != code_id()
+        or common["cards"] != len(rows)
+        or type(common["synthetic"]) is not bool
+    ):
+        raise ValueError("missing or incompatible timing workers")
+    if not common["synthetic"] and len(rows) > 1:
+        validate_devices([r["visible_devices"] for r in rows])
+    for shard, r in enumerate(rows):
+        if (
+            r["shard"] != shard
+            or any(r[k] != v for k, v in common.items())
+            or r["digest"] != digest({k: v for k, v in r.items() if k != "digest"})
+            or set(r["rates"]) != {"single", "dual", "score"}
+            or [sample["host"] for sample in r["samples"]] != first["forecast"]["hosts"]
+        ):
+            raise ValueError("duplicate, stale or inconsistent timing record")
+        rates(**r["rates"])
+    if len(rows) == 1:
+        return dict(first)
+    measured = {k: max(r["rates"][k] for r in rows) for k in first["rates"]}
+    prior = first["forecast"]
+    updated = forecast(
+        pairs=prior["pairs"],
+        seeds=prior["seeds"],
+        hosts=prior["hosts"],
+        cards=len(rows),
+        cfg={**prior["assumptions"], **measured},
+        usd=prior["allowance_usd"],
+        block_queries=first["block_queries"],
+    )
+    payload = dict(
+        **common, rates=measured, forecast=updated, workers=rows, worker_digests=[r["digest"] for r in rows]
+    )
+    payload["digest"] = digest(payload)
+    return payload
 
 
 def split_blocks(rows, size):
     for start in range(0, len(rows), size):
         yield rows[start : start + size]
+
+
+class _OtherWorkers:
+    """Track incomplete receipts in each peer's execution order.
+
+    Resume costs one scan. Between blocks only the next unobserved receipt on
+    each peer needs checking, plus the records that worker just completed.
+    """
+
+    def __init__(self):
+        self.queues = defaultdict(list)
+        self.hosts = set()
+        self.seconds = 0.0
+
+    def add(self, run, ordered_jobs, receipt_index, seconds):
+        if run.args.cards == 1:
+            return
+        for case, arm in ordered_jobs:
+            owner = _owner(case, run.args.cards)
+            if owner == run.args.shard:
+                continue
+            path = run.files(case, arm)[receipt_index]
+            if not path.exists():
+                cost = seconds(arm)
+                self.queues[owner].append((path, cost))
+                self.seconds += cost
+                self.hosts.add((owner, case["host"]))
+        for queue in self.queues.values():
+            queue.reverse()
+
+    def remaining(self):
+        for queue in self.queues.values():
+            while queue and queue[-1][0].exists():
+                self.seconds -= queue.pop()[1]
+        return max(0.0, self.seconds)
 
 
 def sync(toy):
@@ -401,7 +523,18 @@ class Run:
             cfg = self.args.cfg
             runs = 4 + 2 * len(self.policy.get("budgets", []))
             with self.ledger.block("prepare-" + host, runs * cfg["single"] + cfg["setup"] / 6):
-                info = {**info, "compact": prepare(self, engine, host, sanity)}
+                # A compact artifact can be hundreds of MB. Elect a single
+                # exporter, then let every peer verify bytes and numeric parity.
+                routing = self.path / "routing" / host
+                storage = routing / "storage.json"
+                prepared = None
+                if self.stage == "s66" and self.args.cards > 1 and not storage.exists():
+                    routing.mkdir(exist_ok=True, parents=True)
+                    with (routing / "export.lock").open("a") as lock:
+                        fcntl.flock(lock, fcntl.LOCK_EX)
+                        if not storage.exists():
+                            prepared = prepare(self, engine, host, sanity)
+                info = {**info, "compact": prepared or prepare(self, engine, host, sanity)}
         publish(
             self.checkpoint(host),
             dict(run=self.key, host=host, synthetic=self.toy, model=info),
@@ -422,6 +555,7 @@ class Run:
     def stop(self):
         return self.args.max_blocks is not None and self.done >= self.args.max_blocks
 
+    @_exclusive
     def generate(self, checks_only=False):
         cfg = self.args.cfg
         if self.refs:
@@ -442,43 +576,37 @@ class Run:
         if self.args.max_blocks is not None:
             queue = queue[: self.args.max_blocks * self.args.block]
         left = sum(cost(a) for _, a in queue)
-        peers = []
+        peers = _OtherWorkers()
+
         if not self.toy and queue and not checks_only and self.args.max_blocks is None:
             # Each shard checks the remaining grid. Active blocks reserve against
             # the same ledger; unfinished outputs include future scorer work.
             all_jobs = [(c, a) for c in self.cases for a in self.arms]
-            if self.args.cards > 1:
-                for c, a in sorted(all_jobs, key=order):
-                    if not assigned(c, self.args.shard, self.args.cards):
-                        path = self.files(c, a)[1]
-                        if not path.exists():
-                            peers.append((path, cost(a)))
-                            left += cost(a)
-                peers.reverse()
+            peers.add(self, sorted(all_jobs, key=order), 1, cost)
             missing = sum(not self.files(c, a)[2].exists() for c, a in all_jobs)
             q = len(all_jobs) * 20 // 8
-            starts = math.ceil(q / (self.args.queries - 3))
+            starts = detector_starts(q, self.args.queries, self.args.cards)
             left += (
                 missing * cfg["score"] + q * cfg["query"] + cfg["setup"] * (self.args.cards / 4 + starts / 6)
             )
-            overhead = sum(
+            overhead = (
                 cfg["setup"] / len(self.m["hosts"]) + self.setup_singles * cfg["single"] + 3 * cfg["dual"]
-                for h in {c["host"] for c, a in queue}
             )
             if self.stage in ("s65", "s66", "knockout"):
                 runs = 4 + 2 * len(self.policy.get("budgets", []))
-                overhead += len({c["host"] for c, _ in queue}) * (runs * cfg["single"] + cfg["setup"] / 6)
-            with self.ledger.block("grid-forecast", 0.01, left + self.args.cards * overhead):
+                overhead += runs * cfg["single"] + cfg["setup"] / 6
+            hosts = len({c["host"] for c, _ in queue}) + len(peers.hosts)
+            with self.ledger.block("grid-forecast", 0.01, left + peers.remaining() + hosts * overhead):
                 pass
         for host in self.m["hosts"]:
             jobs = [(c, a) for c, a in queue if c["host"] == host]
             if not checks_only and (not jobs or self.stop()):
                 continue
             if not self.toy and not checks_only:
-                while peers and peers[-1][0].exists():
-                    left -= peers.pop()[1]
                 # Decline an unaffordable queue before model loading.
-                with self.ledger.block("forecast", 0.01, left + cfg["setup"] / len(self.m["hosts"])):
+                with self.ledger.block(
+                    "forecast", 0.01, left + peers.remaining() + cfg["setup"] / len(self.m["hosts"])
+                ):
                     pass
             engine = self.setup(host)
             try:
@@ -487,9 +615,9 @@ class Run:
                 for block in split_blocks(jobs, self.args.block):
                     if self.stop():
                         break
-                    while peers and peers[-1][0].exists():
-                        left -= peers.pop()[1]
-                    with self.ledger.block("generate-" + host, sum(cost(a) for _, a in block), left):
+                    with self.ledger.block(
+                        "generate-" + host, sum(cost(a) for _, a in block), left + peers.remaining()
+                    ):
                         for c, a in block:
                             image, sec = timer(self.toy, lambda: self.generate_one(engine, c, a))
                             self.save(c, a, image, sec)
@@ -506,6 +634,7 @@ class Run:
             else sum(not self.files(c, a)[1].exists() for c in self.shard for a in self.arms),
         )
 
+    @_exclusive
     def score(self):
         from s64_metrics import Scorer
 
@@ -521,13 +650,18 @@ class Run:
             jobs = jobs[: self.args.max_blocks * self.args.block]
         scorer = Scorer("cuda", toy=self.toy, batch_size=self.args.batch)
         sec = self.args.cfg["score"]
+        peers = _OtherWorkers()
+        if not self.toy and jobs and not self.args.max_blocks:
+            peers.add(self, ((c, a) for c in self.cases for a in self.arms), 2, lambda _: sec)
         for start, block in enumerate(split_blocks(jobs, self.args.block)):
             n = len(block)
             overhead = self.args.cfg["setup"] / 4 if start == 0 else 0
             with self.ledger.block(
                 "score",
                 sec * n + overhead,
-                sec * (len(jobs) - start * self.args.block) + overhead,
+                sec * (len(jobs) - start * self.args.block)
+                + overhead * (1 + len(peers.queues))
+                + peers.remaining(),
             ):
                 results, elapsed = timer(self.toy, lambda: scorer.score(block))
                 for row, r in zip(block, results, strict=True):
@@ -581,21 +715,27 @@ class Run:
             if args.command == "export-detector":
                 return metrics.export_detector(rows, detector, **dkw)
             if args.command == "detect":
+                devices = device_ids(args.cards)
                 metrics.export_detector(rows, detector, **dkw)
 
-                def charge(block, queries, remaining):
+                def charge(block, queries, remaining, *, shard=0, remaining_blocks=None):
                     cfg = args.cfg
                     one = cfg["setup"] / 6
+                    if remaining_blocks is None:
+                        remaining_blocks = detector_starts(remaining, args.queries, args.cards)
                     return self.ledger.block(
                         "detector-" + str(block),
                         one + queries * cfg["query"],
-                        remaining * cfg["query"] + one * math.ceil(remaining / (args.queries - 3)),
+                        remaining * cfg["query"] + one * remaining_blocks,
+                        shard=shard,
                     )
 
                 return metrics.run_detector(
                     detector,
                     python=args.detector_python,
                     block_size=args.queries,
+                    devices=devices,
+                    retries=args.detector_retries,
                     callback=charge,
                     **dkw,
                 )
@@ -649,34 +789,35 @@ class Run:
         publish(dest / "complete.json", info)
         return dict(**info, directory=str(dest))
 
+    @_exclusive
     def timing(self):
         """Measure the actual routed sampler and separate scoring pass on disposable sanity inputs."""
         from s64_metrics import Scorer
 
-        if self.stage != "s63" or self.args.split != "pilot" or self.toy or self.args.shard:
-            raise ValueError("time the real S63 pilot using sanity prompts only")
-        require_gpu()
-        from s64_manifest import make_manifest
+        if self.stage != "s63" or self.args.split != "pilot":
+            raise ValueError("time the S63 pilot using sanity prompts only")
+        if not self.toy:
+            require_gpu()
 
         cfg = self.args.cfg
-        sanity = make_manifest("sanity", hosts=self.m["hosts"])
+        cards, shard = self.args.cards, self.args.shard
         samples = []
         rows = []
         for h in self.m["hosts"]:
-            case = next(r for r in sanity["cases"] if r["host"] == h)
-            engine, setup = timer(False, lambda: self.setup(h))
-            sample = {"host": h, "setup": setup, "arms": {}}
+            case = timing_case(h, shard)
+            engine, setup = timer(self.toy, lambda: self.setup(h))
+            sample = {"host": h, "case": case["id"], "setup": setup, "arms": {}}
             try:
                 for arm in ARMS:
                     sec = cfg["dual" if arm in PAIRED else "single"]
                     with self.ledger.block("timing-" + arm, (self.args.repeats + 1) * sec):
-                        engine.generate(case, arm)
+                        self.generate_one(engine, case, arm)
                         values = []
                         for i in range(self.args.repeats):
-                            image, dt = timer(False, lambda: engine.generate(case, arm))
+                            image, dt = timer(self.toy, lambda: self.generate_one(engine, case, arm))
                             values.append(dt)
                         sample["arms"][arm] = values
-                        file = self.path / "timing" / h / (arm + ".png")
+                        file = timing_image(self.path, h, arm, cards, shard)
                         buf = io.BytesIO()
                         image.save(buf, format="PNG")
                         publish(file, buf.getvalue(), replace=True)
@@ -692,7 +833,7 @@ class Run:
             finally:
                 dispose(engine)
                 engine = None
-        scorer = Scorer("cuda", batch_size=self.args.batch)
+        scorer = Scorer("cuda", toy=self.toy, batch_size=self.args.batch)
 
         def timed_scores():
             result = scorer.score(rows)
@@ -704,8 +845,8 @@ class Run:
             "timing-score",
             cfg["setup"] * 0.25 + len(rows) * cfg["score"] * (self.args.repeats + 1),
         ):
-            _, load = timer(False, timed_scores)
-            times = [timer(False, timed_scores)[1] / len(rows) for _ in range(self.args.repeats)]
+            _, load = timer(self.toy, timed_scores)
+            times = [timer(self.toy, timed_scores)[1] / len(rows) for _ in range(self.args.repeats)]
 
         def upper(dual):
             return 1.2 * max(
@@ -716,7 +857,14 @@ class Run:
         payload = dict(
             code=code_id(),
             run=self.key,
-            synthetic=False,
+            stage=self.stage,
+            cards=cards,
+            shard=shard,
+            repeats=self.args.repeats,
+            visible_devices=os.getenv("CUDA_VISIBLE_DEVICES"),
+            block_queries=self.args.queries,
+            models={h: digest(read(self.checkpoint(h))) for h in self.m["hosts"]},
+            synthetic=self.toy,
             samples=samples,
             load_and_score_warmup=load,
             batch=self.args.batch,
@@ -739,5 +887,5 @@ class Run:
         payload["remaining_usd"] = self.args.usd - spent
         payload["fits_remaining"] = payload["forecast"]["estimated_usd"] <= payload["remaining_usd"]
         payload["digest"] = digest(payload)
-        publish(self.path / "timings.json", payload, replace=True)
+        publish(self.path / f"timings{timing_suffix(cards, shard)}.json", payload, replace=True)
         return payload

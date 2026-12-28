@@ -260,3 +260,117 @@ def test_donor_subsets_larger_factorial_and_stale_image(tmp_path):
     next(tmp_path.rglob("both.png")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="stale image"):
         toy(tmp_path, "analyze", *args)
+
+
+def test_four_workers_and_combined_timings(tmp_path):
+    opts = ["--hosts", "stepx4", "--cards", "4", "--repeats", "1"]
+    preview = toy(tmp_path, "plan", *opts)
+    assert preview["active_cards"] == 4 and preview["images_scored"] == 160
+    records = [toy(tmp_path, "timing", *opts, "--shard", str(i)) for i in range(4)]
+    folder = tmp_path / "s67/synthetic/native/s67"
+    for index, record in enumerate(records):
+        assert record == study.read(folder / f"timings-shard-{index}.json")
+        assert (folder / f"timing-shard-{index}/stepx4/full.png").is_file()
+        assert record["samples"][0]["case"] == study.timing_case("stepx4", index)["id"]
+    assert len({r["samples"][0]["case"] for r in records}) == 4
+    assert len({r["models"]["stepx4"]["means"] for r in records}) == 1
+    assert not list(folder.glob("records"))
+    combined = study.combine_timings(records[::-1])
+    assert combined["rates"] == {k: max(r["rates"][k] for r in records) for k in ("score", "sd35_single")}
+    path = Path(toy(tmp_path, "combine-timings", *opts)["timings"])
+    assert study.read(path) == combined
+    with pytest.raises(ValueError):
+        study.combine_timings(records[:-1])
+    with pytest.raises(ValueError):
+        study.combine_timings([*records[:-1], records[2]])
+    with pytest.raises(ValueError):
+        study.combine_timings([*records[:-1], dict(records[-1], run="stale")])
+    with pytest.raises(ValueError):
+        toy(tmp_path, "plan", *opts, "--timings", str(folder / "timings-shard-0.json"))
+    with pytest.raises(ValueError):
+        toy(tmp_path, "plan", "--hosts", "stepx4", "--timings", str(path))
+    args = [*opts, "--timings", str(path)]
+    assert toy(tmp_path, "plan", *args)["measured"]
+    for i in range(4):
+        assert toy(tmp_path, "generate", *args, "--shard", str(i))["pending"] == 0
+        assert toy(tmp_path, "audit", *opts)["images"] == 40 * (i + 1)
+    for i in range(4):
+        assert toy(tmp_path, "score", *args, "--shard", str(i))["new"] == 40
+    assert toy(tmp_path, "audit", *opts)["complete"]
+    assert toy(tmp_path, "generate", *args, "--shard", "3")["blocks"] == 0
+    assert toy(tmp_path, "score", *args, "--shard", "3")["new"] == 0
+    assert toy(tmp_path, "analyze", *opts)["records"] == 160
+
+
+def test_parallel_calibration_only_fits_once_across_stage_and_cards(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    runs = []
+    for i in range(4):
+        args = study.options(
+            [
+                "timing",
+                "--toy",
+                "--root",
+                str(tmp_path),
+                "--hosts",
+                "stepx4",
+                "--cards",
+                "4",
+                "--shard",
+                str(i),
+                *(["--donor"] if i % 2 else []),
+            ]
+        )
+        runs.append(study.Transformers(args, study.plan(args)))
+    engines = [Engine(Synthetic()) for _ in runs]
+    gate = Barrier(len(runs), timeout=20)
+
+    def calibrate(i):
+        gate.wait()
+        return runs[i].calibration(engines[i], "stepx4", {"toy": True})
+
+    with ThreadPoolExecutor(max_workers=len(runs)) as pool:
+        results = list(pool.map(calibrate, range(len(runs))))
+    assert sum("reused" in fit for fit in results) == 3
+    assert len({study.sha(run.cache("stepx4")) for run in runs}) == 1
+    assert all(torch.equal(e.fixed[k], v) for k, v in engines[0].fixed.items() for e in engines)
+    with pytest.raises(ValueError, match="stale calibration"):
+        runs[0].calibration(Engine(Synthetic()), "stepx4", {"toy": False})
+
+
+def test_recover_unbound_fit_and_reject_stale_receipt(tmp_path, monkeypatch):
+    args = study.options(["timing", "--toy", "--hosts", "stepx4", "--root", str(tmp_path)])
+    run = study.Transformers(args, study.plan(args))
+    cache = run.cache("stepx4")
+    receipt = cache.with_suffix(".calibration.json")
+    original = study.publish
+
+    def fail(path, *args, **kwargs):
+        if path == receipt:
+            raise OSError("simulated interruption before receipt")
+        return original(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(study, "publish", fail)
+        with pytest.raises(OSError, match="interruption"):
+            run.setup("stepx4")
+    assert cache.is_file() and not receipt.exists() and not run.checkpoint("stepx4").exists()
+    cache.write_bytes(b"unused orphan file")
+    run.setup("stepx4").close()
+    assert study.read(receipt)["means"] == study.sha(cache)
+    receipt.write_text("{}")
+    with pytest.raises(ValueError, match="stale calibration"):
+        run.setup("stepx4")
+
+
+def test_only_one_detector_or_combination_coordinator(tmp_path):
+    for args in (
+        ["detect", "--shard", "1"],
+        ["combine-timings", "--shard", "2"],
+        ["detect", "--detector-retries", "-1"],
+    ):
+        with pytest.raises(SystemExit):
+            study.main([*args, "--cards", "4", "--usd", "4", "--root", str(tmp_path)])
+    assert not list(tmp_path.iterdir())

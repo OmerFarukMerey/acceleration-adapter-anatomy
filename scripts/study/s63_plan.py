@@ -7,13 +7,15 @@ import hashlib
 import json
 import math
 import os
-from contextlib import contextmanager
+import re
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 import tempfile
 import time
 import uuid
 
 ARMS = ("base", "full", "mean", "reciprocal", "prompt_only", "noise_only", "both")
+CARD_COUNTS = (1, 2, 4)
 PAIRED = frozenset(ARMS[3:])
 DEV = ("lcm", "hyper4", "flash")
 ALL = DEV + ("tcd", "pcm")
@@ -30,6 +32,68 @@ DEFAULTS = dict(
     rate=0.89,
 )
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _worker(cards, shard):
+    if type(cards) is not int or cards not in CARD_COUNTS or type(shard) is not int or not 0 <= shard < cards:
+        raise ValueError("expected 1, 2 or 4 cards and a valid zero-based shard")
+
+
+def validate_devices(ids):
+    if isinstance(ids, (str, bytes)):
+        raise ValueError("expected a sequence of GPU identifiers")
+    ids = [str(s).strip() for s in ids]
+    if (
+        not ids
+        or len(set(ids)) != len(ids)
+        or any(not re.fullmatch(r"0|[1-9][0-9]*|(?:GPU|MIG)-[A-Za-z0-9][A-Za-z0-9/-]*", s) for s in ids)
+    ):
+        raise ValueError("expected distinct CUDA GPU identifiers")
+    return ids
+
+
+def device_ids(cards):
+    """Select visible physical identifiers before forking isolated CUDA workers."""
+    _worker(cards, 0)
+    visible = os.getenv("CUDA_VISIBLE_DEVICES")
+    if visible is None:
+        return list(map(str, range(cards)))
+    ids = validate_devices(visible.split(","))
+    if len(ids) < cards:
+        raise ValueError(f"CUDA_VISIBLE_DEVICES must provide {cards} distinct usable GPU identifiers")
+    return ids[:cards]
+
+
+def timing_suffix(cards, shard):
+    _worker(cards, shard)
+    return f"-shard-{shard}" if cards > 1 else ""
+
+
+@contextmanager
+def producer_lock(path, cards, shard):
+    """Refuse overlapping generation/score/timing workers, even across different card counts.
+
+    Pair assignments are nested modulo 1, 2 and 4. Lock each of this shard's
+    four-way residues. The OS releases the locks even on an unhandled exit.
+    """
+    _worker(cards, shard)
+    folder = Path(path) / "workers"
+    folder.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as stack:
+        for lane in range(shard, max(CARD_COUNTS), cards):
+            f = stack.enter_context((folder / f"{lane}.lock").open("a"))
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise RuntimeError(f"overlapping worker on {path} (shard {shard}/{cards})") from exc
+        yield
+
+
+def detector_starts(queries, block_queries, cards):
+    """Upper bound on evaluator starts. Keep up to four predicates per recipient together."""
+    if block_queries < 4 or queries < 0:
+        raise ValueError("invalid detector work size")
+    return cards * math.ceil(queries / (cards * (block_queries - 3)))
 
 
 def canon(obj):
@@ -138,8 +202,9 @@ def forecast(
 ):
     """Cold standalone workload, no reciprocal reuse. Setup covers launches and imports."""
     cfg = rates(**(cfg or {}))
-    if cards not in (1, 2) or not math.isfinite(usd) or usd <= 0:
-        raise ValueError("one or two active cards and a finite positive dollar allowance required")
+    _worker(cards, 0)
+    if not math.isfinite(usd) or usd <= 0:
+        raise ValueError("a finite positive dollar allowance is required")
     if phase not in ("s63", "s65", "knockout", "s66", "s67", "s67-donor"):
         raise ValueError("unknown phase")
     tr = phase.startswith("s67")
@@ -182,9 +247,8 @@ def forecast(
     checks, paired_checks = workers * (4 if not tr else 5), workers * 3
     if phase in ("s65", "knockout", "s66"):
         checks += workers * (4 + (2 * (count // 5) if phase == "s66" else 0))
-    # One launch per full detector block plus a possible short tail.
-    detector_starts = math.ceil(queries / (block_queries - 3))
-    setup = cfg["setup"] * (cards * 1.25 + detector_starts / 6)
+    starts = detector_starts(queries, block_queries, cards)
+    setup = cfg["setup"] * (cards * 1.25 + starts / 6)
     work = dict(
         generation=jobs * single + dual * paired,
         scoring=outputs * cfg["score"],
@@ -218,10 +282,11 @@ def forecast(
         "active_cards": cards,
         "assumptions": cfg,
         "setup_gpu_seconds": setup,
-        "detector_starts_upper": detector_starts,
+        "detector_starts_upper": starts,
         "work_gpu_seconds": work,
         "gpu_hours": total,
         "ideal_elapsed_hours": total / cards,
+        "machine_usd_per_hour": cards * cfg["rate"],
         "estimated_usd": total * cfg["rate"],
         "allowance_usd": usd,
         "within_allowance": total * cfg["rate"] <= usd,
@@ -238,8 +303,7 @@ class Ledger:
     """
 
     def __init__(self, root, usd, cfg, *, synthetic=False, cards=1, shard=0):
-        if cards not in (1, 2) or not 0 <= shard < cards:
-            raise ValueError("invalid worker")
+        _worker(cards, shard)
         self.cards, self.shard = cards, shard
         if not math.isfinite(usd) or usd <= 0:
             raise ValueError("positive finite budget required")
@@ -261,7 +325,9 @@ class Ledger:
             publish(file, data, replace=True)
 
     @contextmanager
-    def block(self, name, seconds, remaining=None):
+    def block(self, name, seconds, remaining=None, *, shard=None):
+        shard = self.shard if shard is None else shard
+        _worker(self.cards, shard)
         if self.synthetic:
             yield
             return
@@ -285,7 +351,7 @@ class Ledger:
                 start=time.time(),
                 pid=os.getpid(),
                 cards=self.cards,
-                shard=self.shard,
+                shard=shard,
                 remaining_seconds=remaining,
                 rate_usd_per_hour=self.cfg["rate"],
                 retry_fraction=self.cfg["retry"],

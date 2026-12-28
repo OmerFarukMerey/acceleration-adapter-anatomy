@@ -54,7 +54,25 @@ The `detect` wrapper uses the S47 command form below on each block. It records t
 "$geneval_python" "$geneval_script" "$block_input" --outfile "$block_results" --model-path "$geneval_weights"
 ```
 
-The `--queries` bound counts individual predicates and must fit all four spatial questions. The wrapper keeps each image's predicates together. Retry with the same arguments to reuse verified completed blocks. A failed attempt leaves diagnostics in `detector/blocks/`. The merged `detector/results.jsonl` retains all verdicts. Import checks filenames, metadata, booleans, required detections and image bindings. Missing queries go to `detector/failures.json` and block inference. Duplicate or stale verdicts cause an error. Preserve failed outputs for diagnosis. Avoid combining outputs from different runs.
+### Parallel detection and restart
+
+The [Vast.ai launcher](../scripts/study/vast.py) coordinates detection after all generation and scoring workers finish. For a manual run, choose the following command **in place of the single-card detect step** above. Run it once on the shared POSIX volume, with access to every requested GPU. The example assumes the visible GPU identifiers are 0–3. Preserve any device restrictions assigned by your machine administrator.
+
+```sh
+CUDA_VISIBLE_DEVICES=0,1,2,3 run_s64_pilot detect --cards 4 --queries 4096 --detector-retries 1
+run_s64_pilot import-detector
+run_s64_pilot analyze
+```
+
+One coordinator starts at most one GenEval process per card and sets the child's `CUDA_VISIBLE_DEVICES` to its assigned identifier. Each child sees a single GPU. Omit `--shard` for this command. The same scheduling applies to S65, S66 and S67. For other rates and per-stage allowances, pass the same `--rate` per GPU-hour and `--usd` as for generation. Keep using the launcher if it is tracking whole-machine costs.
+
+`--queries` caps predicates per subprocess and must be at least four. Each recipient's questions stay together. The multi-card planner rounds up to complete waves of blocks, with one block per GPU in the first wave whenever there are at least as many eligible images as devices. Available workers then claim queued blocks. A 13,440-query pilot at the default limit on four cards uses four blocks. The corresponding 179,200-query confirmation uses 44. Startup and processing time contribute to each reservation.
+
+Each attempt gets a separate directory in `detector/blocks/` with its input symlinks, log and raw output. A nonzero evaluator exit or incomplete block can be retried up to `--detector-retries` additional times per block per invocation, default zero. Every retry requests a fresh budget reservation. A refused reservation stops dispatch. On interruption, rerun the same command with the same card count, query limit, Python executable, evaluator and weights. A directory lock prevents concurrent coordinators, including while orphaned evaluator processes are still active. Verified completed blocks are reused. Preserve failed outputs for diagnosis.
+
+The coordinator validates block membership, metadata, boolean verdicts and detection details before checkpointing. It merges in deterministic image and predicate order, replacing temporary attempt paths in the merged verdicts with stable paths relative to the detector directory. `detector/complete.json` binds the merged checksum to the manifest. Its `timings` list gives the successful attempt's block number, device, shard, predicates and seconds including process startup and validation. The top-level `seconds` sums those block durations. Concurrent elapsed time will differ. The workload ledger also accounts for failed attempts. An interrupted merge can be rebuilt by rerunning detection.
+
+Import checks filenames, metadata, booleans, required detections and image bindings. Missing queries in manual imports go to `detector/failures.json` and block inference. Managed runs require the complete merge receipt. Duplicate or stale verdicts cause an error. Avoid combining outputs from different runs.
 
 | Task | Predicates per image | Decision |
 | --- | ---: | --- |

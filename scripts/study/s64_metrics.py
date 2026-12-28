@@ -10,14 +10,17 @@ from __future__ import annotations
 
 import base64
 import csv
+import fcntl
 import hashlib
 import json
 import os
 import random
 import subprocess
+import threading
 import time
-from collections import Counter, defaultdict
-from contextlib import nullcontext
+from collections import Counter, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack, contextmanager
 from importlib.metadata import version
 from pathlib import Path
 
@@ -262,7 +265,7 @@ def _requests(r):
         yield attr, meta
 
 
-def _binding(records, detector):
+def _binding(records, detector, hashes=None):
     identities = [
         [
             _identity(r),
@@ -274,11 +277,17 @@ def _binding(records, detector):
             r["target_attribute"],
             r["donor_attribute"],
             r["foil"],
-            _file_hash(r["image"]),
+            hashes[r["image"]] if hashes is not None else _file_hash(r["image"]),
         ]
         for r in records
     ]
     return _digest(_json([detector, identities]).encode())
+
+
+def _input_digest(entries):
+    """Bind each physical predicate to its metadata and actual input pixels at export."""
+    index = {rel: _digest(_json([meta, checksum]).encode()) for rel, meta, checksum in entries}
+    return _digest(_json(index).encode())
 
 
 def query_count(records):
@@ -301,16 +310,39 @@ def _layout(records, binding):
             yield f"{folder:05d}/samples/{sample:04d}.png", i, attr, meta
 
 
+@contextmanager
+def _exclusive_detector(root):
+    """One producer per destination. Children inherit the lock if their coordinator dies."""
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "detector.lock").open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"detector already running in {root}") from exc
+        yield handle.fileno()
+
+
 def export_detector(records, directory, *, evaluator=None, weights=None, toy=False):
     """Run evaluate_images.py <directory>/input --outfile <directory>/results.jsonl --model-path <weights>."""
-    root = Path(directory)
+    # Compute relative links in one canonical tree even under symlinked mounts.
+    root = Path(directory).resolve()
+    with _exclusive_detector(root):
+        return _export_detector(records, root, evaluator, weights, toy)
+
+
+def _export_detector(records, root, evaluator, weights, toy):
     rows = list(_eligible(records))
     if not rows:
         raise ValueError("no compatible images")
     detector = {"toy": True} if toy else detector_versions(evaluator, weights)
+    hashes = {r["image"]: _file_hash(r["image"]) for r in rows}
+    binding = _binding(rows, detector, hashes)
     manifest = {
         "version": 1,
-        "binding": _binding(rows, detector),
+        "binding": binding,
+        "inputs": _input_digest(
+            (rel, meta, hashes[rows[i]["image"]]) for rel, i, _, meta in _layout(rows, binding)
+        ),
         "images": len(rows),
         "queries": query_count(rows),
         "detector": detector,
@@ -348,6 +380,23 @@ def _classify(r, answer):
     return "other", r["task"] == "color" and answer == r["foil"]
 
 
+def _check_verdict(row, meta, key):
+    if (
+        row["prompt"] != meta["prompt"]
+        or row["tag"] != meta["tag"]
+        or json.loads(row["metadata"]) != meta
+        or type(row["correct"]) is not bool
+    ):
+        raise ValueError(f"unexpected GenEval metadata {key}")
+    details = json.loads(row["details"])
+    if not isinstance(details, dict) or not all(isinstance(boxes, list) for boxes in details.values()):
+        raise ValueError(f"malformed GenEval detection details {key}")
+    absent = any(not details.get(obj["class"]) for obj in meta["include"])
+    if absent and row["correct"]:
+        raise ValueError(f"inconsistent detections {key}")
+    return absent
+
+
 def import_detector(records, directory, *, evaluator=None, weights=None):
     """Accept S47-format verdicts. Missing rows are scorer failures, never object misses."""
     root = Path(directory)
@@ -361,6 +410,17 @@ def import_detector(records, directory, *, evaluator=None, weights=None):
         raise ValueError("detector images or cases changed")
     if not manifest["detector"].get("toy") and manifest["detector"] != detector_versions(evaluator, weights):
         raise ValueError("detector version changed")
+    if (root / "run.json").exists():
+        # The direct external import bridge has no coordinator plan. For managed
+        # jobs also require the receipt of a complete, validated merge.
+        summary = root / "complete.json"
+        if not summary.is_file():
+            raise ValueError("incomplete managed detector run")
+        receipt = json.loads(summary.read_text())
+        if receipt["binding"] != manifest["binding"] or receipt["sha256"] != _file_hash(
+            root / "results.jsonl"
+        ):
+            raise ValueError("changed combined detector output")
     expected = {rel: (i, attr, meta) for rel, i, attr, meta in _layout(rows, manifest["binding"])}
     if len(expected) != manifest["queries"]:
         raise ValueError("detector query count changed")
@@ -376,20 +436,8 @@ def import_detector(records, directory, *, evaluator=None, weights=None):
             i, attr, meta = expected.pop(key)
             if (root / "input" / key).resolve() != Path(rows[i]["image"]).resolve():
                 raise ValueError(f"stale GenEval input {key}")
-            if (
-                row["prompt"] != meta["prompt"]
-                or row["tag"] != meta["tag"]
-                or json.loads(row["metadata"]) != meta
-                or type(row["correct"]) is not bool
-            ):
-                raise ValueError(f"unexpected GenEval metadata {key}")
-            details = json.loads(row["details"])
-            if not isinstance(details, dict) or not all(
-                isinstance(boxes, list) for boxes in details.values()
-            ):
-                raise ValueError(f"malformed GenEval detection details {key}")
-            absent = any(not details.get(obj) for obj in (rows[i]["object"], rows[i]["reference"]) if obj)
-            if missing.setdefault(i, absent) != absent or (absent and row["correct"]):
+            absent = _check_verdict(row, meta, key)
+            if missing.setdefault(i, absent) != absent:
                 raise ValueError(f"inconsistent detections {key}")
             if row["correct"]:
                 hits[i].append(attr)
@@ -411,125 +459,297 @@ def import_detector(records, directory, *, evaluator=None, weights=None):
     return [{**r, **verdicts.get(_identity(r), {})} for r in records]
 
 
-def _blocks(root, manifest, limit):
-    """Keep all predicates for one sample together, even at a block boundary."""
+def _blocks(root, manifest, limit, workers=1):
+    """Keep each image's predicates together, in deterministic input order."""
+    from s63_plan import detector_starts
+
     prompts = defaultdict(list)
+    metadata = {}
     for folder in sorted((root / "input").iterdir()):
         meta = json.loads((folder / "metadata.jsonl").read_text())
         if meta["s64_binding"] != manifest["binding"]:
             raise ValueError("stale detector metadata")
+        metadata[folder.name] = meta
         prompts[meta["prompt"]].append(folder)
-    block = []
+    groups = []
     for folders in prompts.values():
         samples = [sorted(p.name for p in (folder / "samples").glob("*.png")) for folder in folders]
         if not samples[0] or any(s != samples[0] for s in samples):
             raise ValueError("incomplete detector question group")
-        if len(folders) > limit:
+        if len(folders) > min(limit, 4):
             raise ValueError("detector block too small for one complete question group")
         for name in samples[0]:
-            if len(block) + len(folders) > limit:
+            groups.append([f"{f.name}/samples/{name}" for f in folders])
+    if len(groups) != manifest["images"] or sum(map(len, groups)) != manifest["queries"]:
+        raise ValueError("incomplete detector layout")
+
+    # A caller can rerun the coordinator directly, after a link or its target
+    # changed. Verify before reserving any device or reusing any receipt.
+    def inputs():
+        hashes = {}
+        for group in groups:
+            for rel in group:
+                source = (root / "input" / rel).resolve(strict=True)
+                if source not in hashes:
+                    hashes[source] = _file_hash(source)
+                yield rel, metadata[rel.split("/")[0]], hashes[source]
+
+    if _input_digest(inputs()) != manifest["inputs"]:
+        raise ValueError("stale detector inputs")
+    if workers == 1:
+        # Retain the serial packing convention.
+        block = []
+        for group in groups:
+            if len(block) + len(group) > limit:
                 yield block
                 block = []
-            block.extend(f"{f.name}/samples/{name}" for f in folders)
-    if block:
+            block.extend(group)
+        if block:
+            yield block
+        return
+    # Round up to a full wave of launches, even for a small pilot. A cut
+    # after an indivisible image can overshoot the target by at most three.
+    total = manifest["queries"]
+    count = min(len(groups), detector_starts(total, limit, workers))
+    i = done = 0
+    for j in range(1, count + 1):
+        target = total * j // count
+        block = []
+        while i < len(groups) - (count - j) and (not block or done < target):
+            block.extend(groups[i])
+            done += len(groups[i])
+            i += 1
+        if not block or len(block) > limit:
+            raise ValueError("invalid detector partition")
         yield block
 
 
-def run_detector(directory, evaluator, weights, *, python, block_size=4096, callback=None):
-    """Run the official evaluator in bounded blocks under a caller-owned budget context.
+def _validated_part(root, rels, out):
+    """Verify every raw answer before checkpointing. Normalize only its temporary filename."""
+    answers, metas, missing = {}, {}, {}
+    expected = set(rels)
+    with out.open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            key = "/".join(Path(row["filename"]).parts[-3:])
+            if key not in expected:
+                raise ValueError(f"unexpected or repeated detector answer {key}")
+            expected.remove(key)
+            folder, _, name = key.split("/")
+            if folder not in metas:
+                metas[folder] = json.loads((root / "input" / folder / "metadata.jsonl").read_text())
+            meta = metas[folder]
+            absent = _check_verdict(row, meta, key)
+            if missing.setdefault((meta["prompt"], name), absent) != absent:
+                raise ValueError(f"inconsistent detections {key}")
+            answers[key] = _json(dict(row, filename="input/" + key))
+    if expected:
+        raise ValueError("incomplete detector block")
+    return "".join(answers[key] + "\n" for key in rels).encode()
 
-    Completed blocks are immutable. A failed attempt keeps its stdout, stderr and
-    partial judgments for diagnosis. Retry with the same block size and environment.
-    """
-    root = Path(directory).resolve()
-    manifest = json.loads((root / "manifest.json").read_text())
-    if manifest["detector"] != detector_versions(evaluator, weights):
-        raise ValueError("detector version changed")
-    blocks = list(_blocks(root, manifest, block_size))
-    if sum(map(len, blocks)) != manifest["queries"]:
-        raise ValueError("incomplete detector layout")
-    plan = dict(manifest=manifest, block_size=block_size, python=str(python))
-    config = root / "run.json"
-    combined = root / "results.jsonl"
-    if config.exists():
-        if json.loads(config.read_text()) != plan:
-            raise ValueError("detector block plan changed")
-    elif combined.exists():
-        raise ValueError("refusing to replace external detector output")
+
+def _attempt(root, j, rels, binding, evaluator, weights, python, device, shard, lock_fd):
+    # A fresh directory prevents GenEval silently reusing a partial outfile.
+    block = root / "blocks" / f"{j:05d}"
+    attempt = block / str(time.time_ns())
+    inputs = attempt / "input"
+    out = attempt / "results.jsonl"
+    for rel in rels:
+        sample = inputs / rel
+        sample.parent.mkdir(parents=True, exist_ok=True)
+        metadata = sample.parent.parent / "metadata.jsonl"
+        if not metadata.exists():
+            metadata.symlink_to(root / "input" / metadata.parent.name / metadata.name)
+        sample.symlink_to(root / "input" / rel)
+    command = [
+        str(python),
+        str(Path(evaluator).resolve()),
+        str(inputs),
+        "--outfile",
+        str(out),
+        "--model-path",
+        str(Path(weights).resolve()),
+    ]
+    env = os.environ.copy()
+    if device is not None:
+        env["CUDA_VISIBLE_DEVICES"] = device
+    started = time.monotonic()
+    info = dict(block=j, device=device, shard=shard, queries=len(rels))
+    try:
+        with (attempt / "evaluator.log").open("wb") as log:
+            subprocess.run(
+                command, stdout=log, stderr=subprocess.STDOUT, check=True, env=env, pass_fds=(lock_fd,)
+            )
+        _validated_part(root, rels, out)
+    except Exception as exc:
+        _write(attempt / "error.json", dict(**info, seconds=time.monotonic() - started, error=str(exc)))
+        raise
+    _write(
+        block / "receipt.json",
+        dict(
+            **info,
+            binding=binding,
+            seconds=time.monotonic() - started,
+            attempt=attempt.name,
+            sha256=_file_hash(out),
+        ),
+    )
+
+
+def _dispatch(blocks, pending, devices, retries, callback, execute):
+    """Reserve a block atomically with dequeue. Never retry a refused budget."""
+    if not pending:
+        return
+    remaining = sum(len(blocks[j]) for j in pending)
+    # Give each requested device work even on very small timing probes. For
+    # longer queues the next available device picks up the next ready block.
+    workers = min(len(devices), len(pending))
+    initial = {shard: pending.popleft() for shard in range(workers)}
+    mutex = threading.Lock()
+    stop = threading.Event()
+    failed = Counter()
+
+    def worker(shard):
+        nonlocal remaining
+        while not stop.is_set():
+            retryable = False
+            try:
+                with ExitStack() as charge:
+                    with mutex:
+                        if (shard not in initial and not pending) or stop.is_set():
+                            return
+                        j = initial[shard] if shard in initial else pending[0]
+                        n = len(blocks[j])
+                        if callback:
+                            kw = (
+                                dict(shard=shard, remaining_blocks=len(initial) + len(pending))
+                                if len(devices) > 1
+                                else {}
+                            )
+                            try:
+                                charge.enter_context(callback(j, n, remaining, **kw))
+                            except Exception:
+                                # Set while holding the queue lock. No other
+                                # worker can reserve after a budget refusal.
+                                stop.set()
+                                raise
+                        if shard in initial:
+                            del initial[shard]
+                        else:
+                            pending.popleft()
+                        remaining -= n
+                    try:
+                        execute(j, shard)
+                    except (subprocess.CalledProcessError, ValueError, FileNotFoundError):
+                        retryable = True
+                        raise
+            except Exception:
+                with mutex:
+                    if not retryable or failed[j] >= retries:
+                        stop.set()
+                        raise
+                    failed[j] += 1
+                    remaining += n
+                    pending.append(j)
+
+    if len(devices) == 1:
+        worker(0)
     else:
-        _write(config, plan)
-    remaining = manifest["queries"]
-    parts = []
-    elapsed = 0.0
-    for j, rels in enumerate(blocks):
-        block = root / "blocks" / f"{j:05d}"
-        receipt = block / "receipt.json"
-        binding = _digest(_json([plan, rels]).encode())
-        if not receipt.exists():
-            # Use a new attempt on retry. GenEval can silently reuse stale
-            # verdicts if its outfile already exists.
-            attempt = block / str(time.time_ns())
-            inputs = attempt / "input"
-            out = attempt / "results.jsonl"
-            for rel in rels:
-                sample = inputs / rel
-                sample.parent.mkdir(parents=True, exist_ok=True)
-                metadata = sample.parent.parent / "metadata.jsonl"
-                if not metadata.exists():
-                    metadata.symlink_to(root / "input" / metadata.parent.name / metadata.name)
-                sample.symlink_to(root / "input" / rel)
-            command = [
-                str(python),
-                str(Path(evaluator).resolve()),
-                str(inputs),
-                "--outfile",
-                str(out),
-                "--model-path",
-                str(Path(weights).resolve()),
-            ]
-            context = callback(j, len(rels), remaining) if callback else nullcontext()
-            with context:
-                started = time.monotonic()
-                try:
-                    with (attempt / "evaluator.log").open("wb") as log:
-                        subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
-                    with out.open() as stream:
-                        keys = []
-                        for line in stream:
-                            answer = json.loads(line)
-                            if json.loads(answer["metadata"])["s64_binding"] != manifest["binding"]:
-                                raise ValueError("stale verdicts in detector block")
-                            keys.append("/".join(Path(answer["filename"]).parts[-3:]))
-                    if sorted(keys) != sorted(rels):
-                        raise ValueError("incomplete or repeated detector block")
-                except Exception as exc:
-                    _write(attempt / "error.json", dict(seconds=time.monotonic() - started, error=str(exc)))
-                    raise
-                _write(
-                    receipt,
-                    dict(
-                        binding=binding,
-                        queries=len(rels),
-                        seconds=time.monotonic() - started,
-                        attempt=attempt.name,
-                        sha256=_file_hash(out),
-                    ),
-                )
-        data = json.loads(receipt.read_text())
-        part = block / data["attempt"] / "results.jsonl"
-        if data["binding"] != binding or _file_hash(part) != data["sha256"]:
-            raise ValueError("stale detector block")
-        parts.append(part)
-        remaining -= len(rels)
-        elapsed += data["seconds"]
-    tmp = combined.with_suffix(".part")
-    with tmp.open("wb") as stream:
-        for part in parts:
-            stream.write(part.read_bytes().rstrip(b"\n") + b"\n")
-    if combined.exists() and _file_hash(combined) != _file_hash(tmp):
-        raise ValueError("changed combined detector output")
-    os.replace(tmp, combined)
-    return dict(blocks=len(blocks), queries=manifest["queries"], seconds=elapsed, sha256=_file_hash(combined))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(worker, i) for i in range(workers)]
+            try:
+                for future in as_completed(futures):
+                    future.result()
+            finally:
+                stop.set()
+
+
+def run_detector(
+    directory, evaluator, weights, *, python, block_size=4096, callback=None, devices=None, retries=0
+):
+    """Run one queue of predicate blocks with one isolated evaluator process per GPU.
+
+    For multiple devices the budget callback also receives shard and remaining_blocks.
+    Both remaining counts include the block being reserved and exclude in-flight work.
+    """
+    from s63_plan import CARD_COUNTS, validate_devices
+
+    if type(retries) is not int or retries < 0 or type(block_size) is not int or block_size < 4:
+        raise ValueError("invalid detector retry count or block size")
+    if devices is None:
+        devices = [None]
+    else:
+        if not isinstance(devices, (list, tuple)) or len(devices) not in CARD_COUNTS:
+            raise ValueError("invalid detector devices")
+        devices = validate_devices(devices)
+    root = Path(directory).resolve()
+    with _exclusive_detector(root) as lock_fd:
+        manifest = json.loads((root / "manifest.json").read_text())
+        if manifest["detector"] != detector_versions(evaluator, weights):
+            raise ValueError("detector version changed")
+        blocks = list(_blocks(root, manifest, block_size, len(devices)))
+        plan = dict(manifest=manifest, block_size=block_size, python=str(python), cards=len(devices))
+        config = root / "run.json"
+        combined = root / "results.jsonl"
+        if config.exists():
+            if json.loads(config.read_text()) != plan:
+                raise ValueError("detector block plan changed")
+        elif combined.exists():
+            raise ValueError("refusing to replace external detector output")
+        else:
+            _write(config, plan)
+
+        bindings = [_digest(_json([plan, rels]).encode()) for rels in blocks]
+
+        def receipt(j):
+            block = root / "blocks" / f"{j:05d}"
+            data = json.loads((block / "receipt.json").read_text())
+            part = block / data["attempt"] / "results.jsonl"
+            if (
+                data["binding"] != bindings[j]
+                or data["queries"] != len(blocks[j])
+                or data["block"] != j
+                or _file_hash(part) != data["sha256"]
+            ):
+                raise ValueError("stale detector block")
+            return part, data
+
+        pending = deque()
+        for j in range(len(blocks)):
+            if (root / "blocks" / f"{j:05d}" / "receipt.json").exists():
+                receipt(j)
+            else:
+                pending.append(j)
+        if pending and combined.exists():
+            raise ValueError("missing detector receipt for existing output")
+
+        def execute(j, shard):
+            _attempt(
+                root, j, blocks[j], bindings[j], evaluator, weights, python, devices[shard], shard, lock_fd
+            )
+
+        _dispatch(blocks, pending, devices, retries, callback, execute)
+        timings = []
+        tmp = combined.with_suffix(".part")
+        with tmp.open("wb") as stream:
+            for j, rels in enumerate(blocks):
+                part, data = receipt(j)
+                stream.write(_validated_part(root, rels, part))
+                timings.append({k: data[k] for k in ("block", "device", "shard", "queries", "seconds")})
+        checksum = _file_hash(tmp)
+        if combined.exists() and _file_hash(combined) != checksum:
+            raise ValueError("changed combined detector output")
+        os.replace(tmp, combined)
+        result = dict(
+            blocks=len(blocks),
+            queries=manifest["queries"],
+            seconds=sum(r["seconds"] for r in timings),
+            timings=timings,
+            sha256=checksum,
+            binding=manifest["binding"],
+        )
+        _write(root / "complete.json", result)
+        return result
 
 
 _RUBRIC = """For each image, record a single visible attribute of the named object in response.

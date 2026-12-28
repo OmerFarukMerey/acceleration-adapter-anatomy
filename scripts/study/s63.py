@@ -8,8 +8,8 @@ import math
 import os
 from pathlib import Path
 
-from s63_plan import DEFAULTS, ROOT, code_id, digest, forecast, rates, read
-from s63_run import Run, create_manifest, freeze
+from s63_plan import CARD_COUNTS, DEFAULTS, ROOT, code_id, digest, forecast, rates, read
+from s63_run import Run, combine_timings, create_manifest, freeze
 
 
 def options(argv=None):
@@ -51,7 +51,7 @@ def options(argv=None):
     p.add_argument("--pairs", type=int)
     p.add_argument("--seeds", type=int, choices=(2, 4))
     p.add_argument("--hosts", type=lambda x: x.split(","))
-    p.add_argument("--cards", type=int, choices=(1, 2), default=1)
+    p.add_argument("--cards", type=int, choices=CARD_COUNTS, default=1)
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--usd", type=float, default=5.0)
     for k in DEFAULTS:
@@ -66,6 +66,7 @@ def options(argv=None):
     p.add_argument("--weights", type=Path)
     p.add_argument("--evaluator", type=Path)
     p.add_argument("--detector-python", default="python")
+    p.add_argument("--detector-retries", type=int, default=0)
     p.add_argument("--queries", type=int, default=4096)
     p.add_argument("--audit-n", type=int, default=100)
     p.add_argument("--amendments", type=Path)
@@ -82,9 +83,12 @@ def options(argv=None):
         not 0 <= a.shard < a.cards
         or min(a.block, a.repeats, a.batch, a.audit_n) < 1
         or a.queries < 4
+        or a.detector_retries < 0
         or (a.max_blocks is not None and a.max_blocks < 1)
     ):
         p.error("bad shard or block size")
+    if a.command == "detect" and a.shard:
+        p.error("detect uses one coordinator with --cards and all requested devices visible")
     if not all(math.isfinite(b) and 0 < b < 1 for b in [*a.budgets, a.budget]) or len(set(a.budgets)) != len(
         a.budgets
     ):
@@ -98,17 +102,27 @@ def options(argv=None):
         p.error("synthetic runs cannot use confirmation")
     known = {}
     if a.timings:
-        data = read(a.timings)
+        original = read(a.timings)
+        data = dict(original)
         if (
             data.pop("digest", None) != digest(data)
-            or data["synthetic"]
+            or data["synthetic"] is not a.toy
             or data["code"] != code_id()
             or data["batch"] != a.batch
+            or data["cards"] != a.cards
+            or data.get("stage") != "s63"
             or a.stage.startswith("s67")
+            or combine_timings(data.get("workers", [original])) != original
         ):
             p.error("unverified or incompatible timing data")
         known = data["rates"]
-    a.cfg = rates(**{**known, **{k: getattr(a, k) for k in DEFAULTS if getattr(a, k) is not None}})
+        if set(known) != {"single", "dual", "score"}:
+            p.error("incomplete timing data")
+        rates(**known)
+    cfg = rates(**{k: getattr(a, k) for k in DEFAULTS})
+    for k, value in known.items():
+        cfg[k] = value if getattr(a, k) is None else max(cfg[k], value)
+    a.cfg = cfg
     return a
 
 

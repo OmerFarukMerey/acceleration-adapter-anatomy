@@ -162,3 +162,155 @@ def test_confirmation_digest_revalidated_before_any_model(tmp_path, monkeypatch)
     launch.command = "pilot"
     with pytest.raises(ValueError, match="explicit"):
         runner.Run(launch)
+
+
+def test_four_card_work_is_paired_and_rotated():
+    from collections import Counter
+    from s64_manifest import make_manifest
+
+    m = make_manifest("pilot", 64, 2, ["lcm", "flash"])
+    workers = [[c for c in m["cases"] if runner.assigned(c, i, 4)] for i in range(4)]
+    pairs = [{c["pair"] for c in worker} for worker in workers]
+    assert len(set.union(*pairs)) == sum(map(len, pairs)) == 64
+    for i, worker in enumerate(workers):
+        assert len(worker) == len(m["cases"]) // 4
+        assert all(runner.assigned(c, i % 2, 2) for c in worker)
+        assert Counter(c["task"] for c in worker) == dict(color=64, count=32, spatial=16, unrelated=16)
+    p = forecast(cards=4, pairs=8, cfg={"rate": 1.266 / 4})
+    assert p["cases"] == 96 and p["detector_starts_upper"] == 4
+    assert p["machine_usd_per_hour"] == 1.266
+    assert p["estimated_usd"] == pytest.approx(p["ideal_elapsed_hours"] * 1.266)
+
+
+def test_worker_visibility_and_cross_grid_locks(tmp_path, monkeypatch):
+    from s63_plan import device_ids, producer_lock
+
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    assert device_ids(4) == ["0", "1", "2", "3"]
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-abc,7, 2,4")
+    assert device_ids(4) == ["GPU-abc", "7", "2", "4"]
+    for bad in ("", "1,2", "1,3,4,1", "-1,0,1,2", "0,01,2,3"):
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", bad)
+        with pytest.raises(ValueError):
+            device_ids(4)
+    with producer_lock(tmp_path, 4, 3):
+        with producer_lock(tmp_path, 2, 0):
+            pass
+        for cards, worker in ((1, 0), (2, 1), (4, 3)):
+            with pytest.raises(RuntimeError, match="overlapping"):
+                with producer_lock(tmp_path, cards, worker):
+                    pytest.fail("overlapping card")
+    with producer_lock(tmp_path, 1, 0):
+        pass
+
+
+def test_four_card_timing_and_scoring_from_same_grid(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from s63_plan import timing_suffix
+
+    s63.run(args(tmp_path, "manifest", "--pairs", "8", "--hosts", "lcm", "--toy"))
+
+    def invoke(command, shard, *extra):
+        return s63.run(args(tmp_path, command, "--toy", "--cards", "4", "--shard", str(shard), *extra))
+
+    base = tmp_path / "s63-67/synthetic/pilot/s63"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        measurements = list(pool.map(lambda i: invoke("timing", i, "--repeats", "1"), range(4)))
+        for i, item in enumerate(measurements):
+            assert item == read(base / f"timings{timing_suffix(4, i)}.json")
+            assert runner.timing_image(base, "lcm", "full", 4, i).is_file()
+            assert item["samples"][0]["case"] == runner.timing_case("lcm", i)["id"]
+            assert item["shard"] == i
+        assert {runner.timing_case("lcm", i)["task"] for i in range(4)} == {"color", "count", "spatial"}
+        result = runner.combine_timings(measurements[::-1])
+        for k, v in result["rates"].items():
+            assert v == max(r["rates"][k] for r in measurements)
+        with pytest.raises(ValueError):
+            runner.combine_timings(measurements[:-1])
+        with pytest.raises(ValueError):
+            runner.combine_timings(measurements[:3] + measurements[:1])
+        with pytest.raises(ValueError):
+            runner.combine_timings([{**measurements[0], "rates": {"single": 0}}] + measurements[1:])
+        out = tmp_path / "combined.json"
+        publish(out, result)
+        with pytest.raises(SystemExit):
+            args(tmp_path, "plan", "--timings", str(out))
+        assert (
+            args(tmp_path, "plan", "--toy", "--cards", "4", "--timings", str(out), "--single", "1e-9").cfg[
+                "single"
+            ]
+            == result["rates"]["single"]
+        )
+        assert invoke("pilot", 0, "--max-blocks", "1", "--block", "4")["pending"] == 52
+        assert all(
+            r["pending"] == 0 for r in pool.map(lambda i: invoke("pilot", i, "--timings", str(out)), range(4))
+        )
+        assert all(
+            r["new"] == 56 for r in pool.map(lambda i: invoke("score", i, "--timings", str(out)), range(4))
+        )
+    assert s63.run(args(tmp_path, "audit", "--toy"))["complete"]
+
+
+def test_detector_coordinator_uses_visible_cards_and_budget(tmp_path, monkeypatch):
+    import s64_metrics
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "5,2,3,0")
+    s63.run(args(tmp_path, "manifest", "--pairs", "8", "--hosts", "lcm"))
+    monkeypatch.setattr(runner.Run, "records", lambda self: [])
+    monkeypatch.setattr(s64_metrics, "export_detector", lambda *a, **k: None)
+
+    def stub(*a, devices, callback, retries, **kw):
+        assert devices == ["5", "2", "3", "0"] and retries == 2
+        for i in range(4):
+            with callback(i, 1, 4 - i, shard=i, remaining_blocks=4 - i):
+                pass
+        return "ok"
+
+    monkeypatch.setattr(s64_metrics, "run_detector", stub)
+    assert s63.run(args(tmp_path, "detect", "--cards", "4", "--detector-retries", "2")) == "ok"
+    events = (tmp_path / "s63-67/real/pilot/s63/events.jsonl").read_text().splitlines()
+    assert [json.loads(e)["shard"] for e in events] == list(range(4))
+    with pytest.raises(SystemExit):
+        args(tmp_path, "detect", "--cards", "4", "--shard", "3")
+
+
+def test_four_card_simultaneous_reservations(tmp_path):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    ledger = Ledger(tmp_path, 1.0, rates(rate=1.0, retry=0.0), cards=4)
+    barrier = threading.Barrier(4, timeout=4)
+
+    def job(i):
+        with ledger.block("parallel", 900, shard=i):
+            barrier.wait()
+            if i == 0:
+                with pytest.raises(RuntimeError, match="exceeds"):
+                    with ledger.block("excess", 0.01):
+                        pytest.fail("overbooked ledger")
+            barrier.wait()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(job, range(4)))
+    state = read(tmp_path / "ledger.json")
+    assert not state["open"] and state["blocks"] == 4
+
+
+def test_peer_forecast_tracks_each_worker_without_waiting_for_slow_shard(tmp_path):
+    s63.run(args(tmp_path, "manifest", "--toy", "--pairs", "8", "--hosts", "lcm"))
+    run = runner.Run(args(tmp_path, "pilot", "--cards", "4", "--toy"))
+    # Track three peers independently, even with unfinished earlier pair IDs.
+    peers = runner._OtherWorkers()
+    jobs = [(c, "full") for c in run.cases]
+    peers.add(run, jobs, 1, lambda _: 2.0)
+    assert peers.remaining() == 48
+    for c in run.cases:
+        if runner.assigned(c, 3, 4):
+            publish(run.files(c, "full")[1], {"fixture": True})
+    assert peers.remaining() == 32
+    assert peers.remaining() == 32
+    # A fresh worker resuming with a partial grid sees the same outstanding work.
+    resumed = runner._OtherWorkers()
+    resumed.add(run, jobs, 1, lambda _: 2.0)
+    assert resumed.remaining() == peers.remaining()
+    assert resumed.hosts == {(1, "lcm"), (2, "lcm")}

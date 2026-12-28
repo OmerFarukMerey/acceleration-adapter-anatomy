@@ -251,6 +251,7 @@ without a verdict, indeterminate or not read).
 | Read | For |
 |---|---|
 | [Studies 63–67](docs/STUDIES_63_67.md) | Independent donors, restoration, compact adapters and SD3.5. [Draft protocol](docs/STUDIES_63_67_PROTOCOL.md) and offline checks. Real experiments pending. |
+| [Four-GPU execution on Vast.ai](docs/VAST.md) | Benchmark the machine, run a resumable pilot with parallel GenEval and review costs before further stages. |
 | [`paper/main.pdf`](paper/main.pdf) | The paper draft. [`paper/README.md`](paper/README.md) names the table behind each of its tables and figures |
 | [`first_presentation/`](first_presentation/) | The slides of the course talk, the script and the expected questions |
 | [`docs/ANALYSIS_PLAN.md`](docs/ANALYSIS_PLAN.md) | How the tests are read: data, margins and rules, with every later change dated under "Deviations" |

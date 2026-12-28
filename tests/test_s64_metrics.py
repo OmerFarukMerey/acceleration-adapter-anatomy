@@ -240,3 +240,245 @@ def test_audit_is_blind_and_reports_disagreements(metrics, records, tmp_path):
         f.write(sheet.read_text().splitlines()[1] + "\n")
     with pytest.raises(ValueError, match="duplicate"):
         metrics.import_audit(rows, root)
+
+
+@pytest.fixture
+def parallel_detector(metrics, records, tmp_path):
+    """Run short CPU processes with the same argument layout as the external evaluator."""
+    evaluator = tmp_path / "check.py"
+    evaluator.write_text("""
+import json, os, sys, time
+from pathlib import Path
+
+inputs, output, control = map(Path, sys.argv[1::2])
+device = os.environ["CUDA_VISIBLE_DEVICES"]
+assert device and "," not in device
+block = inputs.parent.parent.name
+(control / ("device." + device)).touch()
+if (control / "barrier").exists():
+    start = time.monotonic()
+    while len(list(control.glob("device.*"))) < 4:
+        if time.monotonic() - start > 10:
+            raise RuntimeError("the four processes did not overlap")
+        time.sleep(.01)
+if block == "00000":
+    if (control / "fail-once").exists() and not (control / "crashed").exists():
+        (control / "crashed").touch()
+        raise SystemExit(2)
+    if (control / "incomplete").exists():
+        output.touch()
+        raise SystemExit(0)
+    time.sleep(.03)  # allow later blocks to finish first
+with output.open("w") as stream:
+    for sample in sorted(inputs.glob("*/samples/*.png"), reverse=True):
+        q=json.loads((sample.parent.parent / "metadata.jsonl").read_text())
+        row=dict(filename=str(sample),prompt=q["prompt"],tag=q["tag"],metadata=json.dumps(q),
+                 details="{}",correct=False,reason="absent")
+        print(json.dumps(row), file=stream)
+""")
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    (weights / "model.pth").write_text("fixture")
+    root = tmp_path / "parallel"
+    metrics.export_detector(records, root, evaluator=evaluator, weights=weights)
+    return root, evaluator, weights
+
+
+def test_detector_benchmark_uses_two_complete_four_worker_grids(records, parallel_detector, monkeypatch):
+    import vast_bench
+    from s63_plan import rates, read
+
+    root, evaluator, weights = parallel_detector
+    devices = ["2", "4", "8", "9"]
+    (weights / "barrier").touch()
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", ",".join(devices))
+    monkeypatch.setattr(vast_bench, "timing_rows", lambda *args: records[:-1])
+    spec = dict(
+        stage_dir=str(root),
+        stage="s63",
+        cards=4,
+        ledger=str(root / "test-ledger"),
+        usd=5,
+        rates=rates(rate=0.3165),
+        evaluator=str(evaluator),
+        weights=str(weights),
+        detector_python=sys.executable,
+    )
+    result = vast_bench.detector(spec, root / "test-probes")
+    assert result["query"] >= spec["rates"]["query"]
+    short, long = result["probes"]
+    assert short["queries"] == 32 and long["queries"] >= 432
+    for probe in (short, long):
+        assert [r["device"] for r in probe["timings"]] == devices
+    ledger = read(root / "test-ledger/ledger.json")
+    assert ledger["blocks"] == 8 and not ledger["open"] and not ledger["errors"]
+
+
+def test_four_parallel_devices_ordered_merge_and_resume(metrics, records, parallel_detector, monkeypatch):
+    root, evaluator, weights = parallel_detector
+    devices = ["2", "4", "8", "9"]
+    (weights / "barrier").touch()
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", ",".join(devices))
+    reservations = []
+
+    @contextmanager
+    def reserve(j, queries, remaining, *, shard, remaining_blocks):
+        reservations.append((j, queries, remaining, shard, remaining_blocks))
+        yield
+
+    def run():
+        return metrics.run_detector(
+            root, evaluator, weights, python=sys.executable, devices=devices, callback=reserve
+        )
+
+    with metrics._exclusive_detector(root):
+        with pytest.raises(RuntimeError, match="already running"):
+            run()
+        with pytest.raises(RuntimeError, match="already running"):
+            metrics.export_detector(records, root, evaluator=evaluator, weights=weights)
+    assert not reservations
+    done = run()
+    assert metrics.os.environ["CUDA_VISIBLE_DEVICES"] == ",".join(devices)
+    assert done["blocks"] == 4 and done["queries"] == 32
+    assert [timing["device"] for timing in done["timings"]] == devices
+    assert {timing["shard"] for timing in done["timings"]} == set(range(4))
+    assert all(t["seconds"] > 0 for t in done["timings"])
+    assert sum(t["seconds"] for t in done["timings"]) == done["seconds"]
+    assert [a[4] for a in reservations] == [4, 3, 2, 1]
+    remaining = 32
+    sources = {}
+    for j, n, r, shard, _ in reservations:
+        assert r == remaining and n == done["timings"][j]["queries"]
+        assert shard == done["timings"][j]["shard"]
+        remaining -= n
+        for file in (root / "blocks" / f"{j:05d}").glob("*/input/*/samples/*.png"):
+            assert sources.setdefault(file.resolve(), j) == j
+    assert remaining == 0 and len(sources) == 10
+    labels = metrics.import_detector(records, root, evaluator=evaluator, weights=weights)
+    assert [r["semantic"] for r in labels[:-1]] == ["missing"] * 10
+    assert run() == done and len(reservations) == 4
+    # The same predicates in serial and on four devices yield the same bytes,
+    # including when later blocks finish first and the evaluator reverses rows.
+    (weights / "barrier").unlink()
+    other = root.parent / "serial"
+    metrics.export_detector(records, other, evaluator=evaluator, weights=weights)
+    one = metrics.run_detector(other, evaluator, weights, python=sys.executable, devices=["2"])
+    assert one["sha256"] == done["sha256"]
+    with (root / "results.jsonl").open("a") as stream:
+        stream.write("{}\n")
+    with pytest.raises(ValueError, match="changed combined"):
+        metrics.import_detector(records, root, evaluator=evaluator, weights=weights)
+    with pytest.raises(ValueError, match="changed combined"):
+        run()
+
+
+def test_parallel_detector_recovers_bounded_failures(metrics, parallel_detector):
+    root, evaluator, weights = parallel_detector
+    failures = []
+
+    @contextmanager
+    def reserve(j, n, remaining, **kwargs):
+        try:
+            yield
+        except Exception:
+            failures.append(j)
+            raise
+
+    def run():
+        return metrics.run_detector(
+            root,
+            evaluator,
+            weights,
+            python=sys.executable,
+            devices=["1", "0"],
+            block_size=9,
+            callback=reserve,
+            retries=1,
+        )
+
+    (weights / "incomplete").touch()
+    with pytest.raises(ValueError, match="incomplete detector block"):
+        run()
+    assert failures == [0, 0] and not (root / "results.jsonl").exists()
+    assert not (root / "complete.json").exists()
+    previous = {path: path.read_bytes() for path in root.glob("blocks/*/receipt.json")}
+    assert previous
+    (weights / "incomplete").unlink()
+    (weights / "fail-once").touch()
+    done = run()
+    assert failures == [0, 0, 0] and done["queries"] == 32
+    assert len(list(root.glob("blocks/*/*/error.json"))) == 3
+    assert all(path.read_bytes() == data for path, data in previous.items())
+    # Select a verified successful attempt (failed partial files are never reused).
+    receipt = next(iter(previous))
+    result = receipt.parent / json.loads(receipt.read_text())["attempt"] / "results.jsonl"
+    result.write_text("corrupt")
+    with pytest.raises(ValueError, match="stale detector block"):
+        run()
+
+
+def test_no_detector_retries_on_budget_rejection(metrics, parallel_detector):
+    root, evaluator, weights = parallel_detector
+    attempts = []
+
+    @contextmanager
+    def no_funds(*args, **kwargs):
+        attempts.append(args[0])
+        raise RuntimeError("allowance exhausted")
+        yield
+
+    with pytest.raises(RuntimeError, match="allowance exhausted"):
+        metrics.run_detector(
+            root,
+            evaluator,
+            weights,
+            python=sys.executable,
+            devices=list(range(4)),
+            retries=5,
+            callback=no_funds,
+        )
+    assert len(attempts) == 1 and not list(weights.glob("device.*"))
+    for devices in ([], ["0", "0"], ["0,1", "3"], ["-1"], "0123", ["0", "1", "2"]):
+        with pytest.raises(ValueError):
+            metrics.run_detector(root, evaluator, weights, python=sys.executable, devices=devices)
+
+
+def test_detector_partitions_never_split_image_predicates(metrics, parallel_detector):
+    root, _, _ = parallel_detector
+    manifest = json.loads((root / "manifest.json").read_text())
+    for n in (1, 2, 4):
+        for size in range(4, 36):
+            blocks = list(metrics._blocks(root, manifest, size, n))
+            assert len(blocks) >= n and max(map(len, blocks)) <= size
+            seen = {}
+            for j, block in enumerate(blocks):
+                for rel in block:
+                    assert seen.setdefault((root / "input" / rel).resolve(), j) == j
+            assert len(seen) == 10 and sum(map(len, blocks)) == 32
+
+
+@pytest.mark.parametrize("field", ["pixels", "predicate"])
+def test_changed_detector_inputs_block_launch(metrics, parallel_detector, field):
+    root, evaluator, weights = parallel_detector
+    image = next(root.glob("input/*/samples/*.png"))
+    if field == "pixels":
+        Image.new("RGB", (4, 4), "white").save(image.resolve())
+    else:
+        path = image.parent.parent / "metadata.jsonl"
+        meta = json.loads(path.read_text())
+        meta["include"][0]["class"] = "car"
+        path.write_text(json.dumps(meta))
+    with pytest.raises(ValueError, match="stale detector inputs"):
+        metrics.run_detector(root, evaluator, weights, python=sys.executable, devices=list(range(4)))
+    assert not list(weights.glob("device.*"))
+    assert not (root / "results.jsonl").exists()
+
+
+def test_detector_links_survive_symlinked_mount(metrics, records, tmp_path):
+    physical = tmp_path / "nested" / "persistent"
+    physical.mkdir(parents=True)
+    mounted = tmp_path / "short"
+    mounted.symlink_to(physical, target_is_directory=True)
+    metrics.export_detector(records, mounted / "detector", toy=True)
+    links = list((physical / "detector/input").glob("*/samples/*.png"))
+    assert {p.resolve(strict=True) for p in links} == {Path(r["image"]).resolve() for r in records[:-1]}

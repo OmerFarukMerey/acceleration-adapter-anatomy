@@ -3,13 +3,29 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 from importlib.metadata import version
 import io
 import json
+import math
 import os
 from pathlib import Path
 
-from s63_plan import DEFAULTS, ROOT, Ledger, code_id, digest, forecast, publish, rates, read, sha
+from s63_plan import (
+    CARD_COUNTS,
+    DEFAULTS,
+    ROOT,
+    Ledger,
+    code_id,
+    digest,
+    forecast,
+    producer_lock,
+    publish,
+    rates,
+    read,
+    sha,
+    timing_suffix,
+)
 from s63_run import Run, assigned, dispose, require_gpu, timer
 from s64_manifest import make_manifest, validate_splits
 from s67_engine import ARMS, HOSTS, Engine, Native, Synthetic, effective_config, local_files
@@ -24,6 +40,7 @@ def options(argv=None):
             "smoke",
             "sanity",
             "timing",
+            "combine-timings",
             "generate",
             "score",
             "audit",
@@ -42,7 +59,7 @@ def options(argv=None):
     p.add_argument("--donor-pairs", type=int, default=8)
     p.add_argument("--donor-hosts", type=lambda s: s.split(","))
     p.add_argument("--toy", action="store_true")
-    p.add_argument("--cards", type=int, choices=(1, 2), default=1)
+    p.add_argument("--cards", type=int, choices=CARD_COUNTS, default=1)
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--block", type=int, default=32)
     p.add_argument("--batch", type=int, default=8)
@@ -52,6 +69,7 @@ def options(argv=None):
     p.add_argument("--evaluator", type=Path)
     p.add_argument("--weights", type=Path)
     p.add_argument("--detector-python", default="python")
+    p.add_argument("--detector-retries", type=int, default=0)
     p.add_argument("--timings", type=Path)
     p.add_argument("--usd", type=float, help="total S67 allowance, shared across native, matched and donor")
     for k in sorted(DEFAULTS.keys() - {"single", "dual"}):
@@ -61,6 +79,7 @@ def options(argv=None):
         not 0 <= a.shard < a.cards
         or min(a.block, a.batch, a.repeats) < 1
         or a.queries < 4
+        or a.detector_retries < 0
         or (a.max_blocks is not None and a.max_blocks < 1)
     ):
         p.error("invalid shard, repeat count or block size")
@@ -70,8 +89,10 @@ def options(argv=None):
             p.error("smoke needs a complete one-worker synthetic run")
     if a.toy and a.command in ("export-detector", "detect"):
         p.error("toy scores already include synthetic labels")
-    if a.shard and a.command not in ("generate", "score"):
-        p.error("shard only the image and scoring passes")
+    if a.shard and a.command not in ("timing", "generate", "score"):
+        p.error("shard only the timing, image and scoring passes")
+    if a.command == "combine-timings" and (a.cards == 1 or a.timings):
+        p.error("combine-timings requires multiple cards and no --timings input")
     if a.pairs is None:
         a.pairs = 8 if a.toy else 64
     if not a.donor and (a.donor_hosts or a.donor_pairs != 8):
@@ -108,20 +129,67 @@ def design(args, donor):
     return dict(pilot, hosts=hosts, pairs=pairs, cases=cases, calibration=examples, sanity=check)
 
 
+def timing_case(host, shard):
+    """Exercise color, count and spatial queries on disjoint sanity inputs."""
+    from s63_run import timing_case as sd15_case
+
+    row = sd15_case("lcm", shard)
+    return dict(row, host=host, id=host + "-" + row["sample_id"])
+
+
+def _timing_body(record):
+    data = dict(record)
+    if data.pop("digest", None) != digest(data):
+        raise ValueError("unverified timing data")
+    return data
+
+
+def combine_timings(records):
+    """Use the slowest measured rate for each component of a complete matched grid."""
+    workers = sorted(records, key=lambda x: x["shard"])
+    cards = len(workers)
+    if cards not in CARD_COUNTS or [w["shard"] for w in workers] != list(range(cards)):
+        raise ValueError("missing or duplicate timing shard")
+    first = workers[0]
+    fields = ("cards", "code", "key", "run", "stage", "synthetic", "batch", "models", "repeats")
+    common = {k: first[k] for k in fields}
+    if first["cards"] != cards or first["stage"] not in ("s67", "s67-donor") or first["code"] != code_id():
+        raise ValueError("incomplete S67 timing grid")
+    if not first["synthetic"] and cards > 1 and len({r["visible_devices"] for r in workers}) != cards:
+        raise ValueError("expected independent physical GPUs for timing")
+    metric = "sd35_single" if first["stage"] == "s67" else "sd35_dual"
+    for w in workers:
+        _timing_body(w)
+        if any(w[k] != v for k, v in common.items()) or set(w["rates"]) != {metric, "score"}:
+            raise ValueError("timing data disagree across workers")
+        if not all(math.isfinite(x) and x > 0 for x in w["rates"].values()):
+            raise ValueError("invalid timing rate")
+    if cards == 1:
+        return dict(first)
+    payload = dict(
+        **common,
+        workers=workers,
+        worker_digests=[w["digest"] for w in workers],
+        rates={k: max(w["rates"][k] for w in workers) for k in (metric, "score")},
+    )
+    return dict(payload, digest=digest(payload))
+
+
 def plan(args):
     """No runtime packages, weights, GPU or output files needed."""
     m = design(args, args.donor)
     cfg = effective_config(args.hosts, args.setting, args.sd35)
     stage = "s67-donor" if args.donor else "s67"
-    key = digest([code_id(), args.toy, stage, m, cfg, args.batch])
+    key = digest([code_id(), args.toy, stage, m, cfg, args.batch, args.cards])
     assumptions = {k: getattr(args, k, None) for k in DEFAULTS}
     rates(**assumptions)
     args.measured = None
     if args.timings:
-        measured = read(args.timings)
-        binding = measured.pop("digest")
+        original = read(args.timings)
+        measured = _timing_body(original)
         if (
-            binding != digest(measured)
+            measured.get("cards") != args.cards
+            or combine_timings(measured.get("workers", [original])) != original
             or measured["key"] != key
             or measured["synthetic"] != args.toy
             or measured["stage"] != stage
@@ -203,8 +271,12 @@ class Transformers(Run):
         if args.timings and donor == args.donor and args.measured["run"] != self.key:
             raise ValueError("timing environment or reference run changed")
         self.examples = [(r["target"], r["stream"]) for r in self.m["calibration"]]
+        # Each worker only needs the prompts in its own shard plus calibration
+        # and preflight. Standalone sanity still validates the entire grid.
+        prompts = self.cases if args.command == "sanity" else self.shard
+        timed = timing_case(self.m["hosts"][0], args.shard) if args.command == "timing" else self.m["sanity"]
         self.texts = sorted(
-            {r[k] for r in [*self.cases, self.m["sanity"]] for k in ("target", "partner")}
+            {r[k] for r in [*prompts, self.m["sanity"], timed] for k in ("target", "partner")}
             | {t for t, _ in self.examples}
         )
 
@@ -215,7 +287,20 @@ class Transformers(Run):
         h = case["host"]
         if h not in self.provenance:
             info = read(self.checkpoint(h))["model"]
-            if sha(self.cache(h)) != info["means"]:
+            owner = self.refs or self
+            receipt = owner.cache(h).with_suffix(".calibration.json")
+            if (
+                sha(self.cache(h)) != info["means"]
+                or (self.refs and sha(owner.cache(h)) != info["means"])
+                or read(receipt)
+                != dict(
+                    run=owner.key,
+                    host=h,
+                    source=info["source"],
+                    examples=info["calibration"],
+                    means=info["means"],
+                )
+            ):
                 raise ValueError("stale calibration")
             if (
                 self.args.timings
@@ -230,38 +315,61 @@ class Transformers(Run):
         return dict(r, id=host + "-" + r["sample_id"], host=host)
 
     def calibration(self, engine, host, source):
-        """Never substitute a newly fitted calibration if an existing binding is invalid."""
+        """Fit once across all GPUs. The donor also uses the factorial calibration.
+
+        The first successful fit and its bound digest are serialized under
+        one POSIX lock. Each worker separately verifies projection and parity.
+        A failed worker cannot leave a partial cache that peers trust.
+        """
         from safetensors.torch import load, save
 
-        candidates = [self, self.refs] if self.refs else [self]
-        for src in candidates:
-            if not src.checkpoint(host).exists():
-                continue
-            receipt = read(src.checkpoint(host))
-            info = receipt["model"]
-            if (
-                receipt["run"] != src.key
-                or receipt["synthetic"] != src.toy
-                or receipt["host"] != host
-                or info["source"] != source
-                or info["calibration"] != digest(self.m["calibration"])
-                or info["means"] != sha(src.cache(host))
-            ):
-                raise ValueError("stale calibration binding")
-            data = src.cache(host).read_bytes()
-            error = engine.restore(load(data))
-            publish(self.cache(host), data)
-            return dict(
-                examples=len(self.examples),
-                site_steps=len(engine.fixed),
-                max_projection_error_l2=error,
-                grouping="all positions per site and step",
-                reused=src.key,
-            )
-        fit = engine.calibrate(self.examples)
-        data = save({f"{name}/{step}": v.contiguous().cpu() for (name, step), v in engine.fixed.items()})
-        publish(self.cache(host), data)
-        return fit
+        owner = self.refs or self
+        cache = owner.cache(host)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        receipt = cache.with_suffix(".calibration.json")
+        binding = dict(run=owner.key, host=host, source=source, examples=digest(self.m["calibration"]))
+        with cache.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for src in [owner, self] if self.refs else [self]:
+                if not src.checkpoint(host).exists():
+                    continue
+                prior = read(src.checkpoint(host))
+                info = prior["model"]
+                if (
+                    not receipt.is_file()
+                    or prior["run"] != src.key
+                    or prior["synthetic"] != src.toy
+                    or prior["host"] != host
+                    or info["source"] != source
+                    or info["calibration"] != binding["examples"]
+                    or not src.cache(host).is_file()
+                    or info["means"] != sha(src.cache(host))
+                ):
+                    raise ValueError("stale calibration binding")
+            if receipt.is_file():
+                if not cache.is_file() or read(receipt) != dict(binding, means=sha(cache)):
+                    raise ValueError("stale calibration binding")
+                data = cache.read_bytes()
+                error = engine.restore(load(data))
+                fit = dict(
+                    examples=len(self.examples),
+                    site_steps=len(engine.fixed),
+                    max_projection_error_l2=error,
+                    grouping="all positions per site and step",
+                    reused=owner.key,
+                )
+            else:
+                # An interrupted fit can leave unbound tensor bytes, never
+                # accepted records. Replace those bytes only under the lock.
+                fit = engine.calibrate(self.examples)
+                data = save(
+                    {f"{name}/{step}": v.contiguous().cpu() for (name, step), v in engine.fixed.items()}
+                )
+                publish(cache, data, replace=True)
+                publish(receipt, dict(binding, means=sha(cache)))
+            if self.refs:
+                publish(self.cache(host), data)
+            return fit
 
     def setup(self, host):
         import torch
@@ -312,22 +420,32 @@ class Transformers(Run):
         return e.generate(c, a)
 
     def preflight(self):
-        for host in self.m["hosts"]:
-            dispose(self.setup(host))
+        with producer_lock(self.path, self.args.cards, self.args.shard):
+            for host in self.m["hosts"]:
+                dispose(self.setup(host))
         return dict(run=self.key, preflight="passed", hosts=self.m["hosts"], synthetic=self.toy)
 
     def timing(self):
         """Time only disposable sanity scenes and never count the donor as a scored image."""
+        with producer_lock(self.path, self.args.cards, self.args.shard):
+            return self._timing()
+
+    def _timing(self):
         from s64_metrics import Scorer
+        from s63_run import timing_image
 
         samples, rows = [], []
         args, cfg = self.args, self.args.cfg
         if not self.toy:
+            if args.cards > 1 and (
+                not os.getenv("CUDA_VISIBLE_DEVICES") or "," in os.getenv("CUDA_VISIBLE_DEVICES", "")
+            ):
+                raise ValueError("pin each S67 worker to one CUDA_VISIBLE_DEVICES identifier")
             require_gpu()
         for host in self.m["hosts"]:
-            c = self.sanity_case(host)
+            c = timing_case(host, args.shard)
             engine, load = timer(self.toy, lambda: self.setup(host))
-            sample = dict(host=host, load_calibration_and_checks=load, arms={})
+            sample = dict(host=host, case=c["id"], load_calibration_and_checks=load, arms={})
             try:
                 for a in ["full", "both"] if self.refs else self.arms:
                     reference = self.refs and a == "full"
@@ -339,7 +457,7 @@ class Transformers(Run):
                         for _ in range(repeats):
                             image, dt = timer(self.toy, lambda: engine.generate(c, a))
                             draws.append(dt)
-                        file = self.path / "timing" / host / (a + ".png")
+                        file = timing_image(self.path, host, a, args.cards, args.shard)
                         data = io.BytesIO()
                         image.save(data, format="PNG")
                         publish(file, data.getvalue(), replace=True)
@@ -368,11 +486,16 @@ class Transformers(Run):
         arm_max = max(max(ds) for s in samples for ds in s["arms"].values())
         observed = {"sd35_dual" if self.refs else "sd35_single": 1.2 * arm_max, "score": 1.2 * max(times)}
         payload = dict(
+            code=self.plan["code"],
             key=self.timing_key,
             stage=self.stage,
             synthetic=self.toy,
             run=self.key,
             models={h: read(self.checkpoint(h))["model"] for h in self.m["hosts"]},
+            cards=args.cards,
+            shard=args.shard,
+            repeats=args.repeats,
+            visible_devices=os.getenv("CUDA_VISIBLE_DEVICES"),
             samples=samples,
             load_and_score_warmup=warmup,
             score_seconds_per_image=times,
@@ -380,7 +503,9 @@ class Transformers(Run):
             rates=observed,
         )
         payload["digest"] = digest(payload)
-        publish(self.path / "timings.json", payload, replace=True)
+        publish(
+            self.path / ("timings" + timing_suffix(args.cards, args.shard) + ".json"), payload, replace=True
+        )
         return payload
 
 
@@ -501,6 +626,26 @@ def main(argv=None):
     preview = plan(args)
     if args.command == "plan":
         return preview
+    if args.command == "combine-timings":
+        folder = (
+            args.root.resolve()
+            / "s67"
+            / ("synthetic" if args.toy else "real")
+            / args.setting
+            / preview["phase"]
+        )
+        with producer_lock(folder, 1, 0):
+            combined = combine_timings(
+                [
+                    read(folder / ("timings" + timing_suffix(args.cards, i) + ".json"))
+                    for i in range(args.cards)
+                ]
+            )
+            if combined["key"] != preview["key"] or combined["synthetic"] != args.toy:
+                raise ValueError("timing data do not match the requested run")
+            path = folder / f"timings-{args.cards}-cards.json"
+            publish(path, combined, replace=True)
+            return dict(timings=str(path), digest=combined["digest"], rates=combined["rates"])
     run = Transformers(args, preview)
     if args.command == "smoke":
         if run.refs:
