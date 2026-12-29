@@ -18,6 +18,7 @@ from s68_engine import (  # noqa: E402
     COMPACT,
     Engine,
     Site,
+    _operator_parity,
     _checked_layer,
     _summarize,
     audit_stepx,
@@ -256,6 +257,36 @@ def test_component_mapping_requires_independent_scaled_training_file(tmp_path):
         audit_stepx(toy, release, init, learned=learned)
 
 
+@pytest.mark.parametrize("conv", [False, True])
+def test_effective_scale_parity_on_unexcited_subspace_and_equivalent_bases(conv):
+    """A wrong scale can give identical activations on every QA trajectory."""
+    from types import SimpleNamespace
+
+    b = _rand(7, 3, seed=173)
+    a = _rand(3, 20, seed=174)
+    a[:, :10] = 0
+    x = _rand(4, 20, seed=175)
+    x[:, 10:] = 0
+    assert torch.count_nonzero(x @ (b @ a).T) == 0
+    backend = SimpleNamespace(
+        originals={"layer": (b, a)},
+        parts={"layer": torch.linalg.svd(b @ a, full_matrices=False)},
+    )
+    with pytest.raises(RuntimeError, match="operator: layer parity"):
+        _operator_parity(backend, "layer", b, a, 0.5)
+
+    # Extra zero component, orthogonal basis change and external scale.
+    basis = torch.linalg.qr(_rand(4, 4, seed=176))[0]
+    up = 2 * torch.cat((b, torch.zeros(7, 1)), dim=1) @ basis
+    down = basis.T @ torch.cat((a, torch.zeros(1, 20)), dim=0)
+    if conv:
+        up, down = up.reshape(7, 4, 1, 1), down.reshape(4, 5, 2, 2)
+    err, ref = _operator_parity(backend, "layer", up, down, 0.5)
+    dense = (up.flatten(1).double() @ down.flatten(1).double()) * 0.5
+    assert err == pytest.approx(float((b.double() @ a.double() - dense).norm()), abs=1e-12)
+    assert ref == pytest.approx(float(dense.norm()), abs=1e-12)
+
+
 def test_observer_reads_reference_layers_and_unloads_on_failure(tmp_path, monkeypatch):
     """Exercise reference loader plumbing, not the real PEFT library or any checkpoint."""
     from importlib import metadata
@@ -304,6 +335,7 @@ def test_observer_reads_reference_layers_and_unloads_on_failure(tmp_path, monkey
             self.trigger = False
             self.broken_decoder = False
             self.half = False
+            self.rescale = False
 
         def draw(self, slots, record, decode):
             return Synthetic.draw(
@@ -311,6 +343,8 @@ def test_observer_reads_reference_layers_and_unloads_on_failure(tmp_path, monkey
             )
 
         def __call__(self, **kw):
+            if self.rescale:
+                self.net[0].scaling["s68_reference"] = 0.5
             assert kw["output_type"] == "pil" and kw["guidance_scale"] == 1
             assert kw["height"] == kw["width"] == 5
             assert kw["num_inference_steps"] == 4
@@ -355,9 +389,43 @@ def test_observer_reads_reference_layers_and_unloads_on_failure(tmp_path, monkey
     original = list(toy.net)
     with torch.random.fork_rng(devices=[]):
         engine = Engine(toy, release=release)
+        calibrated = Engine(Synthetic())
+        calibrated.calibrate(EXAMPLES)
+        engine.restore(calibrated.tensors())
+        toy.h["rev"] = "local-test"
+        toy.lengths = [10, 10, 12]
         report = engine.parity(EXAMPLES[0])
         assert report["passed"] and report["reference"]["stored_dtypes"] == ["F32"]
         assert report["layers"]["0"]["alpha_over_rank"] == 1
+        assert report["layers"]["0"]["operator_l2_and_reference"] == pytest.approx(
+            [0.0, float((toy.originals["0"][0] @ toy.originals["0"][1]).norm())]
+        )
+        # Replay a mock native receipt, with the maximum token lengths changing
+        # when the new prompts are encoded alongside the disjoint QA examples.
+        from copy import deepcopy
+        import s68_parity
+        from s63_plan import sha, digest
+
+        source = dict(adapter_revision=toy.h["rev"], adapter_sha256=sha(release), scale=1.0)
+        model = dict(source=source, sites=2, times=toy.times)
+        monkeypatch.setattr(s68_parity, "settings", lambda host: (host, {}, model))
+        reference = dict(
+            parity=[report],
+            qa_cases=[digest(EXAMPLES[0])],
+            calibration=digest(EXAMPLES),
+            dtype="torch.float32",
+            times=toy.times,
+            source=source,
+            means="toy",
+            table_files={},
+        )
+        check = deepcopy(reference)
+        check["parity"][0]["token_lengths"] = [20, 20, 25]
+        kwargs = dict(host="mock", toy=False, qa_cases=EXAMPLES[:1], calibration=EXAMPLES)
+        s68_parity.validate(check, reference, **kwargs)
+        check["parity"][0]["layers"]["0"]["operator_l2_and_reference"] = [1.0, 1.0]
+        with pytest.raises(ValueError, match="incompatible generation parity"):
+            s68_parity.validate(check, reference, **kwargs)
         assert list(toy.net) == original
         toy.h["sigmas"] = None
         assert engine.parity(EXAMPLES[1])["passed"]
@@ -373,8 +441,12 @@ def test_observer_reads_reference_layers_and_unloads_on_failure(tmp_path, monkey
         with pytest.raises(RuntimeError, match="schedule"):
             engine.parity(EXAMPLES[1])
         toy.scheduler.timesteps.sub_(1)
+        toy.rescale = True
+        with pytest.raises(RuntimeError, match="scale changed"):
+            engine.parity(EXAMPLES[1])
+        toy.rescale = False
         toy.ratio = 0.5
-        with pytest.raises(RuntimeError, match="parity"):
+        with pytest.raises(RuntimeError, match="operator: layer parity"):
             engine.parity(EXAMPLES[1])
         assert list(toy.net) == original
         toy.trigger = True

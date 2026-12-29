@@ -36,6 +36,7 @@ COMPARISONS = (
     ("AF", "WF"),
     ("WN", "WF"),
     ("AN", "AF"),
+    ("AN", "M"),
     ("R", "WL"),
     ("R", "M"),
     ("AL", "WL"),
@@ -352,12 +353,15 @@ def _panel_table(panel, arms):
                 _rate(transition[k], n) for k in ("success_to_failure", "failure_to_success")
             )
         lines.append("| " + " | ".join([a, *cells]) + " |")
-    if PRIMARY in panel["transitions"]:
-        counts = panel["transitions"][PRIMARY]["counts"]
+    for reference in ("WN", "M"):
+        contrast = "AN_minus_" + reference
+        if contrast not in panel["transitions"]:
+            continue
+        counts = panel["transitions"][contrast]["counts"]
         lines.extend(
             [
                 "",
-                f"From WN to AN, {_rate(counts['success_to_failure'], n)} lost a target hit "
+                f"From {reference} to AN, {_rate(counts['success_to_failure'], n)} lost a target hit "
                 f"and {_rate(counts['failure_to_success'], n)} gained one.",
             ]
         )
@@ -437,6 +441,15 @@ def report(summary):
     if "stepx_learned" in summary["hosts"]:
         lines.extend(
             ["", "This diagnostic keeps the initialization live in every arm, including B."]
+        )
+    elif "AN" in summary["arms"]:
+        lines.extend(
+            [
+                "",
+                "The prespecified exploratory comparison AN − M asks what changes when the full "
+                "fixed mean is replaced by a single calibration direction with length restored "
+                "where defined. Semantic flips run from M to AN.",
+            ]
         )
     for host in summary["hosts"]:
         for task in ("all", *TASKS):

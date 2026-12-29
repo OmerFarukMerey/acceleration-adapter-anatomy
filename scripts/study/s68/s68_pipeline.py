@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-from s63_plan import digest, publish, read, sha
+from s63_plan import canon, digest, publish, read, sha
 from s63_run import timer, sync
 from s64_metrics import (
     PINS,
@@ -28,6 +28,7 @@ from s64_metrics import (
 )
 from s67_engine import Native, Synthetic
 from s68_engine import Engine, audit_stepx, COMPACT
+import s68_parity
 from s68_plan import BATCH, QUERIES, COMPONENT, HERE, arms, settings, positive
 
 
@@ -105,16 +106,32 @@ def dataset_digest(records):
 
 
 class Panel:
-    def __init__(self, root, design, assets, host, binding, meter, rates, *, qa=False, toy=False):
+    def __init__(
+        self,
+        root,
+        design,
+        assets,
+        host,
+        binding,
+        meter,
+        rates,
+        *,
+        qa=False,
+        toy=False,
+        qa_proof=None,
+    ):
         self.host, self.assets, self.toy, self.qa = host, assets, toy, qa
         self.design = design
         self.qadir = root / "qa" / host
         self.stage = "qa" if qa else ("synthetic" if toy else "confirmation")
         self.path = root / self.stage / host
         self.binding = digest([binding, self.stage, host, toy])
+        self.qa_binding = digest([binding, "qa", host, toy]) if qa or toy else None
+        self.qa_proof = qa_proof
         self.cases = [r for r in design[self.stage]["cases"] if r["host"] == host]
         self.checks = [r for r in design["qa"]["cases"] if r["host"] == host]
         self.grid = [(case, a) for case in self.cases for a in arms(host)]
+        self.grid_hash = digest([(c["id"], a) for c, a in self.grid])
         if len(self.cases) != (16 if qa or toy else 512):
             raise ValueError("unexpected panel size")
         self.rates, self.meter = rates, meter
@@ -125,7 +142,7 @@ class Panel:
     def _key(self, case, arm):
         return digest([self.binding, case, arm])
 
-    def _save(self, case, arm, image, seconds):
+    def _save(self, case, arm, image, seconds, generation):
         f = self._image(case, arm)
         if image.mode != "RGB" or image.size != ((5, 5) if self.toy else (512, 512)):
             raise ValueError("incompatible image")
@@ -139,7 +156,11 @@ class Panel:
             f.with_suffix(".json"),
             self._key(case, arm),
             dict(
-                sha256=sha(f), size=f.stat().st_size, synthetic=self.toy, seconds=positive(seconds)
+                sha256=sha(f),
+                size=f.stat().st_size,
+                synthetic=self.toy,
+                seconds=positive(seconds),
+                generation=generation,
             ),
         )
 
@@ -153,20 +174,137 @@ class Panel:
             raise ValueError("image mismatch")
         return data
 
-    def rows(self, *, partial=False):
+    def _parity_cases(self):
+        return [self.checks[0], self.checks[-1]] if self.qa else self.checks[:1]
+
+    def _reference(self):
+        path = self.qadir / "parity.json"
+        if self.qa or self.toy:
+            reference = unseal(path, self.qa_binding)
+        else:
+            if not self.qa_proof or sha(path) != self.qa_proof["parity_file_sha256"]:
+                raise ValueError("generation parity requires the locked QA receipt")
+            reference = read(path)["body"]
+            if digest(reference) != self.qa_proof["parity"]:
+                raise ValueError("generation parity QA mismatch")
+        return reference
+
+    def _context(self, number, start, previous, reference):
+        return dict(
+            schema="s68-generation-v1",
+            invocation=number,
+            host=self.host,
+            stage=self.stage,
+            synthetic=self.toy,
+            start=start,
+            batch_size=BATCH,
+            grid=self.grid_hash,
+            previous_sha256=previous,
+            qa_parity=digest(reference),
+        )
+
+    def _validate_parity(self, receipt, reference):
+        s68_parity.validate(
+            receipt,
+            reference,
+            host=self.host,
+            toy=self.toy,
+            qa_cases=self._parity_cases(),
+            calibration=self.design["calibration"],
+        )
+
+    def _record_invocation(self, receipt, trail):
+        """Seal one verification before any image from this engine can be published."""
+        reference = self._reference()
+        self._validate_parity(receipt, reference)
+        history = trail["invocations"]
+        number = len(history)
+        previous = history[-1]["sha256"] if history else None
+        context = self._context(number, trail["generated"], previous, reference)
+        path = self.path / "checks" / f"{number:06}.json"
+        seal(path, self.binding, dict(context=context, receipt=receipt))
+        return dict(invocation=number, parity_sha256=sha(path))
+
+    def _inventory(self, *, partial):
+        """Replay the serial writer's contiguous prefix, including interrupted batches.
+
+        A restart begins a new invocation at the first uncommitted image. A crash
+        just after parity may leave a valid invocation with no committed images.
+        """
         expected = {self._image(c, a).with_suffix(".json") for c, a in self.grid}
         files = set((self.path / "images").glob("*/*.json"))
         if set((self.path / "images").glob("*/*.png")) - {p.with_suffix(".png") for p in expected}:
             raise ValueError("unexpected image outside the locked design")
         if files - expected or (not partial and files != expected):
             raise ValueError("unexpected or incomplete image grid")
-        receipts = {(c["id"], a): self._check(c, a) for c, a in self.grid}
+        receipts = [self._check(c, a) for c, a in self.grid]
+        n = len(files)
+        if any(r is None for r in receipts[:n]):
+            raise ValueError("missing image inside committed generation prefix")
+        paths = sorted((self.path / "checks").glob("*.json"))
+        if n and not paths:
+            raise ValueError("missing generation parity receipt")
+        trail = dict(generated=n, grid=self.grid_hash, batch_size=BATCH, invocations=[])
+        if paths:
+            reference = self._reference()
+            start, previous = 0, None
+            for number, path in enumerate(paths):
+                if path.name != f"{number:06}.json":
+                    raise ValueError("missing or unexpected generation parity receipt")
+                body = unseal(path, self.binding)
+                expected = self._context(number, start, previous, reference)
+                if canon(body["context"]) != canon(expected):
+                    raise ValueError("incompatible generation parity context")
+                self._validate_parity(body["receipt"], reference)
+                previous = sha(path)
+                end = start
+                while end < n:
+                    link = receipts[end].get("generation")
+                    if not isinstance(link, dict):
+                        raise ValueError("missing image parity link")
+                    if link.get("invocation") != number:
+                        break
+                    batch = (end - start) // BATCH
+                    if canon(link) != canon(
+                        dict(invocation=number, batch=batch, parity_sha256=previous)
+                    ):
+                        raise ValueError("image batch or parity digest mismatch")
+                    end += 1
+                trail["invocations"].append(
+                    dict(
+                        invocation=number,
+                        path=str(path.relative_to(self.path.parent.parent)),
+                        sha256=previous,
+                        first_index=start,
+                        images=end - start,
+                        batches=(end - start + BATCH - 1) // BATCH,
+                    )
+                )
+                start = end
+            if start != n:
+                raise ValueError("image without matching generation parity receipt")
+        return receipts, trail
+
+    def rows(self, *, partial=False, audit=None):
+        data, trail = self._inventory(partial=partial)
+        if audit is not None:
+            audit.update(trail)
+        receipts = {(c["id"], a): r for (c, a), r in zip(self.grid, data, strict=True)}
         rows = []
         for c, a in self.grid:
             r, f = receipts[c["id"], a], receipts[c["id"], "F"]
             if r is None or f is None:
                 continue
-            record = digest([self._key(c, a), r["sha256"], self._key(c, "F"), f["sha256"]])
+            record = digest(
+                [
+                    self._key(c, a),
+                    r["sha256"],
+                    r["generation"],
+                    self._key(c, "F"),
+                    f["sha256"],
+                    f["generation"],
+                ]
+            )
             rows.append(
                 dict(
                     **c,
@@ -174,6 +312,8 @@ class Panel:
                     arm=a,
                     synthetic=self.toy,
                     record=record,
+                    generation=r["generation"],
+                    full_generation=f["generation"],
                     image_hash=r["sha256"],
                     image=str(self._image(c, a)),
                     full_image=str(self._image(c, "F")),
@@ -247,15 +387,13 @@ class Panel:
             if compact_digest(current) != compact_digest(packed):
                 raise ValueError(f"stale compact table {a}")
             tables[a] = dict(sha256=sha(dest), bytes=dest.stat().st_size)
-        parity = [
-            engine.parity(x)
-            for x in ([self.checks[0], self.checks[-1]] if self.qa else self.checks[:1])
-        ]
+        parity = [engine.parity(x) for x in self._parity_cases()]
         if not all(x["passed"] for x in parity) or (
             not self.toy and list(backend.times) != model["times"]
         ):
             raise ValueError("parity or timestep gate")
         receipt = dict(
+            qa_cases=[digest(x) for x in self._parity_cases()],
             times=backend.times,
             source=None if self.toy else model["source"],
             means=sha(cal),
@@ -268,15 +406,13 @@ class Panel:
         if self.qa:
             seal(self.qadir / "geometry.json", self.binding, audit)
             seal(self.qadir / "parity.json", self.binding, receipt)
-        else:
-            # Each invocation has its own disjoint parity check, including restarts.
-            seal(self.path / "checks" / f"{time.time_ns()}.json", self.binding, receipt)
-        return engine
+        return engine, receipt
 
     def generate(self):
         import torch
 
-        remaining = [(c, a) for c, a in self.grid if not self._check(c, a)]
+        _, trail = self._inventory(partial=True)
+        remaining = self.grid[trail["generated"] :]
         if not remaining:
             return {}
         r = self.rates
@@ -288,7 +424,8 @@ class Panel:
             with self.meter.block(
                 "load+parity/" + self.host, load_sec, load_sec + len(remaining) * r["generate"]
             ):
-                engine, load_time = timer(self.toy, self._engine)
+                (engine, receipt), load_time = timer(self.toy, self._engine)
+                invocation = self._record_invocation(receipt, trail)
                 if self.qa:
                     engine.generate(self.checks[0], "F")
                     sync(self.toy)
@@ -296,6 +433,7 @@ class Panel:
             try:
                 for i in range(0, len(remaining), BATCH):
                     batch = remaining[i : i + BATCH]
+                    generation = dict(**invocation, batch=i // BATCH)
                     with self.meter.block(
                         "generate/" + self.host,
                         len(batch) * r["generate"],
@@ -305,7 +443,7 @@ class Panel:
                             start = time.monotonic()
                             image = engine.generate(c, a)
                             sync(self.toy)
-                            self._save(c, a, image, time.monotonic() - start)
+                            self._save(c, a, image, time.monotonic() - start, generation)
             finally:
                 engine.close()
                 del engine
@@ -394,8 +532,8 @@ class Panel:
         gc.collect()
         return self._profile("scoring", load)
 
-    def scored(self, partial=False):
-        rows = self.rows(partial=partial)
+    def scored(self, partial=False, *, audit=None):
+        rows = self.rows(partial=partial, audit=audit)
         if partial and len(rows) != len(self.grid):
             if list((self.path / "metrics").glob("*.json")):
                 raise ValueError("metric files exist without complete images")
@@ -427,6 +565,8 @@ class Panel:
     def detect(self, paths):
         if self.toy:
             return
+        from s68_detector import detector_rows
+
         rows, _ = self.scored()
         directory = self.path / "detector"
         if (self.path / "labels.json").exists():
@@ -436,7 +576,8 @@ class Panel:
 
         torch.cuda.empty_cache()
         options = {k: paths[k] for k in ("evaluator", "weights")}
-        export_detector(rows, directory, **options)
+        requests = detector_rows(rows)
+        export_detector(requests, directory, **options)
 
         def charge(j, n, remaining):
             return self.meter.block(
@@ -451,8 +592,10 @@ class Panel:
                 block_size=QUERIES,
                 callback=charge,
             )
-        enriched = import_detector(rows, directory, **options)
-        if query_count(rows) != receipt["queries"] or any(r["detector_error"] for r in enriched):
+        enriched = import_detector(requests, directory, **options)
+        if query_count(requests) != receipt["queries"] or any(
+            r["detector_error"] for r in enriched
+        ):
             raise ValueError("incomplete GenEval")
         seal(
             self.path / "labels.json",
@@ -482,8 +625,8 @@ class Panel:
                 raise ValueError("GenEval coverage mismatch")
             row.update(semantic=label, foil_hit=foil)
 
-    def joined(self, *, partial=False):
-        rows, times = self.scored(partial=partial)
+    def joined(self, *, partial=False, audit=None):
+        rows, times = self.scored(partial=partial, audit=audit)
         if not self.toy and (not partial or (self.path / "labels.json").exists()):
             self._labels(rows)
         features = {
@@ -506,7 +649,8 @@ class Panel:
         """Recompute on CPU for review and every resume, including the QA image checksums."""
         if not self.qa:
             raise ValueError("expected QA namespace")
-        rows, times = self.joined()
+        trail = {}
+        rows, times = self.joined(audit=trail)
         geo = unseal(self.path / "geometry.json", self.binding)
         parity = unseal(self.path / "parity.json", self.binding)
         if (
@@ -523,6 +667,8 @@ class Panel:
         return dict(
             geometry=digest(geo),
             parity=digest(parity),
+            parity_file_sha256=sha(self.path / "parity.json"),
+            generation_parity=trail,
             means=parity["means"],
             equal_norm_all=geo["equal_norm_all"],
             axes=geo["axes"],

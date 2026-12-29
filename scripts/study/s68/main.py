@@ -272,7 +272,14 @@ def panels(root, design, qa, plan, token, *, active=False):
     pool = meters(root, "confirmation", token, plan["limits"]) if active else {}
     for h in design["hosts"]:
         yield Panel(
-            root, design, qa["assets"], h, token, host_meter(pool, h), plan["qa"][h]["rates"]
+            root,
+            design,
+            qa["assets"],
+            h,
+            token,
+            host_meter(pool, h),
+            plan["qa"][h]["rates"],
+            qa_proof=plan["qa"][h]["proof"],
         )
 
 
@@ -297,7 +304,8 @@ def analyze(root, design, qa, plan, token, command, ratings=None):
 
     rows, files = [], {}
     for panel in panels(root, design, qa, plan, token):
-        valid, _ = panel.joined(partial=True)
+        trail = {}
+        valid, _ = panel.joined(partial=True, audit=trail)
         rows += valid
         files[panel.host] = dict(
             images=str(panel.path.relative_to(root) / "images"),
@@ -305,7 +313,8 @@ def analyze(root, design, qa, plan, token, command, ratings=None):
             dataset=dataset_digest(valid),
             scored=str(panel.path.relative_to(root) / "metrics"),
             audit=f"qa/{panel.host}/geometry.json",
-            generated=sum(panel._check(c, a) is not None for c, a in panel.grid),
+            generated=trail["generated"],
+            generation_parity=trail,
         )
     hosts = [h for h in design["hosts"] if h != COMPONENT]
     main = [r for r in rows if r["host"] in hosts]
@@ -405,7 +414,8 @@ def smoke(root):
     panel = Panel(*args, toy=True)
     panel.generate()
     panel.score()
-    rows, _ = panel.joined()
+    trail = {}
+    rows, _ = panel.joined(audit=trail)
     summary = summarize(design["synthetic"], hosts, rows, synthetic=True, run_id=binding)
     if not summary["complete"] or summary["primary"] is not None:
         raise ValueError("bad synthetic grid")
@@ -415,6 +425,7 @@ def smoke(root):
         binding=binding,
         coverage=summary["coverage"],
         dataset=dataset_digest(rows),
+        generation_parity=trail,
         images=len(rows),
         qa_images=len(qa.grid),
         primary=None,

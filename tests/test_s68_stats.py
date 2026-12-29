@@ -123,6 +123,54 @@ def test_scene_bootstrap_and_contrasts(stats):
     assert estimates["AN"]["diversity"]["mean"] == pytest.approx(0.4)
 
 
+def test_exploratory_an_minus_m_uses_same_whole_pair_draws(stats):
+    manifest, rows = _fixture(stats)
+    cases = {c["id"]: c for c in manifest["cases"]}
+    for r in rows:
+        case = cases[r["case_id"]]
+        p = int(case["pair"].removeprefix("synthetic-"))
+        if r["arm"] == "M":
+            r.update(dino=0.3 + 0.1 * p, diversity=0.5 + 0.05 * p)
+            if p in (0, 4, 6):
+                r["label"] = "missing"
+        if r["arm"] == "AN" and p == 1 and case["direction"] == 1:
+            r["label"] = "ambiguous"
+
+    result = _sum(stats, manifest, rows)
+    assert stats.PRIMARY == "AN_minus_WN"
+    assert result["primary"] is None and result["bootstrap"]["draws"] == 10_000
+    rng = np.random.default_rng(68001)
+    counts = np.hstack([rng.multinomial(n, [1 / n] * n, 10_000) for n in (4, 2, 1, 1)])
+    ids = np.arange(8)
+    for host, sign in (("stepx4", 1), ("turbo4", -1)):
+        panels = result["by_host"][host]
+        changes = panels["all"]["estimates"]["AN_minus_M"]
+        for metric, differences in {
+            "pick": 1 + sign * (ids + 1.25),
+            "dino": -0.1 - 0.1 * ids,
+            "diversity": -0.1 - 0.05 * ids,
+            # Unrelated scenes never enter semantic denominators.
+            "target": np.array([1, -0.5, 0, 0, 1, 0, 1]),
+        }.items():
+            n = len(differences)
+            draws = counts[:, :n] @ differences / n
+            low, high = np.quantile(draws, [0.025, 0.975])
+            assert changes[metric] == pytest.approx(
+                dict(mean=differences.mean(), low=low, high=high, se=draws.std(ddof=1))
+            )
+        assert "target" not in panels["unrelated"]["estimates"]["AN_minus_M"]
+        assert panels["color"]["estimates"]["AN_minus_M"]["target"]["mean"] == 0.125
+        flips = panels["all"]["transitions"]["AN_minus_M"]
+        assert flips["images"] == 28
+        assert flips["counts"]["failure_to_success"] == 12
+        assert flips["counts"]["success_to_failure"] == 2
+        table = "\n".join(stats._panel_table(panels["all"], stats.ARMS))
+        assert "| AN − M |" in table
+        assert (
+            "From M to AN, 2/28 (7.14%) lost a target hit and 12/28 (42.86%) gained one." in table
+        )
+
+
 def test_semantic_failures_and_coverage(stats):
     manifest, rows = _fixture(stats, ("stepx4",))
     result = _sum(stats, manifest, rows)
@@ -200,6 +248,7 @@ def test_component_panel_has_no_primary(stats):
     assert result["complete"] and not result["primary"]
     estimates = result["by_host"]["stepx_learned"]["all"]["estimates"]
     assert "WF_minus_M" in estimates and "AN_minus_WN" not in estimates
+    assert "AN_minus_M" not in estimates
     assert "interaction" in estimates
 
 

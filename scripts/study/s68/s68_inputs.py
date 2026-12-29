@@ -65,12 +65,68 @@ def _tree(path):
 
 
 def _snapshot(repo, rev):
-    from huggingface_hub import snapshot_download
+    """Resolve only files the S67 scorer consumes, keeping the snapshot symlink path.
 
-    p = Path(snapshot_download(repo, revision=rev, local_files_only=True))
-    if p.name != rev or not p.is_dir():
-        raise ValueError(f"missing revision {repo}@{rev}")
+    The Hub can reject a partial repo snapshot even when all required assets
+    are cached. The LAION repository supplies only the processor here.
+    """
+    from huggingface_hub import try_to_load_from_cache
+    from s64_metrics import PINS
+
+    _, processor, dino = PINS
+    lookup = (
+        ("preprocessor_config.json", "processor_config.json")
+        if repo == processor
+        else ("config.json",)
+    )
+    for name in lookup:
+        f = try_to_load_from_cache(repo, name, revision=rev)
+        if isinstance(f, (str, os.PathLike)) and Path(f).is_file():
+            p = Path(f).parent
+            if p.name != rev:
+                raise ValueError("scorer revision mismatch")
+            break
+    else:
+        raise ValueError(f"missing cached configuration for {repo}@{rev}")
+    if repo != processor:
+        for weights in ("model.safetensors", "pytorch_model.bin"):
+            if (p / weights).is_file():
+                break
+            index = p / (weights + ".index.json")
+            if index.is_file():
+                shards = set(read(index).get("weight_map", {}).values())
+                if not shards or any(Path(k).name != k or not (p / k).is_file() for k in shards):
+                    raise ValueError("incomplete scorer weight shards")
+                break
+        else:
+            raise ValueError("missing cached scorer weights")
+    if repo == dino:
+        from transformers import AutoImageProcessor
+
+        AutoImageProcessor.from_pretrained(str(p), local_files_only=True)
     return p
+
+
+def _native_imports():
+    """Check the installed integration, including lazy imports, before loading any weights."""
+    from diffusers import StableDiffusion3Pipeline
+    from diffusers.utils import USE_PEFT_BACKEND
+    from peft import LoraConfig, inject_adapter_in_model
+    from transformers import AutoModel, AutoProcessor, AutoImageProcessor
+
+    if not USE_PEFT_BACKEND or not all(
+        callable(f)
+        for f in (
+            LoraConfig,
+            inject_adapter_in_model,
+            StableDiffusion3Pipeline.load_lora_weights,
+            StableDiffusion3Pipeline.unload_lora_weights,
+            AutoModel.from_pretrained,
+            AutoProcessor.from_pretrained,
+            AutoImageProcessor.from_pretrained,
+        )
+    ):
+        raise RuntimeError("SD3 pipeline requires an active, compatible PEFT backend")
 
 
 def _tokens(base, processor, texts):
@@ -101,6 +157,7 @@ def _tokens(base, processor, texts):
 
 def _detector(paths):
     from s64_metrics import detector_versions
+    from s68_detector import probe
 
     identity = detector_versions(paths["evaluator"], paths["weights"])
     if identity["evaluator_sha256"] != S47["evaluator_sha256"] or not all(
@@ -124,7 +181,7 @@ def _detector(paths):
         python=sha(exe),
         packages=digest(packages),
         resources=_tree(Path(paths["evaluator"]).parent),
-        color_cache=_tree(paths["color_cache"]),
+        runtime=probe(paths),
     )
 
 
@@ -160,6 +217,11 @@ def environment(design, paths):
                 errors.append(f"{name} {actual} differs from S67 {pins[name]}")
         except PackageNotFoundError:
             errors.append(f"missing {name}")
+    if not errors:
+        try:
+            _native_imports()
+        except (ImportError, AttributeError, OSError, ValueError, RuntimeError, TypeError) as exc:
+            errors.append(f"SD3/PEFT import check failed: {exc}")
     base = None
     for host in design["hosts"]:
         key, spec, model = settings(host)
@@ -200,7 +262,7 @@ def environment(design, paths):
             src = _snapshot(repo, rev)
             result["scorers"][repo] = str(src)
             result["cache_files"][repo] = _tree(src)
-        except (OSError, ValueError, RuntimeError) as exc:
+        except (OSError, ValueError, RuntimeError, ImportError) as exc:
             errors.append(f"{repo}@{rev} not available locally: {str(exc)[:120]}")
     if base and len(result["scorers"]) == len(PINS):
         texts = sorted(

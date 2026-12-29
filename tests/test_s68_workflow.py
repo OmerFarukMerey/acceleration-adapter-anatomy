@@ -252,3 +252,218 @@ def test_offline_child_blocks_python_network(w, tmp_path):
         )
         assert child.returncode and "S68 is local-cache only" in child.stderr
     assert os.environ.get("PYTHONPATH") == prior
+
+
+@pytest.fixture
+def interrupted(w, tmp_path, monkeypatch):
+    """Stop during a batch, then restart with new objects and the same ledger."""
+    from s68_engine import Engine
+
+    hosts = ["stepx4"]
+    design = dict(
+        synthetic=w.make_manifest("synthetic", hosts),
+        qa=w.make_manifest("qa", hosts),
+        calibration=w.calibration(),
+        hosts=hosts,
+    )
+    root = tmp_path / "toy-only"
+    binding = w.digest(["test only", design])
+
+    def panel(qa=False):
+        meter = w.Meter(root / "meter.json", binding, 1)
+        return w.Panel(
+            root, design, {}, hosts[0], binding, meter, w.defaults(hosts[0]), qa=qa, toy=True
+        )
+
+    panel(qa=True).benchmark({})
+    first = panel()
+    real_generate = Engine.generate
+    done = []
+
+    def break_batch(self, example, arm):
+        if len(done) == w.BATCH + 3:
+            raise KeyboardInterrupt("simulated interruption")
+        done.append((example["id"], arm))
+        return real_generate(self, example, arm)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Engine, "generate", break_batch)
+        with pytest.raises(KeyboardInterrupt):
+            first.generate()
+    assert len(done) == w.BATCH + 3
+    return panel
+
+
+def test_parity_invocations_survive_interruption_and_resume(w, interrupted):
+    panel = interrupted()
+    before = {}
+    partial = panel.rows(partial=True, audit=before)
+    assert before["generated"] == 11
+    assert len(partial) == 10  # the eleventh image still lacks its paired F
+    assert before["invocations"][0]["batches"] == 2
+    assert partial[-1]["generation"]["batch"] == 1
+    first = before["invocations"][0]["sha256"]
+    panel.generate()
+    panel.score()
+    panel = interrupted()
+    assert panel.generate() == {}
+    audit = {}
+    scored, _ = panel.joined(audit=audit)
+    assert len(scored) == audit["generated"] == 160
+    assert len(audit["invocations"]) == 2
+    old, new = audit["invocations"]
+    assert old["sha256"] == first and first != new["sha256"]
+    assert (new["first_index"], new["images"], new["batches"]) == (11, 149, 19)
+    # B of case 2 committed before the interruption and F after it.
+    assert scored[10]["generation"]["parity_sha256"] == first
+    assert scored[10]["full_generation"] == scored[11]["generation"]
+    assert scored[11]["generation"] == dict(invocation=1, batch=0, parity_sha256=new["sha256"])
+    for inv in (old, new):
+        path = panel.path.parent.parent / inv["path"]
+        assert w.sha(path) == inv["sha256"]
+        check = w.read(path)["body"]
+        assert check["context"]["previous_sha256"] == (first if inv is new else None)
+        assert check["receipt"]["qa_cases"] == [w.digest(panel.checks[0])]
+
+
+def _reseal(w, path, change):
+    data = w.read(path)
+    change(data["body"])
+    data["digest"] = w.digest([data["binding"], data["body"]])
+    w.publish(path, data, replace=True)
+
+
+def test_interrupted_cannot_resume_with_missing_or_changed_parity(w, interrupted):
+    panel = interrupted()
+    check = next((panel.path / "checks").glob("*.json"))
+    raw = check.read_bytes()
+    check.unlink()
+    with pytest.raises(ValueError, match="missing generation parity"):
+        interrupted().generate()
+    check.write_bytes(raw + b" ")
+    with pytest.raises(ValueError, match="parity digest"):
+        interrupted().generate()
+    check.write_bytes(raw)
+    _reseal(w, check, lambda b: b["context"].update(host="turbo4"))
+    with pytest.raises(ValueError, match="incompatible generation parity"):
+        interrupted().generate()
+
+
+def test_parity_integrity_checked_by_analysis_and_report(w, interrupted, tmp_path, monkeypatch):
+    panel = interrupted()
+    panel.generate()
+    panel.score()
+    # Exercise the real consumer boundary, stopping before the statistics step.
+    monkeypatch.setattr(w, "panels", lambda *_: [panel])
+    monkeypatch.setattr(
+        w, "summarize", lambda *a, **kw: pytest.fail("unverified inputs reached stats")
+    )
+
+    def rejects():
+        for command in ("analyze", "report"):
+            with pytest.raises(ValueError, match="parity|corrupt"):
+                w.analyze(tmp_path, {}, {}, {}, "fixture", command)
+        assert not (tmp_path / "results").exists()
+
+    checks = sorted((panel.path / "checks").glob("*.json"))
+    first, last = checks
+    for path in checks:
+        original = path.read_bytes()
+        path.unlink()
+        rejects()
+        path.write_bytes(original)
+        bad = w.read(path)
+        bad["body"]["receipt"]["parity"][0]["passed"] = False
+        w.publish(path, bad, replace=True)
+        rejects()
+        path.write_bytes(original)
+    original = last.read_bytes()
+    last.write_bytes(first.read_bytes())
+    rejects()
+    last.write_bytes(original)
+    for change in (
+        lambda b: b["context"].update(previous_sha256="changed"),
+        lambda b: b["receipt"].update(means="different"),
+        lambda b: b["receipt"].update(qa_cases=[]),
+        lambda b: b["receipt"]["parity"][0].update(synthetic=False),
+        lambda b: b["receipt"]["parity"][0].update(passed=False),
+        lambda b: b["receipt"]["parity"][0].update(prediction_relative_l2=[0, 0, 0.031, 0]),
+        lambda b: b["receipt"]["parity"][0].update(image_mae_255=2.01),
+        lambda b: b["receipt"]["parity"][0].update(times=[4, 2, 1, 0]),
+        lambda b: b["receipt"]["parity"][0]["layers"]["0"]["checks"][1].update(
+            branch_l2_and_reference=[1.0, 1.0]
+        ),
+    ):
+        _reseal(w, last, change)
+        rejects()
+        last.write_bytes(original)
+    # A newly sealed image cannot be relabeled as coming from an earlier invocation.
+    path = panel._image(*panel.grid[-1]).with_suffix(".json")
+    original = path.read_bytes()
+    _reseal(w, path, lambda r: r["generation"].update(batch=0))
+    rejects()
+    path.write_bytes(original)
+    _reseal(w, path, lambda r: r["generation"].update(invocation=0, parity_sha256=w.sha(first)))
+    rejects()
+
+
+def test_scorers_accept_processor_only_and_require_complete_model_files(w, tmp_path, monkeypatch):
+    import huggingface_hub as hub
+    from s68_inputs import _snapshot
+    from s64_metrics import PINS
+
+    pick, processor, _ = PINS
+
+    def local(repo, name, revision):
+        assert revision == PINS[repo]
+        path = tmp_path / revision / name
+        return str(path) if path.exists() else None
+
+    monkeypatch.setattr(hub, "try_to_load_from_cache", local)
+    monkeypatch.setattr(
+        hub, "snapshot_download", lambda *_a, **_kw: pytest.fail("full snapshot lookup")
+    )
+    proc = tmp_path / PINS[processor]
+    proc.mkdir()
+    (proc / "preprocessor_config.json").write_text("{}")
+    assert _snapshot(processor, PINS[processor]) == proc
+    model = tmp_path / PINS[pick]
+    model.mkdir()
+    (model / "config.json").write_text("{}")
+    with pytest.raises(ValueError, match="weights"):
+        _snapshot(pick, PINS[pick])
+    (model / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": {"a": "part1", "b": "part2"}})
+    )
+    (model / "part1").touch()
+    with pytest.raises(ValueError, match="shards"):
+        _snapshot(pick, PINS[pick])
+    (model / "part2").touch()
+    assert _snapshot(pick, PINS[pick]) == model
+
+
+def test_preflight_rejects_disabled_peft_backend(w, monkeypatch):
+    from types import SimpleNamespace
+    from s68_inputs import _native_imports
+
+    class Mock:
+        def from_pretrained(self):
+            pass
+
+        load_lora_weights = unload_lora_weights = from_pretrained
+
+    monkeypatch.setitem(
+        sys.modules, "peft", SimpleNamespace(LoraConfig=Mock, inject_adapter_in_model=Mock)
+    )
+    monkeypatch.setitem(sys.modules, "diffusers", SimpleNamespace(StableDiffusion3Pipeline=Mock))
+    backend = SimpleNamespace(USE_PEFT_BACKEND=False)
+    monkeypatch.setitem(sys.modules, "diffusers.utils", backend)
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(AutoModel=Mock, AutoProcessor=Mock, AutoImageProcessor=Mock),
+    )
+    with pytest.raises(RuntimeError, match="PEFT backend"):
+        _native_imports()
+    backend.USE_PEFT_BACKEND = True
+    _native_imports()

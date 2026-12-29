@@ -167,6 +167,34 @@ def _checked_layer(actual, expected, site, *, unprojected_l2=0.0):
     return [err, scale]
 
 
+def _operator_parity(backend, name, up, down, scale):
+    """Check effective scaling even when the QA states miss a site's active subspace.
+
+    S67 stores the converted release scale in the up factor. PEFT's scale
+    belongs to its own product. Compare the root in both paths, including
+    when this reference checks a separately validated component panel.
+    """
+    import torch
+
+    b, a = backend.originals[name]
+    b, a = b.detach().cpu(), a.detach().cpu()
+    official_b = up.detach().cpu().flatten(1)
+    official_a = down.detach().cpu().flatten(1)
+    if scale == 1.0 and torch.equal(official_b, b) and torch.equal(official_a, a):
+        # Common case. The release SVD already supplies its Frobenius norm.
+        return [0.0, float(backend.parts[name][1].double().norm())]
+
+    # Different bases, ranks and allocations of scale can encode the same
+    # operator. Express both in shared orthonormal coordinates. The small
+    # products preserve the Frobenius error without dense layer matrices.
+    r = official_a.shape[0]
+    left = torch.cat((official_b.double() * scale, b.double()), dim=1)
+    right = torch.cat((official_a.double().T, a.double().T), dim=1)
+    rb = torch.linalg.qr(left, mode="r").R
+    ra = torch.linalg.qr(right, mode="r").R
+    return _checked_layer(rb[:, r:] @ ra[:, r:].T, rb[:, :r] @ ra[:, :r].T, name + "/operator")
+
+
 class Site:
     """Fit both direction choices once. Both read exactly the same four means."""
 
@@ -545,6 +573,8 @@ def _reference(backend, release, slot, sites, initial, fits):
             counts[name] += 1
             if official:
                 scaling = float(module.scaling[tag])
+                if scaling != layers[name]["effective_scale"]:
+                    raise RuntimeError(f"{name}: PEFT scale changed during the reference draw")
                 expected = module.lora_B[tag](module.lora_A[tag](x)) * scaling
                 target = out
                 base = original(x)
@@ -638,7 +668,12 @@ def _reference(backend, release, slot, sites, initial, fits):
                     raise ValueError(f"{name}: inactive, merged or mismatched reference module")
                 alpha, r = float(m.lora_alpha[tag]), int(m.r[tag])
                 scale = float(m.scaling[tag])
-                if r <= 0 or not math.isclose(alpha / r, scale, rel_tol=1e-7):
+                if (
+                    r <= 0
+                    or not math.isfinite(scale)
+                    or scale <= 0
+                    or not math.isclose(alpha / r, scale, rel_tol=1e-7)
+                ):
                     raise ValueError(f"{name}: unsupported effective scaling")
                 w = m.get_base_layer().weight
                 down, up = m.lora_A[tag].weight, m.lora_B[tag].weight
@@ -655,6 +690,7 @@ def _reference(backend, release, slot, sites, initial, fits):
                     rank=r,
                     alpha_over_rank=alpha / r,
                     effective_scale=scale,
+                    operator_l2_and_reference=_operator_parity(backend, name, up, down, scale),
                     up_shape=list(m.lora_B[tag].weight.shape),
                     down_shape=list(m.lora_A[tag].weight.shape),
                     dtype=str(m.lora_A[tag].weight.dtype),

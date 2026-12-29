@@ -1,10 +1,10 @@
 {
   "schema": "s68-v1-offline-handoff",
-  "baseline": "8085ac51070ad7736f30f594b9f083081671b19a",
+  "baseline": "95df66c58bbce24c76b5b61d3d98fcd55324f6cc",
   "implemented": true,
   "verification": {
-    "pytest_passed": 251,
-    "synthetic_resume": "verified on synthetic data",
+    "pytest_passed": 262,
+    "synthetic_resume": "Two independent CPU runs, each replayed once. All four synthetic summaries agree.",
     "full_history_screen": {
       "calibrated": "161bdf246c5641c090fb69d6d3830768b72fb055af1c8bafaecdec18b867bc49",
       "complete": true,
@@ -18,7 +18,21 @@
       "stepx4",
       "turbo4",
       "turbo4_matched"
-    ]
+    ],
+    "pytest_passed_by_run": [
+      262,
+      262
+    ],
+    "synthetic": {
+      "summary_digests": [
+        "c1fa7f4e7a2afe18b292926aa9e84becfd4ebc5b2c41e10fe908fc652c7b1839",
+        "c1fa7f4e7a2afe18b292926aa9e84becfd4ebc5b2c41e10fe908fc652c7b1839"
+      ],
+      "images_per_run": 160,
+      "qa_images_per_run": 160,
+      "batches_per_run": 20,
+      "parity_file_sha256": "9bbd66fe2f131f3854ff35a246011a7d58cd958c31db5e0144a35f1b9334ecd8"
+    }
   },
   "real": {
     "status": "unavailable",
@@ -30,21 +44,23 @@
     "interval_95": null,
     "blockers": [
       "No CUDA",
-      "No authorized pinned pipeline and scorer snapshots resolved",
-      "GenEval paths missing",
-      "PEFT missing, Diffusers/Transformers/NumPy version mismatch",
-      "No reviewed QA budget or author lock"
+      "No pinned SD3.5, PickScore or DINOv2 model snapshots resolved",
+      "GenEval paths and environment unverified",
+      "Missing PEFT, Diffusers/Transformers/NumPy version mismatch",
+      "No separately reviewed QA allowance or author lock"
     ],
-    "planned_output": "runs/s68-v1/real/results/summary.json"
+    "planned_output": "runs/s68-native-review/s68-v1/real/results/summary.json"
   },
   "sha256": {
     "results/study/s68_archive/calibration_check.json": "e6f2ea09fa8d660413ef2b20c44c54fc297a80a5c7150d78681c097cd7d40820",
     "results/study/s68_archive/diagnostic.json": "22cac49bdbd7a3d8b741524fb88e456e3ccffc55f631145e177d4adb23df71c2",
-    "docs/S68_PROTOCOL.md": "5acaae0a317d7bbb556c022ca204a2574cd3141d621f24555c8cb806e51f4c47",
-    "tests/test_s68_engine.py": "5df2fd16b3655c42dd63626c1864d3618b14a740e01cbd3c76d118c46ad62838",
+    "docs/S68_PROTOCOL.md": "8d309d82f8b156760762840054107c9781c34de6a97a6889b0c1c785abf54d59",
+    "docs/S68.md": "702d3632c859bd7b304ce619977418e793d93384eb8673c9c8cffff9501a54e5",
+    "tests/test_s68_detector.py": "c1002d5347fa52e7841863904b970c15284519ea968b0187a2f7fb73f91ec6cd",
+    "tests/test_s68_engine.py": "bb3dc5641df0fdb0867ee2bd1e50507165f9834457fcb53aace3e8912921bbb6",
     "tests/test_s68_manifest.py": "32371cfc8fccfb4aeadf647e0e296e00c8b73b9f2b6ac53a2252d7c76eea03c8",
-    "tests/test_s68_stats.py": "33f92d3a6dea663630d198f361f2fa1c01d9b88e67bc217b1d0d1a437c95be87",
-    "tests/test_s68_workflow.py": "ba6b03f3d1739225c2fbc47ad8cddf53c348e3362c93cc6162739edded810c40"
+    "tests/test_s68_stats.py": "fb4d26bed39a38f27769d809ff54943abdaca61a3a87496521f903e60df26c4f",
+    "tests/test_s68_workflow.py": "d49b3493355b22692f7d5a94de94edc9a689f64567f592d3327384557e10a046"
   },
   "plan": {
     "status": "planning only",
@@ -187,21 +203,23 @@
         "detector_block": 1024
       },
       "code": {
-        "protocol": "5acaae0a317d7bbb556c022ca204a2574cd3141d621f24555c8cb806e51f4c47",
+        "protocol": "8d309d82f8b156760762840054107c9781c34de6a97a6889b0c1c785abf54d59",
         "dependencies": "f3838ad3f9cfde870b50ef052313d8c311e91ba99435a39f15752bb3883aecac",
         "files": {
-          "main.py": "fbf2be2716918dfe4cf05b3dbae319b63e8bd4899821f111282930df5e4654f7",
+          "main.py": "cc70cf120a75464e9f0236dc48614f4e09cfd6bc73bf802a43b94b44575c6c82",
           "offline/sitecustomize.py": "f04f9fd3e46bc23cab4b4b8479b2950d6241435ac58e625c5fb219cc0045d056",
           "s68_archive.py": "dfe4409ab9fe7c018b167bbf07c99babb03fee86f481863d1874bf80f71095ec",
           "s68_audit.py": "d001d913cf4887dcd9797212a261493bbeea4d02bc4661e4c8b9da0609c5920f",
-          "s68_engine.py": "eda8cc06d916a8956617148b30f56f6f36f67b7b390a8b72592637e01894192a",
+          "s68_detector.py": "1e17aaa0d028c0728acbfe255d2484f3241e8d8bd7bb7cf733f5fe3891d429bc",
+          "s68_engine.py": "c7edc447a60b9b0a1890561ffaa6d49af00f467714f489866d7c30b5f436d76e",
           "s68_history.json": "ca733145d11f92df4048860cd2c5eba7eab04c7096614025c3c8473cd7ee765c",
-          "s68_inputs.py": "996f23a93d6f014b305c4bf457fc20cde31578cfa67bc1703bb55a357807faf3",
+          "s68_inputs.py": "4d858dcc5ea1812d53d2463805b1ca12742d1cb7f11fab66ebaa2ac744ca0620",
           "s68_manifest.py": "6d4c8204fbe5113f79e78620776d7514b4b356d9eca5ddb9f3be59fdc03abd4d",
-          "s68_pipeline.py": "e104aa3070ed76993d29bf565889e9fe694ccb4aa632414d8ab79c608bc58f36",
+          "s68_parity.py": "0df2b81fab11db7378b2ea6a318e20c728c5e3cb503e7c3ae269d2ac43c03680",
+          "s68_pipeline.py": "ca8e62c11a467e597109eeda670594e35e7d8f184320bd5ad343190d320f4e39",
           "s68_plan.py": "ca661dc4d2b6299dcbc5f35dddd6379706f18a2d3601ffb76ef2e1c4b9fa76ea",
           "s68_scenes.csv": "5a25dd5392a6834ba5c86d8620392e85ed7379546113ccfe9391743866b5c011",
-          "s68_stats.py": "8a5adb66f6fc2151653bb90ca275706812baa9c006fbe8ff8b489b95f4a01acf"
+          "s68_stats.py": "2adff99e959a2f8fb07145854613162e8aaabd746970d1f336299859c724c1c2"
         }
       }
     },
@@ -376,6 +394,18 @@
       "workload_reserve": 0.2,
       "images": 10240,
       "bytes_excluding_local_models": 10600620800
+    }
+  },
+  "review": {
+    "date": "2026-12-30",
+    "status": "draft, no approval or freeze",
+    "prior_protocol_sha256": "5acaae0a317d7bbb556c022ca204a2574cd3141d621f24555c8cb806e51f4c47",
+    "prior_code_digest": "508243245cb0ac31fdac730ad7353602b597e9c098cbaedce75c49c4456e2f4b",
+    "current_code_digest": "725fb034968bcc43a1b8653f5cc5b40ac4af71ae6c43ced0e825358dc6fa5cf4",
+    "exploratory_addition": "AN_minus_M",
+    "unchanged_design": "38e087e9204b0493af64dddb2beb042a51c78bdfcbdfc85bbb32c98645cedd7f",
+    "detector_spatial_reference": {
+      "keyboard": "computer keyboard"
     }
   }
 }
