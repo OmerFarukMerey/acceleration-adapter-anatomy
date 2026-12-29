@@ -1,5 +1,8 @@
 # How Much Input Dependence Do Four-Step Diffusion LoRAs Need?
 
+This directory preserves the IEEE course paper. The [current workshop paper](workshop/main.pdf)
+has its own [source, evidence and build instructions](workshop/README.md) in `workshop/`.
+
 [Read the paper](main.pdf) · [Edit the manuscript](main.tex) · [References](references.bib)
 
 This is a named IEEE conference draft for Ömer Faruk Merey, Middle East Technical University. It uses the completed results at [`9ac421f`](https://github.com/OmerFarukMerey/acceleration-adapter-anatomy/tree/9ac421f4b3bb63810e6c4fad347b2140cefd76fd) and distinguishes development experiments from held-out tests.

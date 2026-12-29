@@ -228,3 +228,8 @@ runs/
 
 # Review notes kept on this machine only.
 *-feedback/
+
+# Rebuildable workshop exports. The review PDF lives in paper/workshop/.
+/output/pdf/overleaf.zip
+/output/pdf/supplement.zip
+/output/pdf/workshop*.pdf

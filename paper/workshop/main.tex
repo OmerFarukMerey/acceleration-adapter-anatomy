@@ -1,0 +1,397 @@
+\documentclass{article}
+\usepackage{graphicx,booktabs,amsmath,amssymb}
+\usepackage{hyperref}
+\ifdefined\NamedVersion
+  \usepackage[preprint]{icml2027}
+\else
+  \usepackage{icml2027}
+  \makeatletter
+  \renewcommand{\Notice@String}{Preliminary workshop manuscript. Anonymous draft.}
+  \makeatother
+\fi
+\ifdefined\XeTeXversion
+  \usepackage[no-math]{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\fi
+\input{tables}
+\newcommand{\papertitle}{Rank and Input Dependence in Four-Step Diffusion LoRAs}
+\icmltitlerunning{Rank and Input Dependence in Diffusion LoRAs}
+\newcommand{\tile}[2]{\includegraphics[width=.174\textwidth]{figures/#1-#2.png}}
+\newcommand{\striprow}[2]{\raisebox{.076\textwidth}{\textbf{#1}} &
+ \tile{#2}{base} & \tile{#2}{full} & \tile{#2}{mean} &
+ \tile{#2}{rank1} & \tile{#2}{rank1_mean}\\}
+\begin{document}
+\twocolumn[
+\icmltitle{\papertitle}
+\begin{icmlauthorlist}
+\ifdefined\NamedVersion
+  \icmlauthor{\PaperAuthor}{inst}
+\else
+  \icmlauthor{Anonymous}{inst}
+\fi
+\end{icmlauthorlist}
+\ifdefined\NamedVersion
+  \icmlaffiliation{inst}{\PaperAffiliation}
+  \icmlcorrespondingauthor{\PaperAuthor}{\PaperEmail}
+\else
+  \icmlaffiliation{inst}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous}{anonymous@example.org}
+\fi
+\icmlkeywords{Diffusion models, low-rank adaptation, few-step generation, interpretability}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\hypersetup{pdftitle={\papertitle},pdfsubject={Workshop manuscript}}
+\begin{abstract}
+A compressed diffusion adapter can lose useful output directions or lose the
+ability to tailor its correction to each generation. We separate these changes
+in two four-step Stable Diffusion 3.5 Medium LoRAs by varying rank and
+replacing live corrections with stepwise means. Across 64 development prompt
+pairs, keeping only the leading singular component of each update
+cost StepX 3.086 PickScore points, while fixing the full correction changed its
+score by $+0.069$ points. For Turbo the corresponding changes were $-0.076$
+and less than $0.001$ in magnitude. The leading weight direction retained a
+median 26.9\% of the squared mean correction for StepX and 99.8\% for Turbo.
+Despite the small score change, fixing StepX
+moved the image farther in DINOv2 space on average than changing the random seed.
+\end{abstract}
+
+\section{Introduction}
+Suppose we replace a four-step adapter by a small table of vectors. Every generation,
+from a red bus to a plate of food, receives the same vector at a given layer and step.
+Would this preserve the adapter's benefit? Would it produce the same bus?
+
+A low-rank adapter (LoRA) stores a weight update that stays fixed at inference
+\citep{lora}. Its output still depends on the current activation. Even a rank-one
+update computes a different scalar for each token. Conversely, a fixed vector
+can produce prompt-specific effects through the nonlinear network that follows it.
+Rank and input dependence therefore describe different properties. A failure after
+compressing a branch to one constant direction confounds them.
+
+In an earlier experiment on 500 COCO captions \citep{coco}, keeping the leading
+singular component of each update reduced PickScore by 2.921 points for StepX
+and only 0.017 for Turbo. This contrast motivates a controlled comparison.
+If StepX needs to adapt its coefficients to the current image, fixing all of them
+should hurt. If the loss comes from discarding directions, projecting an
+already fixed correction should also hurt. We can test both predictions using
+the same calibration trajectories.
+
+\begin{figure*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}rccccc@{}}
+ & Base & All live & All fixed & One live & One fixed\\
+\striprow{StepX}{stepx4}
+\striprow{Turbo}{turbo4}
+\end{tabular}
+\caption{A photo of one red bus on a country road. The first color pair by ID,
+first direction and first stream, with all five conditions shown. Noise and sampler
+are paired within each row. The rows use different generation resolutions and schedules.}
+\label{fig:bus}
+\end{figure*}
+
+\paragraph{Related work.}
+Few-step adapters package the effect of distillation as an update to a pretrained
+generator \citep{lcmlora,hypersd,flash}. \citet{wadicvpr} study weight directions
+during one-step distillation. \citet{meral} fit activation shifts to approximate
+the velocity of diffusion transformers after reinforcement learning. Here we
+intervene directly on released acceleration branches, without fitting a new
+generator, and compare preference, prompt accuracy and same-seed fidelity.
+
+\section{Two interventions on one branch}
+Let $x$ be the input to an adapted site $\ell$ at step $t$. Write its output
+as $W_\ell x+b_\ell+d$, where $D_\ell$ is the released weight update including
+its scale. Let $P_\ell=u_\ell u_\ell^\top$ project onto its leading left singular
+vector. Suppressing the site index, the four choices for $d$ are
+\begin{equation}
+\begin{array}{rcc}
+ & \text{all directions} & \text{one direction}\\
+\text{live} & Dx & PDx\\
+\text{fixed} & \mu_t & P\mu_t .
+\end{array}
+\label{eq:grid}
+\end{equation}
+The base control sets $d=0$. The product $PD$ is the rank-one truncated
+singular value decomposition (SVD) of $D$. Live branches read the current
+state of their own generation. For $\mu_t$ we average $Dx$ across positions and 32 separate calibration
+prompts on trajectories of the full live adapter. Both fixed arms share these
+states. We verify $P\mu_t=\operatorname{mean}(PDx)$ numerically. In the fixed row,
+\emph{one} describes the source subspace of a vector. Both alternatives store one
+dense vector per site and step.
+
+\paragraph{Paired evaluation.}
+We use StepX \citep{stepx} and TensorArt Turbo \citep{turbo} on Stable Diffusion
+3.5 Medium \citep{sd3}, with four unguided Euler steps. StepX generates at
+$512^2$ and Turbo at $1024^2$, with outputs scored at $512^2$. Four unguided
+steps for the Turbo file are an experimental assumption. We also run Turbo at
+StepX's resolution and schedule. The primary comparisons are within each release.
+
+We construct 64 English prompt pairs varying color (32), count (16), spatial
+relation (8) or scene (8 unrelated pairs). We use both directions and two random
+streams, yielding 256 cases per release. Caption, initial noise and sampler are
+identical across arms of each case. No case is selected by baseline success.
+We report PickScore \citep{pickscore} against the target prompt, DINOv2-large
+cosine distance \citep{dinov2} to the same-seed full image, and
+target hits from GenEval predicates \citep{geneval} on the 56 labeled pairs.
+These are automated measurements.
+
+We average paired differences over directions and streams within each pair,
+then weight pairs equally. Pointwise 95\% percentile intervals use 10,000
+whole-pair bootstrap draws stratified by task, aligned across conditions.
+We selected this focus after inspecting the development results. Intervals
+are descriptive, with no multiplicity correction or equivalence threshold.
+
+\section{Where does StepX lose score?}
+\begin{table}[t]
+\caption{Mean PickScore (higher is better) and DINOv2 distance to the full live
+output (lower is closer). Each column uses 256 cases. Contrasts use unrounded scores.}
+\label{tab:grid}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{PickScore} & \multicolumn{2}{c}{Distance}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Correction & StepX & Turbo & StepX & Turbo\\
+\midrule
+\GridRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/contrasts.pdf}
+\caption{Paired changes in PickScore with 95\% intervals. The top two rows
+compare one direction with all directions. The bottom two compare fixed with
+live corrections. Small intervals can fall inside the marker.}
+\label{fig:effects}
+\end{figure}
+
+\paragraph{Truncation hurts even with a fixed correction.}
+Relative to base, StepX gains 3.869 points (Table~\ref{tab:grid}). Keeping only the leading direction costs
+3.086 points with live coefficients (95\% interval for the change
+$[-3.276,-2.894]$). It costs 3.163 points even when both alternatives
+are fixed ($[-3.343,-2.986]$). Removing input dependence while retaining
+all directions changes the score by $+0.069$ $[-0.016,0.149]$.
+At rank one the corresponding change is $-0.008$ $[-0.079,0.059]$.
+The drop persists when there is no live coefficient to lose.
+
+\paragraph{Turbo behaves differently.}
+The live rank-one penalty is much smaller, $-0.076$ $[-0.120,-0.035]$
+(Figure~\ref{fig:effects}). Fixing all directions changes the score by
+less than 0.001 in magnitude $[-0.040,0.040]$. At rank one, fixing even
+raises it by $0.050$ $[0.019,0.082]$. With StepX's size and schedule the
+live rank change for Turbo is $-0.033$ $[-0.072,0.005]$. Matching these
+settings preserves the contrast. Training effects remain confounded.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/projection.pdf}
+\caption{Fraction of site--step combinations retaining at most the indicated
+share of the squared norm of the calibrated vector after projection. Each
+site and step counts equally. The dashed Turbo curve rises near 100\%.}
+\label{fig:projection}
+\end{figure}
+
+\paragraph{Which directions survive?}
+As an exploratory diagnostic, we measure
+$\|P_\ell\mu_{\ell t}\|_2^2/\|\mu_{\ell t}\|_2^2$ at each site and step.
+The median is 26.90\% for StepX and 99.84\% for Turbo
+(Figure~\ref{fig:projection}). The rank-one SVD minimizes weight reconstruction error in Frobenius norm.
+Its output direction need not align with the mean correction on actual inputs. Projecting StepX discards much of
+this mean at a typical site.
+
+\paragraph{Could a different single direction fit?}
+For each site we set aside one step and stack the other three mean vectors
+as columns of $M$. We choose the leading left singular vector $v$ of $M$
+and measure the squared cosine of $v$ with the omitted mean. This selects
+one direction from the observed corrections, without using the omitted
+vector to fit it. Repeating for all four steps gives a median of 94.64\%
+on StepX and 99.90\% on Turbo. StepX's means thus often align across steps
+even where the leading weight direction is a poor summary.
+
+This check has two limits. The four means come from the same prompts and
+denoising trajectories. Also, a small component of a mean could matter
+greatly to later layers. We have measured the geometry of the alternative
+direction only. Its effect on generated images remains untested.
+
+\paragraph{Preference and prompt accuracy.}
+StepX's color hit rate falls from 96.1\% to 43.0\% under live truncation,
+compared with 90.6\% after fixing the full correction. On count prompts,
+the corresponding rates are 98.4\%, 28.1\% and 90.6\%. For Turbo the color
+rates are 85.2\%, 82.8\% and 83.6\%. Figure~\ref{fig:bus} illustrates one
+case. Automated detection can fail on both the object and the attribute,
+and no human audit has been completed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/seeds.pdf}
+\caption{DINOv2 distances for every development prompt pair. Above the
+diagonal, fixing the full correction changes the image more than switching
+the seed. This happens for 41 of 64 StepX pairs and 0 of 64 Turbo pairs.}
+\label{fig:seeds}
+\end{figure}
+
+\paragraph{What changes for the same seed?}
+A similar average preference score can hide a different image. To give the
+distance a scale, we compare replacing the full live correction by its mean
+at fixed seed with changing only the seed under the full adapter. On StepX
+the respective mean distances are 0.131 and 0.107. Their paired difference
+is $+0.024$ $[0.007,0.041]$. For Turbo these distances are 0.046 and 0.322,
+a difference of $-0.276$ $[-0.307,-0.245]$. StepX itself shows little
+variation between these two seeds (Figure~\ref{fig:seeds}). This exploratory
+comparison measures feature displacement, without ranking images by quality.
+
+\section{Does matching the generation matter?}
+A calibrated average removes both variation and matching to the current
+generation. We next retain variation and remove matching. We study three
+four-step Stable Diffusion 1.5 adapters on the same prompt pairs. Earlier,
+on 5,000 held-out COCO captions, stepwise means reduced PickScore by
+0.011 to 0.063 for four releases and by 0.202 for Flash.
+On 1,000 separate development captions, replacing those shifts by orthogonal
+vectors of the same length cost 2.742 to 3.517 points. Direction mattered
+even for a fixed replacement. An earlier exchange experiment also produced
+small average losses for several releases, but left a return path open.
+
+In a reciprocal exchange, A receives B's branch output and B receives A's
+at each adapted site. A can therefore influence its own future corrections
+through B. To break this path, an independent donor always receives its own
+correction. The recipient adds the donor's correction to its own base-layer
+output. We keep the initial donor and recipient prompts and random streams
+fixed across exchange designs, including scheduler noise. Only branch
+outputs cross between paths. We run each recipient direction separately.
+
+\begin{table}[t]
+\caption{Independent donor minus each reference in PickScore, with paired
+95\% intervals. The donor differs in prompt and random stream. Pooling
+weights the three releases equally.}
+\label{tab:route}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Adapter & vs.\ full live & vs.\ reciprocal\\
+\midrule
+\RouteRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The exchange designs differ by $+0.009$ points on average
+(Table~\ref{tab:route}). The interval spans zero. The independent donor costs 0.128 points relative to the recipient's own
+branch, with the largest loss for Flash. This comparison measures sensitivity
+to the exchange design. A small average difference cannot rule out feedback
+in individual cases. The mean and independent donor both move the image
+away from its full counterpart, with pooled DINOv2 distances of 0.223 and
+0.225, respectively.
+
+\paragraph{Does color follow the donor?}
+We change only the donor prompt on 32 color pairs, keeping its random stream
+the same as the target's. To distinguish transfer from generic errors, we
+subtract hits on a third, counterbalanced foil color from hits on the donor
+color. Relative to the full recipient the pooled change is
+$-0.005$ $[-0.016,0.005]$. Target accuracy falls from 62.5\% to 60.7\%.
+Donor hits are rare in both arms, and the detector misses the object in
+about 23\% of images. We find little evidence for directional color transfer
+under this test.
+
+\paragraph{A direct check on the two transformers.}
+On a smaller subset of eight pairs we also supply independent donor
+corrections to StepX and Turbo. The PickScore differences relative to
+full are $+0.020$ $[-0.015,0.059]$ and $-0.072$ $[-0.143,-0.013]$,
+respectively. This low-precision check leaves open how much matching
+matters on other prompts.
+
+\section{Which branches are worth storing?}
+The image differences suggest a practical use for the live branch even
+when the mean scores well. We tested a simple rule on the three Stable
+Diffusion 1.5 adapters. Starting from stepwise means, we restore the live
+correction for one group at one step. We separate self-attention, text
+cross-attention keys and values, and all remaining adapted sites. Each
+restoration replaces the corresponding shift on the recipient's current
+state. The twelve comparisons measure recovery in DINOv2 distance to the
+full image.
+
+Restoring self-attention at the first step gives the most recovery per
+additional byte on all three adapters. A cheap calibration predictor,
+residual energy around the mean per byte, ranks that intervention 12th
+for LCM and Hyper-SD and 8th for Flash. The largest absolute recovery
+on LCM and Hyper-SD comes from restoring the remaining modules at step
+one, which costs substantially more.
+
+\begin{table}[t]
+\caption{Development results at a 50\% storage cap. The three distances
+compare each alternative with the same-seed full image. $\Delta$Pick is
+hybrid minus SVD in PickScore. Each SVD file is within 1,736 bytes of
+the corresponding hybrid.}
+\label{tab:budget}
+\centering\small
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Hybrid & \multicolumn{3}{c}{DINOv2 distance} & \\
+\cmidrule(lr){3-5}
+Adapter & MB & Mean & Hybrid & SVD & $\Delta$Pick\\
+\midrule
+\BudgetRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+For a joint mask we pool each intervention's absolute recovery across
+adapters and maximize the sum under a byte cap. Reusing a group's weights
+at multiple steps costs little extra. At a cap of half the full adapter's
+size, the selected artifact is farther from the full image than a truncated
+SVD at comparable bytes on all three releases (Table~\ref{tab:budget}).
+The preference comparison varies by release. Hyper-SD gains 0.072 points
+over SVD while Flash loses 0.296.
+
+The feasible masks help explain the difficulty. For LCM and Hyper-SD,
+turning on even one step of the remaining modules exceeds the budget. For
+Flash, the cap excludes self-attention, its most useful group. The rule
+also assumes that gains measured separately combine additively. We selected
+and tested masks on the same pairs. This unfavorable fidelity result already
+holds on development data, before testing transfer. We did not measure
+inference speed.
+
+\section{Discussion}
+For StepX, replacing a branch with its full mean is much less costly in
+PickScore than keeping its leading live direction. For a user editing an
+image by seed, the same replacement may still lose the image they intended
+to keep. For someone compressing the model, the choice of direction deserves
+as much scrutiny as the decision to freeze the coefficients. Our results
+concern the weight SVD. They leave open whether another single direction
+per layer would suffice.
+
+Our evaluation covers a small set of releases and templated prompts. A
+direct next experiment would choose a single direction per layer from
+calibration means, then compare it with the weight direction under the
+same storage budget. The rule and prompt set should be frozen before
+testing on new cases. Blinded raters could assess prompt accuracy and
+image identity separately. Generalization to other step counts and
+guidance settings remains open.
+
+\clearpage
+\section*{AI Disclosure Statement}
+OpenAI Codex assisted with experimental software, analysis checks, literature
+search, manuscript drafting and figure preparation. The example images are
+outputs of the evaluated models. The author is responsible for the analysis
+and text.
+
+\section*{Impact Statement}
+A replacement that scores well on average can alter attributes or remove details
+a user expects to preserve. Evaluating compressed generators on preference alone
+could hide such failures. The small English prompt set and automatic evaluators
+also limit conclusions about performance across languages and communities.
+
+\bibliography{references}
+\bibliographystyle{icml2027}
+\ifdefined\OmitAppendix\else
+\clearpage
+\onecolumn
+\appendix
+\input{appendix}
+\fi
+\end{document}
