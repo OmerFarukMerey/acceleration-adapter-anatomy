@@ -83,6 +83,11 @@ Import checks filenames, metadata, booleans, required detections and image bindi
 
 The default pilot has 5,376 images, 4,704 eligible for 13,440 predicates. The planned confirmation has 71,680 images, 62,720 eligible for 179,200 predicates. Repeated evaluation and program startup both cost time. Check estimated cost and measured throughput before launch.
 
+The detector's labels are not bit-reproducible. On 29 December 2026 two passes over
+byte-identical images differed in one of 5,376 labels in S63 and in two of 9,216 in S65
+([record of the run](STUDIES_63_67_RESULTS.md#record-of-the-run)). Read a rate from
+GenEval as reproducible to about one image.
+
 Each compatible image is classified as `target`, `donor`, `other`, `ambiguous` or `missing`. A foil hit is an `other` with `foil_hit=true`. Multiple positive predicates or an unresolved spatial relation are ambiguous. An undetected required object is missing. With objects present, a color or count matching neither candidate belongs to other. A missing or ambiguous detection contributes zero recipient and donor hits. Every image remains in its denominator, including unsuccessful full-adapter images. Detection errors can reflect occlusion, color ambiguity or object-class errors. A failed model call or incomplete verdict is a technical failure, never a semantic miss.
 
 ## Blind review

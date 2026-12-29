@@ -1,0 +1,12 @@
+ByteDance/Hyper-SD  bc08d970a87c74c71209491d64e3525845698863
+ShimaRinC/StepX-OPD-SD3.5  7649d9370beed27a0b61a7c850eb763cc7b3e1f6
+facebook/dinov2-large  47b73eefe95e8d44ec3623f8890bd894b6ea2d6c
+h1t/TCD-SD15-LoRA  449a99f6bbded2bdbbc66386b2a4fbf8db8d3807
+jasperai/flash-sd  4c52101c931beb11196d183b89ca525acb80e8fe
+laion/CLIP-ViT-H-14-laion2B-s32B-b79K  1c2b8495b28150b8a4922ee1c8edee224c284c0c
+latent-consistency/lcm-lora-sdv1-5  cf2fced511dbe7e26c8d1d397e728fbab875db4b
+stabilityai/stable-diffusion-3.5-medium  176701ef482b98425535f17ec987630f110c313c
+stable-diffusion-v1-5/stable-diffusion-v1-5  451f4fe16113bff5a5d2269ed5ad43b0592e9a14
+tensorart/stable-diffusion-3.5-medium-turbo  e89195b004b3fb37c1ca7c6be91ff0114b7ccf38
+wangfuyun/PCM_Weights  39560fead4ce00f94db3cb8e93dd8fba90ec0be6
+yuvalkirstain/PickScore_v1  a4e4367c6dfa7288a00c550414478f865b875800

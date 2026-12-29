@@ -1,0 +1,16 @@
+{
+  "prompt": "a photo of one red bus on a country road",
+  "sample": "pilot-p0000-d0-s0",
+  "sha256": {
+    "stepx4-base.png": "9fc5dddb7c4e6b8662f7ad4bc3dbfd57a9376b3ad13cab635323e8338a2e729a",
+    "stepx4-full.png": "65f30d5d19f47e769f045c5392b1b08be10addf68fcb2031ada75b2131e8e093",
+    "stepx4-mean.png": "a7fd15829973ad0eb9a139922dd9d22ab906971724765ef8d607c49bb51263a5",
+    "stepx4-rank1.png": "a7da9752d003888c1ce2491df92a23050716795d40c22cf1bd4ae450a346661e",
+    "stepx4-rank1_mean.png": "10d4992e13a73b75d2406830042c2f0f9b145517e4ee9b83aa24d047333ccecc",
+    "turbo4-base.png": "b92e6023b6a21ed2866b84b7bf640323642ebadc541b550ebbe51122fcfae236",
+    "turbo4-full.png": "5c41a286e22b62a94f99d37df2ab451b44d4da3de74e4bbb1e741041a2629798",
+    "turbo4-mean.png": "60472cf8d112176a16d0f3001e45b0044fa9520b62c93aabdafc8b4c50b703bb",
+    "turbo4-rank1.png": "d6761df3912d48233ddb9046c9d7c69eed32ab9138f7aafc782006c41d6d402c",
+    "turbo4-rank1_mean.png": "3428d6aa819fe707e19b11407de6249e6d73476ef17641ac226b742488ee4365"
+  }
+}

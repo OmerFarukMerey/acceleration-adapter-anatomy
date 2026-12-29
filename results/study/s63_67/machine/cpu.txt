@@ -1,0 +1,5 @@
+Model name:                              AMD EPYC 9354 32-Core Processor
+Python 3.12.3
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"

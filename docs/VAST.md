@@ -116,4 +116,10 @@ With the default parameters, the unmeasured plan estimates the following. Elapse
 
 Summing the unrounded plans gives **67.85 ideal hours and $85.90**. The summed disk allowance is about 352 GB before checkpoints, environments, probe data and backups. Additional benchmarks, uneven load, serial analysis, transfers, storage, downtime and retries can increase the bill. Check actual free space and available inodes before each major phase.
 
+The first real run on this kind of machine (29 December 2026: the pilot, S65, S66, the
+knockout and the three S67 stages, no confirmation) took 3 h 8 min of supervised work and
+$4.01 on the meter at $1.28 per hour. The measured seconds per image were far below the
+assumptions of the table. See
+[measured timings and cost](STUDIES_63_67_RESULTS.md#measured-timings-and-cost).
+
 `--usd` defaults to $5 across commands under the same root. The coordinator estimates whole-machine spend during supervised work, including idle devices, records it in `coordinator/real/wall.json` and stops local workers at the time allowance. It checks cold stage cost and disk demand before dispatch. Individual study ledgers independently reserve forecast work per block. S63 pilot work including its timing is capped at $5 even when later stages have a larger allowance. S67 stages share their own study ledger. Changing roots resets local accounting. The meter cannot see charges between commands, after a crash, in another root, or from other processes. It cannot enforce a provider billing limit.

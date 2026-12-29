@@ -1,6 +1,12 @@
 # Studies 63–67 · Paired corrections and storage
 
-**Status** — Implemented and checked offline. No new checkpoint results, CUDA timings, human judgments or frozen confirmation. Begin with the [draft protocol](STUDIES_63_67_PROTOCOL.md). The earlier [analysis plan](ANALYSIS_PLAN.md), paper, figures and results through S62 are independent of this work.
+**Status** — Implemented and checked offline. A development pilot of every stage ran on
+29 December 2026 on real checkpoints: see the
+[development results](STUDIES_63_67_RESULTS.md), which also hold the measured CUDA
+timings and the record of the run. No human judgments, no reviewed lock and no frozen
+confirmation yet. Begin with the [draft protocol](STUDIES_63_67_PROTOCOL.md). The earlier
+[analysis plan](ANALYSIS_PLAN.md), paper, figures and results through S62 are
+independent of this work.
 
 The question is how much matching a fixed LoRA's input-dependent output to the current recipient changes preference, attribute accuracy and same-stream fidelity. S57 exchanged updates repeatedly. A recipient could influence the donor and receive a changed signal back. S63 runs a live, self-corrected donor alongside the recipient. Only the additive branch output crosses streams. A fixed internal shift can still have input-dependent consequences downstream.
 
@@ -66,6 +72,11 @@ The generator owns independent schedulers and CPU generators for each slot, even
 
 These are **assumptions**, in USD at $0.89 per active GPU-hour for one RTX 4090 24 GB. Single and dual four-step runs use 3 and 5 seconds for SD1.5 and 12 and 22 seconds for SD3.5. Allow 0.35 seconds per scored recipient, 0.35 seconds per detector question, 900 seconds of setup per worker, additional scorer and evaluator setup, calibration, sanity and 10% reserve. Each group of eight pairs generates 20 detector questions per direction, seed, host and arm. All times include the automatic checks for a cold launch. Optional standalone timing, repeated launches, a separate export or benchmark, human work, provider idle time and model downloads cost extra.
 
+The run of 29 December 2026 measured far shorter times on RTX 4090 cards, 0.31 and 0.50
+seconds for the SD1.5 single and dual runs and 0.8 to 3.2 seconds for one SD3.5 image:
+see [measured timings and cost](STUDIES_63_67_RESULTS.md#measured-timings-and-cost).
+The table below still shows the assumptions.
+
 | Phase | Cases | Scored | Independent donors | Calls / sample evaluations | Cold calls | Disk GB | GPU h | USD |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | S63–64, 8 pairs | 96 | 672 | 288 | 2,688 / 4,224 | 3,540 | 2.91 | 1.69 | 1.51 |
@@ -84,7 +95,10 @@ Calls count four steps per image in the experimental grid. A dual call counts tw
 
 ## Real SD1.5 pilot
 
-These commands are for a CUDA machine with the project and study dependencies already installed. They were not run on real weights in the coding session. Use a single visible 4090. Pre-provision the exact SD1.5 base, selected adapters, PickScore and DINOv2 snapshots in the local Hugging Face cache, COCO val2014 captions, and GenEval in its own environment. The default captions path is `$WSP_RUNS_DIR/study/coco/annotations/captions_val2014.json`, normally under `runs/`. Pass `--captions /absolute/path/captions_val2014.json` if needed. The output `--root` is independent. Forbid downloads during a run by setting the offline flags.
+These commands are for a CUDA machine with the project and study dependencies already installed. They were not run on real weights in the coding session.
+The pilot of 29 December 2026 ran the same stages through the [launcher](VAST.md); its
+record is in the [development results](STUDIES_63_67_RESULTS.md#record-of-the-run).
+Use a single visible 4090. Pre-provision the exact SD1.5 base, selected adapters, PickScore and DINOv2 snapshots in the local Hugging Face cache, COCO val2014 captions, and GenEval in its own environment. The default captions path is `$WSP_RUNS_DIR/study/coco/annotations/captions_val2014.json`, normally under `runs/`. Pass `--captions /absolute/path/captions_val2014.json` if needed. The output `--root` is independent. Forbid downloads during a run by setting the offline flags.
 
 ```sh
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 MPLBACKEND=Agg WSP_DEVICE=cuda

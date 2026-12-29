@@ -38,6 +38,12 @@ assert baseline["actual_bytes"] <= cost[mask]
 
 The following runs in a fresh process with the exported file, the project and the pinned SD 1.5 base. Provide the artifact hash from the corresponding run receipt. Loading may fetch the base model if missing. It never calls the full LoRA loader, reads a means cache or recalibrates. A caller that already holds a clean, matching, unmerged base can supply it as the second argument.
 
+The loader keeps each linear down factor in the transposed memory layout that the
+engine's own factors have. The values are the same in either layout, but CUDA matrix
+multiplication rounds differently for a row-major tensor, and over four steps that
+difference exceeded the reload bound on the first real run. See the
+[record of the run](STUDIES_63_67_RESULTS.md#record-of-the-run).
+
 ```python
 import json
 from pathlib import Path
