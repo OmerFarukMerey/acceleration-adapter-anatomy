@@ -8,7 +8,9 @@ from pathlib import Path
 
 import calibration
 import directions
+import earlier
 import paired
+import study_index
 
 HERE = Path(__file__).resolve().parent
 STUDY = HERE.parents[1] / "results/study"
@@ -165,7 +167,7 @@ def tables(summary):
 
     folds = directions.summarize(directions.CSV.read_text())
     main = checkpoints()
-    out = ["% Derived by render.py from the archived development run and earlier COCO tables."]
+    out = ["% Derived by render.py from the archived development run."]
 
     def command(name, body):
         out.append(r"\newcommand{\%s}{%%" % name)
@@ -230,24 +232,6 @@ def tables(summary):
             for h in (*SD15, "pooled")
         ],
     )
-    legacy = read(STUDY / "s45_heldout.json")["methods"]
-    dino = read(STUDY / "s59_readings.json")["hosts"]
-    swap = read(STUDY / "s57_resample.json")["hosts"]
-    controls = read(STUDY / "s40_caption_means.json")["hosts"]
-    table = []
-    for h in ("lcm", "tcd", "pcm", "hyper4", "flash"):
-        c = controls[h]
-        table.append(
-            [
-                TITLES[h],
-                fmt(legacy[h]["forms"]["b64"]["pick_minus_full"]["mean"]),
-                fmt(dino[h]["heldout"][h + "_b64"]["dino"]["to_full"]["mean"]),
-                fmt(swap[h]["arms"]["swap"]["minus_full"]["mean"]),
-                fmt(c["arms"][h + "_rot64c"]["pick"] - c["arms"][h + "_b64c"]["pick"]),
-                fmt(c["arms"][h + "_rescue64c"]["pick"] - c["full"]),
-            ]
-        )
-    command("HistoricalRows", table)
     masks = rows("s66/paired_controls.csv")
     budgets = {(r["host"], r["arm"]): r for r in rows("s66/estimates.csv")}
     comparison = []
@@ -442,12 +426,24 @@ def main():
     args = parser.parse_args()
     summary = validate()
     photographs(args.root, args.check)
+    study_index.generate(args.check)
+    for name in earlier.EXAMPLES:
+        require(
+            (FIG / name).read_bytes() == (HERE.parent / "figures" / name).read_bytes(),
+            "Changed S40 example " + name,
+        )
+    legacy = earlier.tables()
     results = HERE / "tables.tex"
     tex = tables(summary)
     if args.check:
+        require((HERE / "earlier.tex").read_text() == legacy, "Stale pre-pilot tables")
         require(results.read_text() == tex, "Stale table rows")
-        print("Verified study identities, calibrated vectors, examples and generated table rows.")
+        print(
+            "Verified S1–67 index, study identities, calibrated vectors, examples and table rows."
+        )
     else:
+        (HERE / "earlier.tex").write_text(legacy)
+        earlier.plot(FIG / "removal.pdf")
         results.write_text(tex)
         plots()
 

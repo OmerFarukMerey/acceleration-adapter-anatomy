@@ -1,0 +1,381 @@
+{
+  "schema": "s68-v1-offline-handoff",
+  "baseline": "8085ac51070ad7736f30f594b9f083081671b19a",
+  "implemented": true,
+  "verification": {
+    "pytest_passed": 251,
+    "synthetic_resume": "verified on synthetic data",
+    "full_history_screen": {
+      "calibrated": "161bdf246c5641c090fb69d6d3830768b72fb055af1c8bafaecdec18b867bc49",
+      "complete": true,
+      "design": "09b4e3970dbacd4088218ca9340c5ab2eda5ef33084208e8eae9441ba7e23a57",
+      "manifest": "b02b7785d1b397c17d220113717d53379090e84020173e2d64bb94c1a7e24977",
+      "missing": [],
+      "schema": "s68-scenes-v1",
+      "screening": "366c095884341b33ae0286bfb782cbf36fcf9c113ea04eba722ab0ed1c79290c"
+    },
+    "archived_means_verified": [
+      "stepx4",
+      "turbo4",
+      "turbo4_matched"
+    ]
+  },
+  "real": {
+    "status": "unavailable",
+    "qa_complete": false,
+    "locked": false,
+    "experiment_complete": false,
+    "confirmation_images": 0,
+    "primary_estimate": null,
+    "interval_95": null,
+    "blockers": [
+      "No CUDA",
+      "No authorized pinned pipeline and scorer snapshots resolved",
+      "GenEval paths missing",
+      "PEFT missing, Diffusers/Transformers/NumPy version mismatch",
+      "No reviewed QA budget or author lock"
+    ],
+    "planned_output": "runs/s68-v1/real/results/summary.json"
+  },
+  "sha256": {
+    "results/study/s68_archive/calibration_check.json": "e6f2ea09fa8d660413ef2b20c44c54fc297a80a5c7150d78681c097cd7d40820",
+    "results/study/s68_archive/diagnostic.json": "22cac49bdbd7a3d8b741524fb88e456e3ccffc55f631145e177d4adb23df71c2",
+    "docs/S68_PROTOCOL.md": "5acaae0a317d7bbb556c022ca204a2574cd3141d621f24555c8cb806e51f4c47",
+    "tests/test_s68_engine.py": "5df2fd16b3655c42dd63626c1864d3618b14a740e01cbd3c76d118c46ad62838",
+    "tests/test_s68_manifest.py": "32371cfc8fccfb4aeadf647e0e296e00c8b73b9f2b6ac53a2252d7c76eea03c8",
+    "tests/test_s68_stats.py": "33f92d3a6dea663630d198f361f2fa1c01d9b88e67bc217b1d0d1a437c95be87",
+    "tests/test_s68_workflow.py": "ba6b03f3d1739225c2fbc47ad8cddf53c348e3362c93cc6162739edded810c40"
+  },
+  "plan": {
+    "status": "planning only",
+    "spec": {
+      "schema": "s68-v1",
+      "design": "38e087e9204b0493af64dddb2beb042a51c78bdfcbdfc85bbb32c98645cedd7f",
+      "screen": {
+        "complete": true,
+        "missing": [],
+        "manifest": "b02b7785d1b397c17d220113717d53379090e84020173e2d64bb94c1a7e24977",
+        "screening": "366c095884341b33ae0286bfb782cbf36fcf9c113ea04eba722ab0ed1c79290c",
+        "calibrated": "161bdf246c5641c090fb69d6d3830768b72fb055af1c8bafaecdec18b867bc49",
+        "design": "09b4e3970dbacd4088218ca9340c5ab2eda5ef33084208e8eae9441ba7e23a57",
+        "schema": "s68-scenes-v1"
+      },
+      "panels": {
+        "stepx4": {
+          "config": {
+            "base": "stabilityai/stable-diffusion-3.5-medium",
+            "rev": "176701ef482b98425535f17ec987630f110c313c",
+            "setting": "native",
+            "hosts": {
+              "stepx4": {
+                "family": "few-step",
+                "file": "pytorch_lora_weights.safetensors",
+                "guidance": 1.0,
+                "repo": "ShimaRinC/StepX-OPD-SD3.5",
+                "rev": "7649d9370beed27a0b61a7c850eb763cc7b3e1f6",
+                "run": true,
+                "scale": 1.0,
+                "sigmas": [
+                  1.0,
+                  0.75,
+                  0.5,
+                  0.25
+                ],
+                "size": 512,
+                "steps": 4
+              }
+            }
+          },
+          "release": "stepx4",
+          "source": {
+            "adapter_revision": "7649d9370beed27a0b61a7c850eb763cc7b3e1f6",
+            "adapter_sha256": "eb3bb19b804467f566911c8103da2d793bacf2745543b0fc7f79541a27fcb58b",
+            "base_revision": "176701ef482b98425535f17ec987630f110c313c",
+            "scale": 1.0
+          },
+          "sites": 391,
+          "times": [
+            1000.0,
+            900.0,
+            750.0,
+            500.0
+          ],
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ]
+        },
+        "turbo4": {
+          "config": {
+            "base": "stabilityai/stable-diffusion-3.5-medium",
+            "rev": "176701ef482b98425535f17ec987630f110c313c",
+            "setting": "native",
+            "hosts": {
+              "turbo4": {
+                "family": "few-step",
+                "file": "lora_sd3.5m_4steps.safetensors",
+                "guidance": 1.0,
+                "note": "the card states no setting for this file; 4 steps without guidance is assumed from its name",
+                "repo": "tensorart/stable-diffusion-3.5-medium-turbo",
+                "rev": "e89195b004b3fb37c1ca7c6be91ff0114b7ccf38",
+                "run": true,
+                "scale": 1.0,
+                "sigmas": null,
+                "size": 1024,
+                "steps": 4
+              }
+            }
+          },
+          "release": "turbo4",
+          "source": {
+            "adapter_revision": "e89195b004b3fb37c1ca7c6be91ff0114b7ccf38",
+            "adapter_sha256": "bdcbdfa3ec8ed838b77b1020eea3bc7917a2d42573688a034feb921fde8b1858",
+            "base_revision": "176701ef482b98425535f17ec987630f110c313c",
+            "scale": 1.0
+          },
+          "sites": 320,
+          "times": [
+            1000.0,
+            857.6923217773438,
+            602.1505737304688,
+            8.928571701049805
+          ],
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ]
+        }
+      },
+      "statistics": {
+        "primary": "stepx4:AN-WN:pick",
+        "seed": 68001,
+        "draws": 10000,
+        "alpha": 0.05,
+        "unit": "scene pair",
+        "mixture": [
+          64,
+          32,
+          16,
+          16
+        ],
+        "audit_seed": 68002
+      },
+      "preprocessing": {
+        "text": "fp16",
+        "denoiser": "fp32",
+        "vae": "fp32",
+        "image": "512px square PIL RGB Lanczos",
+        "guidance": 1.0,
+        "batch": 1,
+        "scores": 8,
+        "detector_block": 1024
+      },
+      "code": {
+        "protocol": "5acaae0a317d7bbb556c022ca204a2574cd3141d621f24555c8cb806e51f4c47",
+        "dependencies": "f3838ad3f9cfde870b50ef052313d8c311e91ba99435a39f15752bb3883aecac",
+        "files": {
+          "main.py": "fbf2be2716918dfe4cf05b3dbae319b63e8bd4899821f111282930df5e4654f7",
+          "offline/sitecustomize.py": "f04f9fd3e46bc23cab4b4b8479b2950d6241435ac58e625c5fb219cc0045d056",
+          "s68_archive.py": "dfe4409ab9fe7c018b167bbf07c99babb03fee86f481863d1874bf80f71095ec",
+          "s68_audit.py": "d001d913cf4887dcd9797212a261493bbeea4d02bc4661e4c8b9da0609c5920f",
+          "s68_engine.py": "eda8cc06d916a8956617148b30f56f6f36f67b7b390a8b72592637e01894192a",
+          "s68_history.json": "ca733145d11f92df4048860cd2c5eba7eab04c7096614025c3c8473cd7ee765c",
+          "s68_inputs.py": "996f23a93d6f014b305c4bf457fc20cde31578cfa67bc1703bb55a357807faf3",
+          "s68_manifest.py": "6d4c8204fbe5113f79e78620776d7514b4b356d9eca5ddb9f3be59fdc03abd4d",
+          "s68_pipeline.py": "e104aa3070ed76993d29bf565889e9fe694ccb4aa632414d8ab79c608bc58f36",
+          "s68_plan.py": "ca661dc4d2b6299dcbc5f35dddd6379706f18a2d3601ffb76ef2e1c4b9fa76ea",
+          "s68_scenes.csv": "5a25dd5392a6834ba5c86d8620392e85ed7379546113ccfe9391743866b5c011",
+          "s68_stats.py": "8a5adb66f6fc2151653bb90ca275706812baa9c006fbe8ff8b489b95f4a01acf"
+        }
+      }
+    },
+    "qa": {
+      "phase": "qa",
+      "basis": "planning only",
+      "panels": {
+        "stepx4": {
+          "pairs": 4,
+          "cases": 16,
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ],
+          "images": 160,
+          "eligible": 120,
+          "predicates": 360,
+          "extra_paths_max": 38,
+          "denoiser_calls_max": 792,
+          "generation_seconds": 297.0,
+          "score_seconds": 16.8,
+          "detector_seconds": 162.0,
+          "setup_seconds": 600.0,
+          "bytes": 309636480,
+          "gpu_hours": 0.3586,
+          "usd": 0.319154,
+          "rates": {
+            "generate": 1.5,
+            "score": 0.1,
+            "query": 0.45,
+            "setup": 600.0,
+            "png": 900000
+          }
+        },
+        "turbo4": {
+          "pairs": 4,
+          "cases": 16,
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ],
+          "images": 160,
+          "eligible": 120,
+          "predicates": 360,
+          "extra_paths_max": 37,
+          "denoiser_calls_max": 788,
+          "generation_seconds": 788.0,
+          "score_seconds": 16.8,
+          "detector_seconds": 162.0,
+          "setup_seconds": 600.0,
+          "bytes": 309636480,
+          "gpu_hours": 0.5222666666666667,
+          "usd": 0.4648173333333333,
+          "rates": {
+            "generate": 4.0,
+            "score": 0.1,
+            "query": 0.45,
+            "setup": 600.0,
+            "png": 900000
+          }
+        }
+      },
+      "hours_by_allowance": {
+        "main": 0.8808666666666667
+      },
+      "gpu_hours": 0.8808666666666667,
+      "elapsed_hours_single_gpu": 0.8808666666666667,
+      "usd": 0.7839713333333334,
+      "usd_per_hour": 0.89,
+      "workload_reserve": 0.2,
+      "images": 320,
+      "bytes_excluding_local_models": 619272960
+    },
+    "confirmation": {
+      "phase": "confirmation",
+      "basis": "planning only",
+      "panels": {
+        "stepx4": {
+          "pairs": 128,
+          "cases": 512,
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ],
+          "images": 5120,
+          "eligible": 4480,
+          "predicates": 12800,
+          "extra_paths_max": 2,
+          "denoiser_calls_max": 20488,
+          "generation_seconds": 7683.0,
+          "score_seconds": 512.0,
+          "detector_seconds": 5760.0,
+          "setup_seconds": 600.0,
+          "bytes": 5300310400,
+          "gpu_hours": 4.851666666666667,
+          "usd": 4.317983333333333,
+          "rates": {
+            "generate": 1.5,
+            "score": 0.1,
+            "query": 0.45,
+            "setup": 600.0,
+            "png": 900000
+          }
+        },
+        "turbo4": {
+          "pairs": 128,
+          "cases": 512,
+          "arms": [
+            "B",
+            "F",
+            "M",
+            "WL",
+            "WF",
+            "AL",
+            "AF",
+            "WN",
+            "AN",
+            "R"
+          ],
+          "images": 5120,
+          "eligible": 4480,
+          "predicates": 12800,
+          "extra_paths_max": 2,
+          "denoiser_calls_max": 20488,
+          "generation_seconds": 20488.0,
+          "score_seconds": 512.0,
+          "detector_seconds": 5760.0,
+          "setup_seconds": 600.0,
+          "bytes": 5300310400,
+          "gpu_hours": 9.12,
+          "usd": 8.1168,
+          "rates": {
+            "generate": 4.0,
+            "score": 0.1,
+            "query": 0.45,
+            "setup": 600.0,
+            "png": 900000
+          }
+        }
+      },
+      "hours_by_allowance": {
+        "main": 13.971666666666666
+      },
+      "gpu_hours": 13.971666666666666,
+      "elapsed_hours_single_gpu": 13.971666666666666,
+      "usd": 12.434783333333332,
+      "usd_per_hour": 0.89,
+      "workload_reserve": 0.2,
+      "images": 10240,
+      "bytes_excluding_local_models": 10600620800
+    }
+  }
+}

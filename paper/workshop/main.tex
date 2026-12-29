@@ -14,15 +14,18 @@
   \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \fi
 \input{tables}
-\newcommand{\papertitle}{Rank and Input Dependence in Four-Step Diffusion LoRAs}
-\icmltitlerunning{Rank and Input Dependence in Diffusion LoRAs}
-\newcommand{\tile}[2]{\includegraphics[width=.174\textwidth]{figures/#1-#2.png}}
-\newcommand{\striprow}[2]{\raisebox{.076\textwidth}{\textbf{#1}} &
+\input{earlier}
+\newcommand{\catpanel}[1]{\includegraphics[width=.241\linewidth]{figures/cat-#1.png}}
+\newcommand{\papertitle}{What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations}
+\icmltitlerunning{What Does Diffusion Acceleration Require?}
+\newcommand{\tile}[2]{\includegraphics[width=.156\textwidth]{figures/#1-#2.png}}
+\newcommand{\striprow}[2]{\raisebox{.069\textwidth}{\textbf{#1}} &
  \tile{#2}{base} & \tile{#2}{full} & \tile{#2}{mean} &
  \tile{#2}{rank1} & \tile{#2}{rank1_mean}\\}
 \begin{document}
 \twocolumn[
-\icmltitle{\papertitle}
+\icmltitle{\texorpdfstring{What Does Diffusion Acceleration Require?\\
+Evidence from Fixed and Low-Rank Approximations}{\papertitle}}
 \begin{icmlauthorlist}
 \ifdefined\NamedVersion
   \icmlauthor{\PaperAuthor}{inst}
@@ -43,335 +46,355 @@
 \printAffiliationsAndNotice{}
 \hypersetup{pdftitle={\papertitle},pdfsubject={Workshop manuscript}}
 \begin{abstract}
-A compressed diffusion adapter can lose useful output directions or lose the
-ability to tailor its correction to each generation. We separate these changes
-in two four-step Stable Diffusion 3.5 Medium LoRAs by varying rank and
-replacing live corrections with stepwise means. Across 64 development prompt
-pairs, keeping only the leading singular component of each update
-cost StepX 3.086 PickScore points, while fixing the full correction changed its
-score by $+0.069$ points. For Turbo the corresponding changes were $-0.076$
-and less than $0.001$ in magnitude. The leading weight direction retained a
-median 26.9\% of the squared mean correction for StepX and 99.8\% for Turbo.
-Despite the small score change, fixing StepX
-moved the image farther in DINOv2 space on average than changing the random seed.
+Does a poor rank-one approximation mean that four-step diffusion
+needs higher rank? We compare editing a trained adapter with
+training under the same constraint. On 500 development captions,
+truncating a rank-64 adapter cost 0.527 PickScore points.
+Training directly at rank one left a gap of 0.013. We also test
+whether each correction must depend on the current generation.
+On 5,000 held-out COCO captions, fixed rank-one shifts for five
+Stable Diffusion 1.5 adapters all scored higher in four denoiser
+evaluations than guided UniPC did in eight. Four improved mean
+PickScore over their full adapters. Yet fixed shifts changed 11.3--14.1\% of task-balanced
+GenEval decisions. An approximation can establish what suffices
+for one outcome. Its failure alone cannot establish a minimum
+rank for acceleration.
 \end{abstract}
 
 \section{Introduction}
-Suppose we replace a four-step adapter by a small table of vectors. Every generation,
-from a red bus to a plate of food, receives the same vector at a given layer and step.
-Would this preserve the adapter's benefit? Would it produce the same bus?
+\emph{What does the success or failure of a fixed or low-rank
+approximation tell us about what diffusion acceleration actually
+requires?}
 
-A low-rank adapter (LoRA) stores a weight update that stays fixed at inference
-\citep{lora}. Its output still depends on the current activation. Even a rank-one
-update computes a different scalar for each token. Conversely, a fixed vector
-can produce prompt-specific effects through the nonlinear network that follows it.
-Rank and input dependence therefore describe different properties. A failure after
-compressing a branch to one constant direction confounds them.
+One goal for a four-step generator is to match the average quality
+of a sampler using more evaluations. Another is to reproduce the
+image a particular accelerated model would generate for a given
+prompt and seed. A fixed correction could preserve the average score yet
+change the color of a bus for a particular user.
 
-In an earlier experiment on 500 COCO captions \citep{coco}, keeping the leading
-singular component of each update reduced PickScore by 2.921 points for StepX
-and only 0.017 for Turbo. This contrast motivates a controlled comparison.
-If StepX needs to adapt its coefficients to the current image, fixing all of them
-should hurt. If the loss comes from discarding directions, projecting an
-already fixed correction should also hurt. We can test both predictions using
-the same calibration trajectories.
+We constrain the low-rank adapter (LoRA) added to a pretrained
+denoiser \citep{lora,ldm,lcmlora}. We ask which restrictions preserve
+each outcome at four evaluations and whether training can succeed
+under a restriction that breaks an existing adapter.
 
-\begin{figure*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{1.6pt}
-\begin{tabular}{@{}rccccc@{}}
- & Base & All live & All fixed & One live & One fixed\\
-\striprow{StepX}{stepx4}
-\striprow{Turbo}{turbo4}
-\end{tabular}
-\caption{A photo of one red bus on a country road. The first color pair by ID,
-first direction and first stream, with all five conditions shown. Noise and sampler
-are paired within each row. The rows use different generation resolutions and schedules.}
-\label{fig:bus}
-\end{figure*}
+\begin{table*}[t]
+\caption{Four denoiser evaluations on 5,000 held-out COCO captions (S45).
+Energy is the percentage of squared update norm retained by one singular component
+per layer (S1). Base and full are absolute PickScores. The last three columns give
+changes from full with paired 95\% intervals. Positive changes favor the approximation.
+LCM and Flash use the LCM sampler, TCD uses its own and PCM and Hyper-SD use DDIM.}
+\label{tab:coco}
+\centering\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Adapter & Energy & Base & Full & Live rank one & Fixed rank one & Full stepwise mean\\
+\midrule
+\CocoRows
+\bottomrule
+\end{tabular*}
+\end{table*}
 
 \paragraph{Related work.}
-Few-step adapters package the effect of distillation as an update to a pretrained
-generator \citep{lcmlora,hypersd,flash}. \citet{wadicvpr} study weight directions
-during one-step distillation. \citet{meral} fit activation shifts to approximate
-the velocity of diffusion transformers after reinforcement learning. Here we
-intervene directly on released acceleration branches, without fitting a new
-generator, and compare preference, prompt accuracy and same-seed fidelity.
+Few-step adapters use consistency, trajectory and distribution
+matching objectives \citep{lcmlora,tcd,pcm,hypersd,flash}.
+Earlier work studies weight directions in one-step distillation
+\citep{wadicvpr}, shared effects of adaptation \citep{groger} and
+offset removal in language models \citep{dang}. \citet{meral} fit
+shifts to diffusion transformers after reinforcement learning.
+We compare changes to released acceleration adapters with training
+new adapters under explicit constraints.
 
-\section{Two interventions on one branch}
-Let $x$ be the input to an adapted site $\ell$ at step $t$. Write its output
-as $W_\ell x+b_\ell+d$, where $D_\ell$ is the released weight update including
-its scale. Let $P_\ell=u_\ell u_\ell^\top$ project onto its leading left singular
-vector. Suppressing the site index, the four choices for $d$ are
+\section{Two constraints on a correction}
+LoRA weights stay fixed at inference. A live branch still reads its
+input. Rank one restricts the direction it can write at each layer,
+leaving its coefficient free to vary across tokens, steps and images.
+A fixed shift removes that dependence within each calibration group.
+The denoiser still reads the prompt and noisy image, so the same
+internal vector can have different effects on different generations.
+
+For five SD1.5 releases, one singular component per layer captures
+92.9--97.6\% of the squared weight update (Table~\ref{tab:coco}).
+The same measure is 53--67\% for three style and subject
+controls with LCM's rank and layer coverage (S51). Even a small
+weight error could matter on states visited during sampling.
+
+Let $x$ denote a token or flattened convolutional patch. The adapted layer
+adds $d$ to its own base output. If $D$ is the scaled LoRA update and
+$P=uu^\top$ projects onto its leading left singular vector, we compare
 \begin{equation}
-\begin{array}{rcc}
- & \text{all directions} & \text{one direction}\\
-\text{live} & Dx & PDx\\
-\text{fixed} & \mu_t & P\mu_t .
-\end{array}
-\label{eq:grid}
+\begin{aligned}
+\text{Full} && d &= Dx,\\
+\text{Live rank one} && d &= PDx,\\
+\text{Fixed rank one} && d &= \operatorname{avg}_{16,t,p\in g}[PDx^{(1)}_{tp}],\\
+\text{Stepwise mean} && d &= \operatorname{avg}_{64,p\in g}[Dx^{(F)}_{tp}].
+\end{aligned}
+\label{eq:variants}
 \end{equation}
-The base control sets $d=0$. The product $PD$ is the rank-one truncated
-singular value decomposition (SVD) of $D$. Live branches read the current
-state of their own generation. For $\mu_t$ we average $Dx$ across positions and 32 separate calibration
-prompts on trajectories of the full live adapter. Both fixed arms share these
-states. We verify $P\mu_t=\operatorname{mean}(PDx)$ numerically. In the fixed row,
-\emph{one} describes the source subspace of a vector. Both alternatives store one
-dense vector per site and step.
+Each layer has its own vectors. Fixed rank one averages over 16
+non-COCO development prompts, all steps $t$ and positions $p$ in
+group $g$ on rank-one trajectories. The stepwise mean uses full
+trajectories on 64 disjoint calibration captions, separately by step.
 
-\paragraph{Paired evaluation.}
-We use StepX \citep{stepx} and TensorArt Turbo \citep{turbo} on Stable Diffusion
-3.5 Medium \citep{sd3}, with four unguided Euler steps. StepX generates at
-$512^2$ and Turbo at $1024^2$, with outputs scored at $512^2$. Four unguided
-steps for the Turbo file are an experimental assumption. We also run Turbo at
-StepX's resolution and schedule. The primary comparisons are within each release.
+We isolate the start token in text cross-attention keys and values
+\citep{dgq}. Other sites pool all positions. On Flash, separating the
+start token gained 0.341 development PickScore points, compared
+with 0.002 for the next token (S17). The two fixed variants also
+differ in calibration and step grouping. We isolate rank in S67.
 
-We construct 64 English prompt pairs varying color (32), count (16), spatial
-relation (8) or scene (8 unrelated pairs). We use both directions and two random
-streams, yielding 256 cases per release. Caption, initial noise and sampler are
-identical across arms of each case. No case is selected by baseline success.
-We report PickScore \citep{pickscore} against the target prompt, DINOv2-large
-cosine distance \citep{dinov2} to the same-seed full image, and
-target hits from GenEval predicates \citep{geneval} on the 56 labeled pairs.
-These are automated measurements.
+\paragraph{Evaluation.}
+We use Stable Diffusion 1.5 at $512^2$ with four denoiser calls and no
+external classifier-free guidance. Within each release we pair the
+caption, sampler, initial noise and scheduler draws. The base omits the
+LoRA. We selected fixed rank one on 5,000 COCO development
+captions with three seeds (S7, S29) and evaluated once on the next
+5,000 captions with one seed \citep{coco}. PickScore is a learned
+preference proxy \citep{pickscore}. We report paired differences and
+pointwise 95\% percentile intervals from 10,000 caption resamples.
+Development subsets overlap. Study numbers include controls and audits
+that reuse observations.\ifdefined\OmitAppendix\else\ Appendices F--H cover all 67 studies.\fi
 
-We average paired differences over directions and streams within each pair,
-then weight pairs equally. Pointwise 95\% percentile intervals use 10,000
-whole-pair bootstrap draws stratified by task, aligned across conditions.
-We selected this focus after inspecting the development results. Intervals
-are descriptive, with no multiplicity correction or equivalence threshold.
+\section{When is a fixed correction sufficient?}
+\paragraph{The answer depends on the reference.}
+Fixed rank-one shifts gain 2.823 to 3.410 PickScore points over the
+same four-step sampler without an adapter. Even Flash reaches 21.027,
+up from 17.860. Against its full adapter, that same score is a loss of
+0.392, split almost equally between truncation and freezing.
+The other four releases gain 0.053 to 0.151 over full.
 
-\section{Where does StepX lose score?}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/removal.pdf}
+\small
+\setlength{\tabcolsep}{.75pt}
+\begin{tabular}{@{}cccc@{}}
+\catpanel{full} & \catpanel{nc64o} & \catpanel{nrot64c} & \catpanel{rescue64c}\\
+Full & Remove & Control & Restore
+\end{tabular}
+\caption{Removal and restoration on 1,000 development captions (S40).
+Whiskers show paired 95\% intervals. Below, a Hyper-SD example with the
+same noise (COCO 324383). We subtract the mean, subtract an equally
+large orthogonal vector as a control, or subtract the mean and add an
+independent estimate.}
+\label{fig:remove}
+\end{figure}
+
+We also compare with solvers selected on development captions
+(S23, S53). At four evaluations, the fixed rank-one models outscore
+eight-evaluation guided UniPC by 0.507 to 1.217 points \citep{unipc}.
+Against guided DDIM at 50 evaluations, the differences range from $-0.465$ to
+$+0.245$ \citep{ddim}. These are descriptive differences of held-out
+means. We count both guidance passes and make no latency claim.
+
+The original test combined PickScore and a distributional criterion (S52).
+Its CMMD ratio divided by a between-seed estimate near zero
+\citep{cmmd}. The joint result remains indeterminate. Four releases
+clear the proposed PickScore-only lower bound of $-0.10$.
+This tolerance has no established perceptual meaning.
+
+\paragraph{Does the full model rely on the shift?}
+Replacement alone leaves open how the original model works.
+We keep the live branch and subtract its stepwise mean at each
+site (S22, S40). On development captions the loss is 2.003 to
+4.003 points (Figure~\ref{fig:remove}). Subtracting an equally
+large orthogonal vector costs at most 0.329. Adding back a mean
+estimated on 64 other captions brings every release within 0.03
+points of full. These models are sensitive to the direction removed.
+
+\paragraph{Where the correction enters.}
+We replay 200 full trajectories on the same noisy states (S26).
+Internal shifts remove 90.8--96.5\% of the base denoiser's squared
+prediction error relative to full. Adding the average correction at
+the denoiser output slightly increases this error. Moving Flash shifts from individual
+layers to 38 block outputs raises the development loss from 0.120
+to 1.928 points (S37). The nonlinear computation after a shift
+matters for what that shift can accomplish.
+
+\section{What does failed truncation tell us?}
 \begin{table}[t]
-\caption{Mean PickScore (higher is better) and DINOv2 distance to the full live
-output (lower is closer). Each column uses 256 cases. Contrasts use unrounded scores.}
-\label{tab:grid}
+\caption{Editing versus training on SD1.5. PickScore changes use
+each study's own rank-64 reference. Intervals resample development
+captions, 500 in S35 and 1,000 in S50. They omit training variability.}
+\label{tab:train}
 \centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}llrr@{}}
 \toprule
-& \multicolumn{2}{c}{PickScore} & \multicolumn{2}{c}{Distance}\\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Correction & StepX & Turbo & StepX & Turbo\\
+& Intervention & Score & Change (95\% interval)\\
 \midrule
-\GridRows
+\TrainingRows
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{Training at the target rank.}
+We train a four-step student to follow a guided 20-step teacher
+(S35). Truncating its rank-64 LoRA to one singular direction per
+layer costs 0.527 points (Table~\ref{tab:train}). Training rank one
+directly on the same 1,936 captions for two epochs with a separate
+learning-rate search yields 21.162 versus 21.175 for rank 64.
+Truncation would have underestimated what one learned direction
+per layer can achieve.
+
+\paragraph{Can different computations reach similar scores?}
+In a second experiment with latent consistency distillation (S50),
+we train one fixed vector per layer shared across steps. We also
+train a centered LoRA that subtracts its own mean across positions
+within each group. Both finish within 0.023 points of the ordinary
+LoRA. Truncating that LoRA costs 0.765 points. The intervals describe
+caption variability for these fitted models. Similar means leave open
+whether the models succeed on the same prompts.
+
+\section{Does the same prompt still succeed?}
+\begin{table}[t]
+\caption{Median DINOv2 distance to the same-seed full image on held-out
+COCO (S59) and task-balanced percentage of GenEval decisions that flip in
+either direction (S47). Fixed uses rank one. Step uses the full stepwise mean.}
+\label{tab:decisions}
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Distance} & \multicolumn{2}{c}{Flips (\%)}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Adapter & Live rank one & Fixed & Step & Fixed & Step\\
+\midrule
+\DecisionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+With TCD, replacing live rank one by a fixed rank-one shift raises
+median same-seed DINOv2 distance to full from 0.035 to 0.263
+\citep{dinov2}, even as mean PickScore improves. Scorers also
+disagree. On held-out captions fixed Hyper-SD gains 0.053 in
+PickScore but loses 0.0104 on HPS and 0.0648 on ImageReward
+(S46) \citep{hpsv2,imagereward}.
+
+We pair GenEval decisions on 553 prompts with eight seeds and
+average rates equally over tasks \citep{geneval}. For TCD, 5.69\%
+of trials lose a correct decision and 6.39\% gain one. A net gain
+of 0.70 percentage points conceals 12.08\% disagreement. Full
+stepwise means change fewer decisions and stay closer to the
+original images on every release (Table~\ref{tab:decisions}).
+
+\paragraph{Matching the current generation.}
+Freezing also discards variation across positions. To keep that
+variation while breaking the match to the recipient, we supply
+another generation's live corrections. In a reciprocal swap (S57),
+A can influence its future corrections through B. In S63 an independent
+donor receives its own corrections throughout. Each recipient adds
+only the donor branch to its own base output, retaining its prompt
+and random stream. Both designs start from the same partners.
+
+On 64 new development pairs, the independent donor costs 0.128
+points $[-0.176,-0.081]$ versus full in PickScore, weighting LCM,
+Hyper-SD and Flash equally.
+Its difference from reciprocal exchange is $+0.009$ $[-0.010,0.029]$.
+We average two streams and both directions within each pair and
+resample whole pairs within tasks. The largest loss is on Flash ($-0.288$). The effect of allowing
+a return path remains unresolved.
+
+\paragraph{Does content travel with the correction?}
+On 32 color pairs, changing only the donor prompt reduces target
+hits from 62.5\% to 60.7\% (S64). To distinguish transfer from
+generic errors, we subtract hits on a third, counterbalanced color
+from donor-color hits. The change from full is $-0.005$ $[-0.016,0.005]$.
+We find little evidence of directed transfer. The detector misses
+the object in about 23\% of images.
+
+\section{Which constraint fails on a new model?}
+Four-step shifts lose 0.864 points for LCM and 0.642 for Hyper-SD
+when applied during 25 guided steps (S30). In contrast, SD1.5
+stepwise means meet the study's transfer rule on two fine-tuned
+backbones across all five releases (S62). The sampling regime can
+matter even when the backbone is unchanged.
+
+On SDXL, fixed rank-one shifts change PickScore by $-0.115$ to
+$+0.159$ across five adapters \citep{sdxl,lightning,dmd2}. On SD3
+Medium, live truncation costs at most 0.142. On SD3.5 Medium
+it costs StepX 2.921 points and Turbo 0.017 on 500 development
+captions (S11, S20). Does StepX need the branch to read its input,
+or did truncation discard a useful direction?
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/contrasts.pdf}
-\caption{Paired changes in PickScore with 95\% intervals. The top two rows
-compare one direction with all directions. The bottom two compare fixed with
-live corrections. Small intervals can fall inside the marker.}
+\caption{SD3.5 Medium on the 64 development pairs (S67). Upper rows
+project onto the leading weight direction. Lower rows replace the
+current correction by its mean. Bars show paired 95\% intervals.}
 \label{fig:effects}
 \end{figure}
 
-\paragraph{Truncation hurts even with a fixed correction.}
-Relative to base, StepX gains 3.869 points (Table~\ref{tab:grid}). Keeping only the leading direction costs
-3.086 points with live coefficients (95\% interval for the change
-$[-3.276,-2.894]$). It costs 3.163 points even when both alternatives
-are fixed ($[-3.343,-2.986]$). Removing input dependence while retaining
-all directions changes the score by $+0.069$ $[-0.016,0.149]$.
-At rank one the corresponding change is $-0.008$ $[-0.079,0.059]$.
-The drop persists when there is no live coefficient to lose.
+\paragraph{Crossing rank with input dependence.}
+On the 64 pairs, we test live and fixed corrections with and without
+rank-one projection (S67). Both fixed forms use the same 32 separate
+full-model calibration trajectories. At each site and step we verify
+that the mean of projected corrections equals the projection of the
+mean. Both adapters use four unguided Euler steps \citep{sd3,stepx,turbo}.
 
-\paragraph{Turbo behaves differently.}
-The live rank-one penalty is much smaller, $-0.076$ $[-0.120,-0.035]$
-(Figure~\ref{fig:effects}). Fixing all directions changes the score by
-less than 0.001 in magnitude $[-0.040,0.040]$. At rank one, fixing even
-raises it by $0.050$ $[0.019,0.082]$. With StepX's size and schedule the
-live rank change for Turbo is $-0.033$ $[-0.072,0.005]$. Matching these
-settings preserves the contrast. Training effects remain confounded.
+StepX loses 3.086 points under live truncation. Even with both
+corrections fixed, projecting the mean costs 3.163 points
+(Figure~\ref{fig:effects}). Fixing the unprojected correction instead
+changes the score by $+0.069$ $[-0.016,0.149]$ but lowers color
+accuracy from 96.1\% to 90.6\%. Live rank one reaches only 43.0\%.
+Turbo's live truncation costs 0.076 on its native grid and 0.033
+at StepX's size and schedule.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/projection.pdf}
-\caption{Fraction of site--step combinations retaining at most the indicated
-share of the squared norm of the calibrated vector after projection. Each
-site and step counts equally. The dashed Turbo curve rises near 100\%.}
-\label{fig:projection}
-\end{figure}
+StepX's leading weight direction retains a median 26.9\% of
+squared mean correction norm across sites and steps, versus 99.8\%
+for Turbo. A direction fit to the other three steps retains a
+median 94.6\% on the omitted StepX step. Its effect on images
+is untested. The released file
+adds a rank-32 trained update to a rank-160 initialization
+\citep{stepxcard}. We project their sum. These results rule out this projection for matching
+StepX on PickScore. The minimum effective rank remains open.
 
-\paragraph{Which directions survive?}
-As an exploratory diagnostic, we measure
-$\|P_\ell\mu_{\ell t}\|_2^2/\|\mu_{\ell t}\|_2^2$ at each site and step.
-The median is 26.90\% for StepX and 99.84\% for Turbo
-(Figure~\ref{fig:projection}). The rank-one SVD minimizes weight reconstruction error in Frobenius norm.
-Its output direction need not align with the mean correction on actual inputs. Projecting StepX discards much of
-this mean at a typical site.
-
-\paragraph{Could a different single direction fit?}
-For each site we set aside one step and stack the other three mean vectors
-as columns of $M$. We choose the leading left singular vector $v$ of $M$
-and measure the squared cosine of $v$ with the omitted mean. This selects
-one direction from the observed corrections, without using the omitted
-vector to fit it. Repeating for all four steps gives a median of 94.64\%
-on StepX and 99.90\% on Turbo. StepX's means thus often align across steps
-even where the leading weight direction is a poor summary.
-
-This check has two limits. The four means come from the same prompts and
-denoising trajectories. Also, a small component of a mean could matter
-greatly to later layers. We have measured the geometry of the alternative
-direction only. Its effect on generated images remains untested.
-
-\paragraph{Preference and prompt accuracy.}
-StepX's color hit rate falls from 96.1\% to 43.0\% under live truncation,
-compared with 90.6\% after fixing the full correction. On count prompts,
-the corresponding rates are 98.4\%, 28.1\% and 90.6\%. For Turbo the color
-rates are 85.2\%, 82.8\% and 83.6\%. Figure~\ref{fig:bus} illustrates one
-case. Automated detection can fail on both the object and the attribute,
-and no human audit has been completed.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/seeds.pdf}
-\caption{DINOv2 distances for every development prompt pair. Above the
-diagonal, fixing the full correction changes the image more than switching
-the seed. This happens for 41 of 64 StepX pairs and 0 of 64 Turbo pairs.}
-\label{fig:seeds}
-\end{figure}
-
-\paragraph{What changes for the same seed?}
-A similar average preference score can hide a different image. To give the
-distance a scale, we compare replacing the full live correction by its mean
-at fixed seed with changing only the seed under the full adapter. On StepX
-the respective mean distances are 0.131 and 0.107. Their paired difference
-is $+0.024$ $[0.007,0.041]$. For Turbo these distances are 0.046 and 0.322,
-a difference of $-0.276$ $[-0.307,-0.245]$. StepX itself shows little
-variation between these two seeds (Figure~\ref{fig:seeds}). This exploratory
-comparison measures feature displacement, without ranking images by quality.
-
-\section{Does matching the generation matter?}
-A calibrated average removes both variation and matching to the current
-generation. We next retain variation and remove matching. We study three
-four-step Stable Diffusion 1.5 adapters on the same prompt pairs. Earlier,
-on 5,000 held-out COCO captions, stepwise means reduced PickScore by
-0.011 to 0.063 for four releases and by 0.202 for Flash.
-On 1,000 separate development captions, replacing those shifts by orthogonal
-vectors of the same length cost 2.742 to 3.517 points. Direction mattered
-even for a fixed replacement. An earlier exchange experiment also produced
-small average losses for several releases, but left a return path open.
-
-In a reciprocal exchange, A receives B's branch output and B receives A's
-at each adapted site. A can therefore influence its own future corrections
-through B. To break this path, an independent donor always receives its own
-correction. The recipient adds the donor's correction to its own base-layer
-output. We keep the initial donor and recipient prompts and random streams
-fixed across exchange designs, including scheduler noise. Only branch
-outputs cross between paths. We run each recipient direction separately.
-
-\begin{table}[t]
-\caption{Independent donor minus each reference in PickScore, with paired
-95\% intervals. The donor differs in prompt and random stream. Pooling
-weights the three releases equally.}
-\label{tab:route}
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Adapter & vs.\ full live & vs.\ reciprocal\\
-\midrule
-\RouteRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-The exchange designs differ by $+0.009$ points on average
-(Table~\ref{tab:route}). The interval spans zero. The independent donor costs 0.128 points relative to the recipient's own
-branch, with the largest loss for Flash. This comparison measures sensitivity
-to the exchange design. A small average difference cannot rule out feedback
-in individual cases. The mean and independent donor both move the image
-away from its full counterpart, with pooled DINOv2 distances of 0.223 and
-0.225, respectively.
-
-\paragraph{Does color follow the donor?}
-We change only the donor prompt on 32 color pairs, keeping its random stream
-the same as the target's. To distinguish transfer from generic errors, we
-subtract hits on a third, counterbalanced foil color from hits on the donor
-color. Relative to the full recipient the pooled change is
-$-0.005$ $[-0.016,0.005]$. Target accuracy falls from 62.5\% to 60.7\%.
-Donor hits are rare in both arms, and the detector misses the object in
-about 23\% of images. We find little evidence for directional color transfer
-under this test.
-
-\paragraph{A direct check on the two transformers.}
-On a smaller subset of eight pairs we also supply independent donor
-corrections to StepX and Turbo. The PickScore differences relative to
-full are $+0.020$ $[-0.015,0.059]$ and $-0.072$ $[-0.143,-0.013]$,
-respectively. This low-precision check leaves open how much matching
-matters on other prompts.
-
-\section{Which branches are worth storing?}
-The image differences suggest a practical use for the live branch even
-when the mean scores well. We tested a simple rule on the three Stable
-Diffusion 1.5 adapters. Starting from stepwise means, we restore the live
-correction for one group at one step. We separate self-attention, text
-cross-attention keys and values, and all remaining adapted sites. Each
-restoration replaces the corresponding shift on the recipient's current
-state. The twelve comparisons measure recovery in DINOv2 distance to the
-full image.
-
-Restoring self-attention at the first step gives the most recovery per
-additional byte on all three adapters. A cheap calibration predictor,
-residual energy around the mean per byte, ranks that intervention 12th
-for LCM and Hyper-SD and 8th for Flash. The largest absolute recovery
-on LCM and Hyper-SD comes from restoring the remaining modules at step
-one, which costs substantially more.
-
-\begin{table}[t]
-\caption{Development results at a 50\% storage cap. The three distances
-compare each alternative with the same-seed full image. $\Delta$Pick is
-hybrid minus SVD in PickScore. Each SVD file is within 1,736 bytes of
-the corresponding hybrid.}
-\label{tab:budget}
-\centering\small
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-& Hybrid & \multicolumn{3}{c}{DINOv2 distance} & \\
-\cmidrule(lr){3-5}
-Adapter & MB & Mean & Hybrid & SVD & $\Delta$Pick\\
-\midrule
-\BudgetRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-For a joint mask we pool each intervention's absolute recovery across
-adapters and maximize the sum under a byte cap. Reusing a group's weights
-at multiple steps costs little extra. At a cap of half the full adapter's
-size, the selected artifact is farther from the full image than a truncated
-SVD at comparable bytes on all three releases (Table~\ref{tab:budget}).
-The preference comparison varies by release. Hyper-SD gains 0.072 points
-over SVD while Flash loses 0.296.
-
-The feasible masks help explain the difficulty. For LCM and Hyper-SD,
-turning on even one step of the remaining modules exceeds the budget. For
-Flash, the cap excludes self-attention, its most useful group. The rule
-also assumes that gains measured separately combine additively. We selected
-and tested masks on the same pairs. This unfavorable fidelity result already
-holds on development data, before testing transfer. We did not measure
-inference speed.
+\paragraph{Which corrections merit storage?}
+Starting with stepwise means, we restore one of three layer groups
+at one of four steps (S65). First-step self-attention gives the largest
+same-seed DINOv2 recovery per byte on all three SD1.5 pilot releases.
+Calibration residual energy per byte ranks it eighth or worse.
+Selecting groups by summed recovery under a 50\% storage cap
+loses to similarly sized truncated SVD by 0.113 to 0.247 in distance
+(S66). The same pairs served for selection and evaluation. A useful
+restoration in isolation need not combine well with others.
 
 \section{Discussion}
-For StepX, replacing a branch with its full mean is much less costly in
-PickScore than keeping its leading live direction. For a user editing an
-image by seed, the same replacement may still lose the image they intended
-to keep. For someone compressing the model, the choice of direction deserves
-as much scrutiny as the decision to freeze the coefficients. Our results
-concern the weight SVD. They leave open whether another single direction
-per layer would suffice.
+\paragraph{What is specific to acceleration?}
+In a matched control (S28), shifts trained for guidance alone gain
+1.382 points, step reduction alone gains 0.680 and joint training
+gains 2.214. Four-step gains can reflect both objectives. This single
+training run per condition cannot assign causal shares to public
+adapters. Simple changes to image tone and sharpness or guidance
+and timing recover little of the gain (S54, S55). Sensitivity to
+removing a mean also occurs in a preference LoRA (S24) \citep{spo}.
 
-Our evaluation covers a small set of releases and templated prompts. A
-direct next experiment would choose a single direction per layer from
-calibration means, then compare it with the weight direction under the
-same storage budget. The rule and prompt set should be frozen before
-testing on new cases. Blinded raters could assess prompt accuracy and
-image identity separately. Generalization to other step counts and
-guidance settings remains open.
+\paragraph{Can we recover the underlying computation?}
+We trained a student from a teacher with known shifts (S61).
+Extracted means reproduced 97.0\% of the student's own denoiser
+change on replay, yet their cosine with the teacher's shifts was
+only 0.555. Even close functional agreement can leave the training
+mechanism unidentified.
+
+\paragraph{What does acceleration require?}
+Across five SD1.5 releases, fixed layer shifts beat the guided
+eight-evaluation reference in mean PickScore. Only two beat
+the 50-evaluation reference. The frozen backbone still carries out input-dependent
+computation. Matching a particular release's decisions or
+reproducing its images demands a separate test.
+
+A successful replacement shows that the restricted branch can
+reach a specified score under that evaluation budget. Subtraction
+and restoration test whether the original model relies on a component.
+A failed edit leaves open what training could achieve. In S35,
+the learned rank-one adapter nearly closed the gap that truncation
+left. The truncation loss alone cannot establish a need for higher rank.
+
+We studied selected releases with automated metrics. The paired pilot
+has no locked confirmation. A direct next test is to train StepX
+variants at several ranks and compare them with truncation on fresh
+prompts, including blinded human judgments.
 
 \clearpage
 \section*{AI Disclosure Statement}
@@ -383,7 +406,7 @@ and text.
 \section*{Impact Statement}
 A replacement that scores well on average can alter attributes or remove details
 a user expects to preserve. Evaluating compressed generators on preference alone
-could hide such failures. The small English prompt set and automatic evaluators
+could hide such failures. English prompts and automatic evaluators
 also limit conclusions about performance across languages and communities.
 
 \bibliography{references}

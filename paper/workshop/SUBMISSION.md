@@ -1,15 +1,15 @@
 # Workshop submission notes
 
-**Status on 29 December 2026** · Working draft for an ICML 2027 workshop.
+**Status on 30 December 2026** · Working draft for an ICML 2027 workshop.
 No venue has been selected. Nothing has been submitted.
 
 ## Venue and format
 
-Look first for a workshop on interpreting generative models, diffusion models or
-empirical model analysis. The strongest question for that audience is why one
-particular rank-one approximation fails even though a fixed shift works well
-on an average preference metric. For an efficiency workshop the negative
-storage result matters, and there is no deployment speed benchmark.
+The paper fits workshops on diffusion models, interpretability and empirical
+model analysis. Its central question is **What does the success or failure of a fixed or low-rank approximation tell us about what diffusion acceleration actually requires?**
+The results distinguish an attainable score from a property of a particular
+trained solution. Efficiency claims concern evaluation counts or serialized
+storage. Deployment latency and throughput remain unmeasured.
 
 The [ICML 2027 workshop call](https://icml.cc/Conferences/2027/CallForWorkshops)
 lists February 26 for workshop notifications and **April 30, 2027 AoE as a
@@ -19,55 +19,66 @@ and deadline. The conference call for workshop organizers is a different process
 This draft uses the [ICML 2027 style](https://media.icml.cc/Conferences/ICML2027/styles/icml2027.zip)
 and includes the AI and impact statements described in the
 [conference author instructions](https://icml.cc/Conferences/2027/AuthorInstructions).
-Four pages of main content is a working target. If the workshop counts references
-or disclosures within four pages, even the five-page short PDF needs revision.
+The full draft has four research pages, two pages of disclosures and references
+and eight appendix pages. The short version has six pages in total and omits
+the study index. Four research pages is a working assumption. Check whether
+the workshop permits appendices or counts references before selecting a version.
 
 ## Submission fields
 
-**Title**  
-Rank and Input Dependence in Four-Step Diffusion LoRAs
+**Title**
 
-**One-sentence summary**  
-On StepX, keeping only the leading singular component costs 3.086 PickScore
-points while replacing the full correction with a stepwise mean changes the
-score by +0.069, even though the same-seed image often changes substantially.
+What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations
 
-**Keywords**  
+**One-sentence summary**
+
+Truncating a trained diffusion adapter to rank one cost 0.527 PickScore
+points, yet training at rank one left a gap of just 0.013, illustrating
+why a failed approximation alone cannot establish the rank a task requires.
+
+**Keywords**
+
 Diffusion models, low-rank adaptation, few-step generation, activation
 interventions, model compression, text-to-image evaluation
 
 **Abstract**
 
-A compressed diffusion adapter can lose useful output directions or lose the
-ability to tailor its correction to each generation. We separate these changes
-in two four-step Stable Diffusion 3.5 Medium LoRAs by varying rank and
-replacing live corrections with stepwise means. Across 64 development prompt
-pairs, keeping only the leading singular component of each update
-cost StepX 3.086 PickScore points, while fixing the full correction changed its
-score by +0.069 points. For Turbo the corresponding changes were −0.076
-and less than 0.001 in magnitude. The leading weight direction retained a
-median 26.9% of the squared mean correction for StepX and 99.8% for Turbo.
-Despite the small score change, fixing StepX moved the image farther in
-DINOv2 space on average than changing the random seed.
+Does a poor rank-one approximation mean that four-step diffusion
+needs higher rank? We compare editing a trained adapter with
+training under the same constraint. On 500 development captions,
+truncating a rank-64 adapter cost 0.527 PickScore points.
+Training directly at rank one left a gap of 0.013. We also test
+whether each correction must depend on the current generation.
+On 5,000 held-out COCO captions, fixed rank-one shifts for five
+Stable Diffusion 1.5 adapters all scored higher in four denoiser
+evaluations than guided UniPC did in eight. Four improved mean
+PickScore over their full adapters. Yet fixed shifts changed 11.3–14.1% of task-balanced
+GenEval decisions. An approximation can establish what suffices
+for one outcome. Its failure alone cannot establish a minimum
+rank for acceleration.
 
 ## Questions to expect in review
 
 | Question | What the paper can defend |
 |---|---|
-| Does StepX need high rank? | Its leading weight singular direction performs poorly even for a fixed mean. Other rank-one directions remain plausible. Fitting on the other three step means retains a median 94.64% of squared norm at the omitted step. Image quality with that direction is unmeasured. |
-| Could this just be different schedules? | We compare arms within each checkpoint. At StepX’s size and schedule, Turbo’s live rank change is −0.033 [−0.072, +0.005]. Training data, objective and adapted sites remain confounded. |
-| Does fixing preserve the images? | The StepX paired DINOv2 distance exceeds the two-seed reference by 0.024 [0.007, 0.041] on average. The result depends on low native diversity and two streams. Perceived identity remains untested. |
-| Why include earlier experiments? | Study 20 motivated the comparison. The separate COCO controls establish that direction matters in the older setting. The earlier joint distribution test was indeterminate. The original holdout does not validate the new hypotheses. |
-| Does breaking the return path settle feedback? | The pooled exchange difference is small and the interval includes zero. Both exchange designs differ from full. A particular feedback mechanism is unresolved. |
-| Is the hybrid a deployable improvement? | It loses same-seed fidelity to truncated SVD at comparable bytes on all three development releases. Some budgets yield duplicate masks. Speed and held-out transfer remain open. |
-| How independent are the results? | There are 64 prompt pairs. Both directions and both streams stay inside the pair. Matched StepX is a repeat. The analysis is exploratory and intervals are pointwise. |
+| What exactly does “requires” mean? | Specify the backbone, evaluation budget, metric and reference. A construction that reaches the target establishes sufficiency in that setting. A failed edit tests one construction. |
+| Why is the training control pivotal? | In S35 the same 278 layers were trained at ranks 64 and one on the same 1,936 prompts, with a separate learning-rate search. Against rank 64, truncation scored −0.527 and direct rank-one training −0.013. The latter interval includes zero. This is an achievable result for a fitted model, with training variability still open. |
+| Does a fixed branch accelerate diffusion? | The five four-evaluation variants outscored the guided eight-evaluation reference on average, while two scored above the 50-evaluation reference. These are descriptive PickScore comparisons. The backbone remains input-dependent. No wall-clock speed claim follows. |
+| Are there 67 independent experiments? | The identifiers cover a sequence of experiments, controls and audits. Several share outputs or prompts. S45 uses a 5,000-caption holdout. S63–67 use separate development pairs. |
+| Did fixed shifts pass the original test? | The joint PickScore and CMMD decision remains indeterminate. Four of five releases cleared the proposed PickScore-only margin. Neither the margin nor proxy improvement establishes perceptual equivalence. |
+| Could any constant shift work? | On SD1.5, subtracting a stepwise mean hurt more than subtracting a matched orthogonal vector. Restoring independently estimated means reversed most of that loss. The planted-shift control limits claims about recovering a training mechanism. |
+| Do similar averages imply similar generations? | On TCD, a net GenEval gain of 0.70 percentage points hid 12.08% paired disagreement. DINOv2 also moved. Human judgments remain untested. |
+| Does breaking the return path settle feedback? | Independent minus reciprocal exchange is +0.009 with a 95% interval of [−0.010, +0.029]. This leaves the difference unresolved. |
+| Does StepX require high rank? | The leading singular direction of the released update performs poorly even with fixed coefficients. StepX combines an initialization and a trained update. Other directions and the separate components need image-level evaluation. |
+| Could different schedules explain the transformer comparison? | Each estimate compares arms within a checkpoint. Turbo's live rank change at StepX's size and schedule is −0.033 [−0.072, +0.005]. Training and site coverage still differ. |
+| Does the hybrid improve deployment? | All three development releases lost same-seed fidelity relative to truncated SVD at comparable bytes. No held-out transfer or speed benchmark is available. |
 
 ## Before uploading
 
 - [ ] Record the chosen workshop, official call, submission URL, deadline and timezone.
       Check anonymity, page accounting, supplementary material, prior publication,
       dual submission, archival status and author attendance rules.
-- [ ] Read [the full results](../../docs/STUDIES_63_67_RESULTS.md), verify claims
+- [ ] Read [the evidence for all 67 studies](EVIDENCE.md), verify claims
       and citations with the author, and check that the AI disclosure covers all
       substantive tool use. Confirm affiliation and authorship separately.
 - [ ] Check distribution terms for model-generated examples, template files and
@@ -81,7 +92,12 @@ DINOv2 space on average than changing the random seed.
 
 ## If there is time for one more experiment
 
-Test whether the **choice of direction** explains the StepX failure. Fit one
+Repeat the **training versus truncation** comparison on StepX. Hold training
+examples, teacher, optimizer search budget and inference settings fixed. Report
+variation over independent training seeds. Keep the released initialization
+separate from the trained update and state which component is constrained.
+
+A smaller alternative would test the choice of projection without retraining. Fit one
 unit vector per layer from its four calibration means and store four scalar
 projections onto it. Compare this fixed approximation with the fixed weight
 direction at the same precision and bytes, using the dense stepwise mean and
@@ -94,4 +110,4 @@ For a follow-up without new generation, complete a blinded human review of
 the recorded images. Sample cases before viewing, include unsuccessful
 generations, separate prompt accuracy from same-seed identity, and report
 disagreement with automated labels. The exported SD1.5 audit sheets are
-unrated and do not cover the central SD3.5 comparison.
+unrated and do not cover the SD3.5 comparison.

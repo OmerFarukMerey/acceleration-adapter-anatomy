@@ -1,25 +1,42 @@
-# Rank and Input Dependence in Four-Step Diffusion LoRAs
+# What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations
 
-[Read the anonymous paper](main.pdf) · [Edit the LaTeX](main.tex) · [Submission notes](SUBMISSION.md) · [Read the full pilot report](../../docs/STUDIES_63_67_RESULTS.md)
+[Anonymous paper](main.pdf) · [All 67 studies](EVIDENCE.md) · [LaTeX](main.tex) · [Submission notes](SUBMISSION.md)
 
-The paper asks what is lost by restricting an adapter to its leading singular direction,
-and what is lost by making its correction independent of the current activation.
-The central evidence is the five-arm SD3.5 Medium comparison in Study 67. Earlier
-COCO controls and Studies 63–66 test where that interpretation breaks down.
-The manuscript is a **development study**, selected after looking at the results.
-No workshop has been selected and no submission or acceptance is implied.
+> What does the success or failure of a fixed or low-rank approximation tell us about what diffusion acceleration actually requires?
 
-## What to open
+The paper asks three questions about the same four-step sampling budget.
 
-| File | Purpose |
+1. **What is sufficient for a given score?** Study 45 compares fixed corrections
+   with the full release, its unadapted sampler and solvers using more evaluations.
+2. **What does a particular model rely on?** Subtraction, restoration, replay and
+   donor tests change the correction inside an existing solution. GenEval and
+   same-seed distances show which outcomes the average can miss.
+3. **What could another model learn?** Studies 35 and 50 train under constraints.
+   The rank-one student in Study 35 comes much closer to the trained rank-64
+   reference than truncation does. The StepX experiment in Study 67 isolates
+   a failure of a particular projection and leaves the minimum rank open.
+
+This manuscript synthesizes recorded experiments. Its framing was chosen
+after seeing the data. Some studies share prompts, model outputs or analysis
+choices. The original joint decision is indeterminate. The later paired
+experiments remain exploratory. No workshop has been selected.
+
+## Reading the paper
+
+| Pages | Evidence |
 |---|---|
-| [main.pdf](main.pdf) | Anonymous. Four pages of research, one page for disclosures and references, two pages of appendix |
-| [main.tex](main.tex), [appendix.tex](appendix.tex), [references.bib](references.bib) | Editable paper and references |
-| [short.tex](short.tex) | Anonymous version without the appendix, five pages overall |
-| [preprint.tex](preprint.tex) | Named version for private circulation. Contains the author's identity |
-| [SUBMISSION.md](SUBMISSION.md) | Title, summary, abstract, review questions and checks against the eventual workshop call |
-| [SUPPLEMENT.md](SUPPLEMENT.md) | Instructions distributed with the anonymous analysis bundle |
-| [Earlier paper](../README.md) | Separate IEEE course draft. Its LaTeX, results and figures are unchanged |
+| 1–2 | Rank and input dependence, five SD1.5 releases on 5,000 held-out captions, solver references, removal and restoration |
+| 3–4 | Replay, direct training versus truncation, GenEval and same-seed distance, donor matching, transfer, StepX, storage and interpretation |
+| 5–6 | AI disclosure, impact statement and references |
+| 7–8 · Appendices A–B | Split and decision rules, replay and removal tables, gradient controls and 14 comparisons across SDXL, SD3, SD3.5 and FLUX |
+| 9–11 · Appendices C–E | Independent donors, detector limitations, budget and knockout controls, SD3.5 images, rank comparisons and calibration geometry |
+| 12–14 · Appendices F–H | A finding or check for each of S1–S67, including negative and unresolved results |
+
+The full anonymous source is [main.tex](main.tex) with [appendix.tex](appendix.tex),
+[studies.tex](studies.tex) and [references.bib](references.bib).
+[short.tex](short.tex) omits all appendices, including the study index.
+[preprint.tex](preprint.tex) identifies the author. The [IEEE course draft](../README.md)
+is separate.
 
 ## Rebuild from the repository root
 
@@ -54,10 +71,10 @@ PYTHON="$PWD/.venv/bin/python" bash paper/workshop/build.sh -b "$PWD/runs/worksh
 | Generated under `output/pdf/` | Use |
 |---|---|
 | `workshop.pdf` | Copy of [main.pdf](main.pdf) |
-| `workshop-short.pdf` | Appendix omitted. Still has four pages of research plus one for disclosures and references |
+| `workshop-short.pdf` | Appendix omitted. Still has four pages of research plus two for disclosures and references |
 | `workshop-preprint.pdf` | Named copy. Keep separate from blind review |
 | `overleaf.zip` | Anonymous, self-contained LaTeX, bibliography, styles and figures. Use `main.tex` or `short.tex` as the root file |
-| `supplement.zip` | Anonymous CPU analysis with data, prompt manifest and selected aggregate reports |
+| `supplement.zip` | Anonymous CPU analysis with the linked study guide, aggregate reports, paired data and calibration summaries |
 
 The archives can also be rebuilt independently with `python paper/workshop/package.py`.
 The checked-in paper uses Tectonic and Times New Roman. Under pdfLaTeX the
@@ -73,6 +90,8 @@ receipts are local. The tests add pytest. Use `render.py` without `--check` to
 regenerate the plots and table rows with Matplotlib. Prose is edited separately.
 
 ```sh
+python paper/workshop/earlier.py --check
+python paper/workshop/study_index.py --check
 python paper/workshop/paired.py --check
 python paper/workshop/calibration.py --check
 python paper/workshop/directions.py --check
@@ -80,6 +99,15 @@ python paper/workshop/render.py --check
 python -m pytest -q tests/test_workshop.py tests/test_workshop_calibration.py
 ```
 
+- [earlier.py](earlier.py) rebuilds [earlier.tex](earlier.tex) for Tables 1–6 from the saved reports and [GenEval rates](../geneval.csv). It plots
+  the subtraction and restoration controls in Figure 1. The training table
+  uses each experiment's rank-64 reference. The solver table reconstructs
+  absolute scores before rounding and checks the recorded evaluation counts.
+- [study_index.py](study_index.py) checks the sequence, primary source and
+  file paths for all 67 records in [studies.csv](data/studies.csv). It produces
+  both [studies.tex](studies.tex) and [EVIDENCE.md](EVIDENCE.md). Edit the CSV
+  and run `python paper/workshop/study_index.py` to update both. The short
+  summaries are curated by hand. The checker verifies coverage and links.
 - [paired.py](paired.py) checks the 960 rows of [pairs.csv](data/pairs.csv)
   against the archived summaries. It recomputes 108 estimates and their
   intervals across three panels, twelve comparisons or arms and three
@@ -95,18 +123,24 @@ python -m pytest -q tests/test_workshop.py tests/test_workshop_calibration.py
   same prompts. This diagnostic has no image-generation result.
 - [render.py](render.py) checks completed real pilot records, counts, model and
   run identities, manifest integrity, selected image hashes and [tables.tex](tables.tex).
-  It uses the native StepX panel only once. The earlier COCO tables are separate.
+  It counts native StepX once, checks the earlier table rows and verifies the four
+  Hyper-SD images against their originals.
 
 ## Evidence map
 
-| Paper material | Recorded source |
+Each [study entry](EVIDENCE.md) links to its source reports. The two detailed
+summaries cover [Studies 1–62](../../docs/STUDIES_01_62.md) and
+[Studies 63–67](../../docs/STUDIES_63_67_RESULTS.md). To trace the main figures
+and tables, start with the following files.
+
+| Material | Records |
 |---|---|
-| Motivation from the 500-caption comparison | [Study 20](../../results/study/s20_sd35_quality.json). Only its live truncation comparison is used |
-| Figure 1 | [First color pair](data/examples.json), first direction and first stream in the [native manifest](../../results/study/s63_67/s67/native/manifest.json). All ten original PNGs, selected by ID after the run |
-| Table 1, Figures 2–4 and Appendix A | [Native](../../results/study/s63_67/s67/native/summary.json), [matched schedule](../../results/study/s63_67/s67/matched-stepx/summary.json), [model receipts](../../results/study/s63_67/s67/native/models/), compact CSVs above |
-| Table 2 and color transfer | [Paired contrasts](../../results/study/s63_67/pilot/s63/contrasts.csv), [semantic rates](../../results/study/s63_67/pilot/s63/semantic_rates.csv), [SD3.5 donor extension](../../results/study/s63_67/s67/donor/summary.json) |
-| Table 3 and Appendix C | [Restorations](../../results/study/s63_67/pilot/s65/estimates.csv), [mask rule](../../results/study/s63_67/pilot/rule.json), [controls](../../results/study/s63_67/pilot/s66/paired_controls.csv), [budgets](../../results/study/s63_67/pilot/s66/estimates.csv), [knockouts](../../results/study/s63_67/pilot/knockout/estimates.csv) |
-| Appendix B | [Rotation and rescue](../../results/study/s40_caption_means.json), [held-out score](../../results/study/s45_heldout.json), [exchange](../../results/study/s57_resample.json), [DINOv2](../../results/study/s59_readings.json), [original decision rules](../../results/study/s52_rules.json) |
+| Tables 1, 3 and 5 | [Weight geometry](../../results/study/s1_weights.json), [COCO holdout](../../results/study/s45_heldout.json), [decision audit](../../results/study/s52_rules.json), [GenEval](../../results/study/s47_geneval.json), [distances](../../results/study/s59_readings.json) |
+| Table 2 | [Teacher matching and direct rank-one training](../../results/study/s35_same_recipe.json), [latent consistency training](../../results/study/s50_consistency_training.json) |
+| Figure 1, Appendix A | [Removal and restoration](../../results/study/s40_caption_means.json), [original cat panels](../figures/), [replay](../../results/study/s26_fidelity.json), [exchange](../../results/study/s57_resample.json). The cat illustration reuses the earlier paper's example |
+| Appendix B | [Training controls](../../results/study/s28_matched.json), [SDXL](../../results/study/s11_sdxl_quality.json), [SD3](../../results/study/s20_sd3t5_quality.json), [SD3.5](../../results/study/s20_sd35_quality.json), [FLUX](../../results/study/s20_flux_quality.json) |
+| Tables 7–9, Appendix C | [Paired contrasts](../../results/study/s63_67/pilot/s63/contrasts.csv), [semantic rates](../../results/study/s63_67/pilot/s63/semantic_rates.csv), [restorations](../../results/study/s63_67/pilot/s65/estimates.csv), [mask rule](../../results/study/s63_67/pilot/rule.json), [controls](../../results/study/s63_67/pilot/s66/paired_controls.csv), [knockouts](../../results/study/s63_67/pilot/knockout/estimates.csv), [SD3.5 donors](../../results/study/s63_67/s67/donor/summary.json) |
+| Figure 2, Appendices D–E | [Native](../../results/study/s63_67/s67/native/summary.json), [matched setting](../../results/study/s63_67/s67/matched-stepx/summary.json), [model receipts](../../results/study/s63_67/s67/native/models/) and compact CSVs. Figure 3 uses the [first color pair](data/examples.json), first direction and first stream, selected by ID after the run |
 
 ## Verify against the original run when available
 

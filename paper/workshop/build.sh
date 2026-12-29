@@ -45,11 +45,19 @@ compile_workshop() {
             exit 1
         fi
     fi
+    if [[ $name != short ]]; then
+        pdftotext -f 12 -layout "build/$name.pdf" - | "$python_bin" -c '
+import re, sys
+numbers = re.findall(r"^\s*(?:\d+\s+)?S(\d+)\.", sys.stdin.read(), re.M)
+if list(map(int, numbers)) != list(range(1, 68)):
+    sys.exit("Expected every study from S1 to S67 in order on pages 12–14")
+'
+    fi
 }
 
-compile_workshop main 7 "$@"
-compile_workshop short 5 "$@"
-compile_workshop preprint 7 "$@"
+compile_workshop main 14 "$@"
+compile_workshop short 6 "$@"
+compile_workshop preprint 14 "$@"
 "$python_bin" package.py --out "$out"
 cp build/main.pdf main.pdf
 cp build/main.pdf "$out/workshop.pdf"

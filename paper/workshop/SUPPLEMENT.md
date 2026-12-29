@@ -1,10 +1,14 @@
-# Rank and input dependence in four-step diffusion LoRAs
+# What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations
 
-This archive reproduces the SD3.5 Medium development comparisons from
-pair-level data and a diagnostic from calibration vectors. It includes the
-native StepX and Turbo settings and a Turbo sensitivity check using the
-StepX resolution and schedule. Matched StepX repeats native StepX and is
-included once.
+Start with [the study index](EVIDENCE.md). It links each of the 67 studies to
+the corresponding aggregate records in this archive. The entries in
+[data/studies.csv](data/studies.csv) use paths relative to the archive root.
+The short summaries are curated. Some studies reanalyze the same outputs.
+
+The earlier studies cover weight structure, replacement, removal, replay,
+training controls, cross-model comparisons and the SD1.5 holdout. Studies
+63–67 use new development pairs. No locked confirmation or human ratings
+are included. The original joint test for Study 45 remains indeterminate.
 
 ## Run locally
 
@@ -13,20 +17,34 @@ following with Python and NumPy installed. The checks were tested with
 Python 3.13.12 and NumPy 2.5.4. They do not access a network or GPU.
 
 ```sh
+python earlier.py --check
 python paired.py --check
 python calibration.py --csv-only
 python directions.py --check
 ```
 
-All three programs check the exported CSV digests and grid completeness. The
-first prints arm means, contrasts and pointwise 95% intervals. The
-second prints calibration statistics, with proportions on a 0–1 scale.
-The third estimates how well each step's mean aligns with the leading
-direction of the other three means at the same site.
-For a quick check, StepX's native `rank1_minus_full` PickScore should
+The first command checks Tables 1–6 against the saved reports in
+`reports/earlier/` and the paired GenEval rates.
+
+* Table 2 uses each study's own trained rank-64 reference. In S35 the mean
+  differences are −0.527 after truncation and −0.013 after direct rank-one
+  training. The intervals cover caption sampling for these fitted models.
+* In Table 5 we add the fixed-minus-full mean from S45 to the full score
+  before subtracting each solver reference. At eight and sixteen evaluations
+  we report the larger mean of each pair of recorded solver baselines.
+  Fixed rank-one Flash scores 21.027, which is +3.167 relative to its
+  own four-evaluation base and −0.465 relative to guided DDIM at 50.
+  These comparisons are descriptive. The aggregate data do not permit
+  recomputing caption-level intervals from scratch.
+
+The remaining programs check the paired SD3.5 CSV digests and grid
+completeness. They print the paired estimates and pointwise 95% intervals,
+calibration statistics and the squared alignment of a step's mean with
+a direction fit to the other three means. Matched StepX repeats native
+StepX and is counted once. For a quick check, StepX's native `rank1_minus_full` PickScore should
 round to −3.086 and its median retained squared norm to 26.90%.
 
-## Reading the data
+## Reading the SD3.5 data
 
 * **data/pairs.csv** contains 960 rows. Each panel includes the same
   64 prompt pairs crossed with five arms. A row averages two target
@@ -64,6 +82,7 @@ The paired script checks the recomputed estimates and intervals against
 the archived reports. The `reports/pilot/` directory provides aggregate
 SD1.5 tables for the exchange, restoration and storage comparisons.
 The archive omits model weights, images, individual detector labels,
-legacy COCO results and raw score files. The `--root` extraction options
+and raw image-level score files. A local workspace prefix was removed
+from paths in the earlier reports. The `--root` extraction options
 require the original run archive. Standalone checks cannot verify
 image generation or scoring.

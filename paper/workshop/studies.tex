@@ -1,0 +1,94 @@
+\clearpage
+\section{Studies 1--22. From weight structure to sampling}
+S1--S22 cover the initial weight survey, development interventions, transfer and gradient tests. Shared prompts and related checkpoints recur across studies.\par
+\begingroup\small
+\setlength{\parskip}{3.3pt}
+\smallskip\noindent\textbf{\large Weights, alignment and scale}\par
+\noindent\textbf{S1. Weight concentration.} Across five SD1.5 releases, one singular component per layer retained 92.9\% to 97.6\% of the squared update norm.\par
+\noindent\textbf{S2. Rank-one generation.} On 16 prompts, mean CLIP similarity changed by less than 0.006 under rank-one truncation for all five SD1.5 releases.\par
+\noindent\textbf{S3. Guidance and constants.} Alignment with guidance weakened from first to last step in all five adapters, and uniform shifts cost Flash 0.022 in CLIP similarity.\par
+\noindent\textbf{S4. Base weight alignment.} The base weights' leading 10\% output subspace captured 14\% to 19\% of the squared norm of adapters' leading output directions.\par
+\noindent\textbf{S5. Shared initialization.} After omitting eight leading directions, input subspace overlap was 0.069 for LCM and TCD versus 0.982 for one- and two-step Hyper-SD.\par
+\noindent\textbf{S6. Rescaling directions.} Scaling directions borrowed from other methods by 0.25 raised PCM's development CLIP similarity from 0.279 at unit scale to 0.329.\par
+\smallskip\noindent\textbf{\large Generation and transfer}\par
+\noindent\textbf{S7. COCO development.} On 5,000 COCO captions with three seeds, fixed shifts with a start-token split beat full PickScore on four releases but cost Flash 0.393.\par
+\noindent\textbf{S8. Backbone survey.} Across methods, leading output directions had weighted absolute cosines of 0.14 to 0.68 on SDXL, 0.15 to 0.30 on SD3 and 0.20 to 0.49 on FLUX.\par
+\noindent\textbf{S9. Full model updates.} For three fully fine-tuned SD1.5 students, one component per layer captured only 4\% to 14\% of the squared update norm.\par
+\noindent\textbf{S10. Learned shifts.} Training 1,112 strengths gave mean PickScore 21.02 on shared directions and 19.92 on random directions, versus 21.10 for free vectors.\par
+\noindent\textbf{S11. SDXL generation.} Across five SDXL adapters on 1,000 captions, rank one and single-group shifts each differed from full by under 0.14 PickScore points.\par
+\noindent\textbf{S12. Block ablation.} On 50 captions, dropping up-block updates cost 2.26 to 3.45 PickScore points across four adapters, versus at most 0.33 when keeping only them.\par
+\noindent\textbf{S13. Cross-method transfer.} On 1,000 captions, replacing each adapter with one derived from the other four gained 0.09 PickScore for LCM and cost 0.88 for Hyper-SD.\par
+\smallskip\noindent\textbf{\large Objectives, layers and schedules}\par
+\noindent\textbf{S14. Teacher matching.} Teacher-matching gradients at base weights gave leading directions with weighted absolute cosine 0.443 to shared directions versus 0.026 random.\par
+\noindent\textbf{S15. Consistency loss.} Leading output directions of the consistency gradient had weighted absolute cosine 0.672 with teacher matching and 0.395 with shared directions.\par
+\noindent\textbf{S16. Hyper-SD step counts.} Sharing a layer strength profile across step counts cost Hyper-SD 1.64 PickScore points at one step and 0.02 at four.\par
+\noindent\textbf{S17. Text token controls.} For Flash, separating the start token in text keys and values gained 0.341 PickScore over uniform shifts, versus 0.002 for token one.\par
+\noindent\textbf{S18. Fine-tuned backbones.} On five SD1.5 fine-tunes, rank one stayed within 0.04 PickScore of full LCM but cost Flash 0.14 to 0.25.\par
+\noindent\textbf{S19. Step transfer.} Using other methods' four-step directions with retuned scales cost Hyper-SD 1.01 and 1.03 PickScore points at two and eight steps.\par
+\noindent\textbf{S20. Transformer generation.} Rank one cost four-step StepX 2.921 and Turbo 0.017 PickScore points on SD3.5, versus under 0.15 for SD3 with T5 and eight-step FLUX.\par
+\noindent\textbf{S21. Other objectives.} Distribution-matching and adversarial gradients at base weights had weighted absolute cosines of 0.327 and 0.302 with shared directions.\par
+\noindent\textbf{S22. Mean and remainder.} On 1,000 captions, stepwise means stayed within 0.13 PickScore of full on five releases, while subtracting recentered means cost 2.59 to 3.60.\par
+\endgroup
+\clearpage
+\section{Studies 23--44. Controls, training and generalization}
+S23--S44 probe the effect of the sampler, objective, step count, layer and calibration procedure. These studies informed later choices on SD1.5.\par
+\begingroup\small
+\setlength{\parskip}{3.3pt}
+\smallskip\noindent\textbf{\large Behavior, metrics and training targets}\par
+\noindent\textbf{S23. Solver baselines.} On 800 development captions after solver selection, four-call SD1.5 adapters beat eight-call guided UniPC by 0.63 to 1.19 PickScore points.\par
+\noindent\textbf{S24. Other LoRA types.} Recentered adapters retained 5\% to 11\% of the consistent CLIP shift for acceleration, 13\% to 16\% for style and 20\% to 33\% for subjects.\par
+\noindent\textbf{S25. Step counts.} At two steps, Hyper-SD lost 0.297 PickScore points at rank one but only 0.018 with full stepwise means.\par
+\noindent\textbf{S26. Denoiser replay.} On full trajectories for 200 captions, COCO stepwise means explained 90.8\% to 96.5\% of the squared denoiser change across five adapters.\par
+\noindent\textbf{S27. Activation nulls.} The share of high-energy layers exceeding the covariance null's 99th percentile for direction alignment ranged from 14\% to 94\% across pairs.\par
+\noindent\textbf{S28. Training targets.} On matched inputs, shifts trained for guidance, step reduction or both gained 1.382, 0.680 and 2.214 PickScore points, respectively.\par
+\noindent\textbf{S29. Development margins.} Across 5,000 development captions and three seeds, all adapters except Flash cleared the 0.10 PickScore margin with static token-group shifts.\par
+\smallskip\noindent\textbf{\large Step count and intervention location}\par
+\noindent\textbf{S30. Longer sampling.} Adding four-step static shifts to 25 guided steps reduced PickScore by 0.864 for LCM and 0.642 for Hyper-SD.\par
+\noindent\textbf{S31. Initial gradients.} Grouped mean terms explained 43\% to 45\% of squared latent consistency gradients versus 12\% to 13\% for ordinary denoising.\par
+\noindent\textbf{S32. Shift magnitude.} At half strength, stepwise means scored 0.87 to 2.27 PickScore points below full across five SD1.5 adapters on 200 captions.\par
+\noindent\textbf{S33. SDXL controls.} Across five SDXL adapters, stepwise means changed PickScore by $-$0.050 to +0.061. Lightning's recentering fit failed to converge.\par
+\noindent\textbf{S34. Fitted shifts.} Fitting shifts to Flash's denoiser outputs narrowed the observed PickScore gap from 0.120 to 0.036 on 500 captions.\par
+\noindent\textbf{S35. Matched training.} Truncating rank 64 to rank one cost 0.527 PickScore points. Direct training at ranks one and 256 left gaps of 0.013 and 0.024.\par
+\noindent\textbf{S36. YOSO.} Stepwise means scored 0.105 PickScore points below YOSO at two guided steps and 0.193 below at four unguided steps.\par
+\noindent\textbf{S37. Block outputs.} On 500 captions, replacing Flash with 38 block shifts per step cost 1.928 PickScore points versus 0.120 for layer shifts.\par
+\smallskip\noindent\textbf{\large Caption, seed and guidance controls}\par
+\noindent\textbf{S38. Caption sensitivity.} For Flash's static shifts, the worst 5\% of captions on two seeds lost 0.583 PickScore points on the third versus 0.383 elsewhere.\par
+\noindent\textbf{S39. Weak guidance.} At guidance scale 2, recalibrated stepwise means scored 0.190 PickScore points above LCM and 0.286 above PCM on 500 captions.\par
+\noindent\textbf{S40. Direction controls.} Orthogonal shifts lost 2.74 to 3.52 PickScore points versus means, while restoring means from other captions scored within 0.03 of full.\par
+\noindent\textbf{S41. Seed diversity.} Across five adapters, static token-group shifts increased mean squared CLIP distance between seeds by 0.028 to 0.046 over full.\par
+\noindent\textbf{S42. Device comparison.} For 25 SD1.5 conditions on 500 captions, mean PickScore differed by less than 0.003 between an M4 Pro and RTX 4090.\par
+\noindent\textbf{S43. Guidance variants.} Across three pairs differing in guidance, leading directions had weighted absolute cosine 0.40 to 0.69 versus 0.02 to 0.03 with layers shuffled.\par
+\noindent\textbf{S44. External guidance.} With external guidance, separate means per pass scored 0.020 below four-step PCM and 0.030 below eight-step Hyper-SD in PickScore.\par
+\endgroup
+\clearpage
+\section{Studies 45--67. Held-out evaluation and subsequent tests}
+S45--S62 include the held-out evaluation, alternative metrics and diagnostic controls. S63--S67 use separate development prompts. The original joint decision rule concerns the S45 holdout.\par
+\begingroup\small
+\setlength{\parskip}{3.3pt}
+\smallskip\noindent\textbf{\large Evaluation and specificity}\par
+\noindent\textbf{S45. Held-out captions.} On 5,000 COCO captions, static shifts cleared the PickScore margin for four of five SD1.5 releases, with the original joint test indeterminate.\par
+\noindent\textbf{S46. Other scorers.} On held-out COCO, static Hyper-SD gained 0.053 PickScore points but lost 0.0104 HPS points and 0.0648 ImageReward points.\par
+\noindent\textbf{S47. GenEval.} Static shifts lowered GenEval by 0.038 for SD1.5 Flash, 0.015 for SDXL Lightning and 0.003 for SDXL DMD2.\par
+\noindent\textbf{S48. Preference controls.} SPO and Diffusion-DPO had weighted absolute cosines of 0.080 and 0.091 with the shared SD1.5 acceleration direction.\par
+\noindent\textbf{S49. Gradient controls.} Plain denoising and an unguided teacher both exceeded the proposed 0.15 alignment ceiling, at 0.157 and 0.239.\par
+\noindent\textbf{S50. Consistency training.} One learned vector per layer scored 0.023 PickScore points below a rank-64 LoRA. Truncating that LoRA to rank one cost 0.765.\par
+\noindent\textbf{S51. Matched LoRA controls.} With 278 layers and rank 64, leading components held 67\% of pixel-art, 55\% of backpack and 53\% of dog update energy.\par
+\noindent\textbf{S52. Decision audit.} Of 60 analysis rules, 32 held and 16 failed, with 12 other outcomes including unresolved comparisons and descriptive reports.\par
+\smallskip\noindent\textbf{\large Alternative explanations and replication}\par
+\noindent\textbf{S53. Sampler search.} At eight evaluations on 800 captions, DPM with interpolated Align Your Steps timesteps scored 20.556 on PickScore versus 20.557 for guided UniPC.\par
+\noindent\textbf{S54. Image tone controls.} Matching tone and sharpness to adapter outputs reduced base PickScore by 0.115 to 0.549 points across five SD1.5 releases.\par
+\noindent\textbf{S55. Guidance and timing.} Time and guidance controls recovered at most 8\% of adapter gains, while a trained text shift trailed learned layer shifts by 0.54 points.\par
+\noindent\textbf{S56. Shared shift geometry.} Projecting each shift onto the span of other adapters' shifts retained 70\% to 96\% of PickScore gains across four SD1.5 releases.\par
+\noindent\textbf{S57. Reciprocal exchange.} Across 250 caption pairs, reciprocal exchange cost 0.038 to 0.226 PickScore points and left a return path open.\par
+\noindent\textbf{S58. Public LoRA controls.} Median output-direction alignment among SD1.5 accelerators was 0.353, above the 95th percentile of unrelated LoRA pairs at 0.054.\par
+\noindent\textbf{S59. Paired image distance.} On held-out COCO, stepwise means moved images by a mean of 0.125 to 0.211 in DINOv2 cosine distance from their full SD1.5 counterparts.\par
+\noindent\textbf{S60. Full SDXL students.} After removing mean shifts, the DMD2 UNet retained 39\% of its PickScore gain, while the Lightning fit failed to converge.\par
+\noindent\textbf{S61. Planted shifts.} Student means had cosines of 0.555 and 0.017 with the two planted shifts, failing the 0.90 recovery criterion.\par
+\noindent\textbf{S62. Checkpoint transfer.} SD1.5 means met the transfer rule for all five adapters on both DreamShaper 8 and Counterfeit V2.5, each tested on 500 captions.\par
+\smallskip\noindent\textbf{\large Paired development experiments}\par
+\noindent\textbf{S63. Independent donors.} Over 64 pairs and three SD1.5 releases, independent donors scored 0.128 below full and 0.009 above reciprocal exchange in PickScore.\par
+\noindent\textbf{S64. Color transfer.} Across 32 color pairs, changing only the donor prompt shifted donor-minus-foil hit rates by $-$0.005 relative to full, with interval [$-$0.016, 0.005].\par
+\noindent\textbf{S65. Layer restoration.} First-step self-attention ranked first for fidelity recovery per byte on all three releases, but calibration energy ranked it eighth or worse.\par
+\noindent\textbf{S66. Hybrid storage.} At the 50\% storage cap, hybrids were 0.113 to 0.247 farther from full than similarly sized truncated SVD models in DINOv2 distance.\par
+\noindent\textbf{S67. Rank and freezing.} Live rank-one truncation cost StepX 3.086 and Turbo 0.076 PickScore points, whereas freezing full corrections changed scores by at most 0.069.\par
+\endgroup

@@ -1,3 +1,288 @@
+\section{What the SD1.5 comparisons measure}
+\paragraph{Data and decisions.}
+We take the lowest-ID caption per COCO 2014 validation image, sort by image ID and
+shuffle with NumPy's default generator at seed zero. Positions 0--4,999 are development
+and 5,000--9,999 held out. Three subsequent blocks of 64 provide calibration,
+recentering and restoration. DDIM uses trailing timesteps. Text keys and values
+group all 76 positions after the start token, including padding.
+
+The December 10 plan required a lower 95\% PickScore limit above $-0.10$ on at least
+four releases and CMMD below 1.5 times the distance between independent draws.
+That distance targets zero (LCM $-0.0010$, Hyper-SD $-0.0011$). The December 14
+score-only proposal preceded evaluation and was pending review. The joint test is unresolved.
+
+\begin{table}[ht]
+\centering
+\caption{PickScore changes from full on 1,000 development captions (S40) and replay on
+200 captions (S26). Static uses one direction, Stepwise uses all, and Output corrects the denoiser exit.}
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{PickScore change} & \multicolumn{3}{c}{Replay $R$}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Adapter & Mean only & Subtract & Orthogonal & Restore & Static & Stepwise & Output\\
+\midrule
+\RemovalRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Removal, recentering and replay.}
+At each site, step and group we project a Gaussian vector orthogonally to the mean
+and match its norm. We use this control for replacement and subtraction. Removing a
+mean changes later inputs. Refitting on that altered path costs Hyper-SD 2.596 points
+versus 4.003 for exact subtraction. For replay, $y^V_{it}$ is variant $V$'s prediction
+at full model $F$'s noisy input for caption $i$ and step $t$. Relative to base $B$,
+\[
+ R(V)=1-\frac{\sum_{i,t}\|y^V_{it}-y^F_{it}\|_2^2}
+                 {\sum_{i,t}\|y^B_{it}-y^F_{it}\|_2^2}.
+\]
+Output averages $y^F-y^B$ on the opposite half of captions. Stepwise uses S40 calibration.
+
+\begin{table}[ht]
+\centering
+\caption{S45 fixed rank-one scores and gaps to unadapted samplers. Distance is mean
+DINOv2 distance to full for stepwise means (S59). Development entries show exchange
+minus full (S57), orthogonal replacement minus mean and restoration minus full (S40).}
+\label{tab:refs}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{Static minus reference (evaluations)} & & \multicolumn{3}{c}{Development}\\
+\cmidrule(lr){3-6}\cmidrule(lr){8-10}
+Adapter & Static & Own (4) & UniPC (8) & DPM (16) & DDIM (50) & Distance & Swap & Rotation & Restore\\
+\midrule
+\HistoricalRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{References.}
+Own matches the adapter's sampler. At eight and sixteen evaluations we use the
+higher held-out mean of two development-selected solvers per budget. UniPC scores
+20.520 versus 20.458 for DPM-Solver++ at eight. At sixteen, rescaled DPM-Solver++
+with an interpolated schedule scores 21.288 versus 21.224 at standard settings
+\citep{dpm,ays}. Guided DDIM scores 21.492. We subtract the reference from the
+full mean plus the paired fixed-minus-full change before rounding.
+
+\paragraph{GenEval.}
+Prompt resampling within tasks keeps all eight seeds together. Relative to fixed
+rank one, stepwise means lower disagreement by 3.10 to 5.97 percentage points.
+
+\clearpage
+\section{Training controls and generalization beyond SD1.5}
+\paragraph{Does the weight geometry identify an objective?}
+Shared directions can reflect a common initialization, the distribution of layer inputs
+or the training target. S4--S6 and S27 probe these alternatives. At the base weights,
+teacher-matching gradients align more strongly with the shared output directions than
+random vectors (0.443 versus 0.026, S14). Consistency, distribution matching and
+adversarial gradients also show alignment (S15, S21). Yet ordinary denoising and
+unguided teacher gradients both exceed the proposed control ceiling (S49). Direction
+alignment alone cannot diagnose the training recipe.
+
+In the matched training experiment (S28), all variants start at the same guided teacher
+states. We vary guidance and whether the target spans one coarse hop or five fine
+hops. Jointly learned shifts beat adding the separately trained shifts by 0.326 points
+$[0.263,0.391]$. This control does not assign portions of a public LoRA's benefit
+to either objective. Shifts trained directly and means extracted from a trained
+LoRA are also distinct interventions.
+
+\begin{table}[ht]
+\centering
+\caption{Development comparisons across checkpoints (S11, S20). Full is absolute PickScore.
+The last two columns show changes from full. Fixed means the leading coefficient was
+averaged on rank-one trajectories with 16 development prompts. SDXL separates the
+text start token and pools steps. Transformer variants average separately by step.
+These runs predate the common full-trajectory calibration in S67.}
+\label{tab:transfer}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Base & Release & Captions & Steps & Full & Live rank one & Fixed rank one\\
+\midrule
+\TransferRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Scope of the comparison.}
+SDXL uses four unguided steps. The SD3 Medium panel includes the T5 encoder and
+release-specific guidance. FLUX uses eight steps and only 100 captions.
+We compare variants within a row. Scores across rows mix different resolutions,
+scales, schedulers and guidance. In a separate 300-caption SD3 Medium comparison
+of full stepwise means with full live outputs, the changes are $-0.159$ for
+Hyper-SD, $+0.005$ for PCM and $-0.021$ for Flash. A method name alone does
+not predict the size of the effect across backbones.
+
+\paragraph{Limits of transfer.}
+On 500 captions, transferring SD1.5 means without recalibration changes PickScore
+relative to full by $-0.098$ to $+0.087$ on DreamShaper 8 and $-0.227$ to
+$-0.089$ on Counterfeit V2.5 (S62). The study required retaining at least 85\%
+of the adapter's gain over the unadapted model and worsening the gap to full by
+at most 0.20 points compared with SD1.5. Passing this rule can still leave a loss.
+
+On SDXL, the all-direction stepwise replacements in S33 change PickScore by
+$-0.050$ to $+0.061$ over 500 captions. The separate recentering fit for the
+Lightning LoRA failed to converge. S60 tests full UNet updates for Lightning
+and DMD2. The DMD2 remainder retains 39\% of the gain and the Lightning
+fit again fails to converge. We cannot extend the removal result to both full students.
+
+\paragraph{Training under a constraint (Table~\ref{tab:train}).}
+S35 fits 278 layers to the same teacher trajectories with four DDIM steps at inference.
+Training loss selects learning rates of $3\times10^{-5}$ for rank 64 and
+$3\times10^{-4}$ for rank one. A second rank-64 training scores 0.072 points
+lower. S50 uses a separate reference, LCM sampling and 3,000 updates in batches
+of twelve from 4,000 photos. LoRA learning rates are fixed and vector rates
+searched. Centering removes each position group's mean before the up projection.
+The protocols differ in data, targets and optimization, so comparisons within
+each study are more informative than differences across studies.
+
+\clearpage
+\section{Independent donors and storage budgets}
+\paragraph{S63--S64 protocol.}
+Seven arms on 768 target cases yield 5,376 scored images. Auxiliary donors contribute
+no observations. We resample pairs within tasks (32 color, 16 count, 8 spatial,
+8 unrelated) for 10,000 draws with seed 63064, keeping releases and arms aligned.
+The pilot is exploratory. All intervals are pointwise.
+
+\begin{table}[ht]
+\caption{Independent donor minus each reference in PickScore (S63). Both donor inputs differ from the recipient. We pair initial conditions across designs and weight releases equally.}
+\label{tab:route}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Adapter & vs.\ full live & vs.\ reciprocal\\
+\midrule
+\RouteRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Which inputs differ?}
+The recipient keeps its original prompt and stream in every condition.
+The donor can change its prompt alone, stream alone or both. Streams include
+initial noise and every scheduler draw, with separate random generators.
+When both differ, the donor starts with the reciprocal partner's prompt
+and stream. Switching prompt alone costs 0.083 PickScore points, switching
+stream alone costs 0.113, and switching both costs 0.128. The interaction
+(both minus each single switch plus full) is $+0.068$ $[0.024,0.113]$.
+These differences cannot be assigned as additive causal shares.
+
+\paragraph{Detector limitations.}
+We keep missing and ambiguous detections in the denominator. Over 384 color
+cases per condition, the full model gives two donor hits and two foil hits.
+With prompt-only mismatch the corresponding counts are zero and two. The detector
+misses the object in 22.4\% of full images. On spatial prompts the full condition
+has one target hit and 77 missing detections among 96 images. Repeated detection
+changed one of 4,704 eligible labels in the exchange comparison and two of 8,064
+in the restoration study. All eligible images received labels, but detector accuracy
+has yet to be checked by blinded raters.
+
+\begin{table}[ht]
+\centering
+\caption{S65--S66 development results at the 50\% cap. Distances are to the paired full
+image. The last column gives hybrid minus SVD in PickScore. SVD is within 1,736
+bytes of the selected artifact for each adapter at this cap.}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Hybrid & \multicolumn{3}{c}{DINOv2 distance} & \\
+\cmidrule(lr){3-5}
+Adapter & MB & Mean & Hybrid & SVD & $\Delta$Pick\\
+\midrule
+\BudgetRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{How the hybrid is chosen.}
+We switch one of self-attention, text cross-attention keys and values, or the
+remaining adapted modules from the stepwise shift to a live correction on the
+current recipient state, at one of four steps. We rank cells within a release by
+distance reduction per extra byte. For joint selection we average absolute
+recovery for each cell over releases and maximize the sum under the cap.
+The latter assumes additivity even though earlier interventions change later states.
+
+
+\begin{table}[ht]
+\centering
+\caption{Additional checks at the 50\% cap. First-step self-attention ranks first of twelve
+by observed recovery per added byte. Predicted rank uses calibration residual energy per
+byte. Differences are hybrid DINOv2 distance minus the mean of three seeded random controls
+or minus SVD. Positive values favor the control. Knockout gives absolute distance when the
+selected cells are fixed and the rest live.}
+\label{tab:storage}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Adapter & Hybrid MB & Predicted rank & vs.\ random & vs.\ SVD (95\% interval) & Knockout\\
+\midrule
+\StorageRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+We count serialized FP32 factors once per live site, fixed vectors where used, and routing
+metadata. LCM and Hyper-SD select self-attention and text keys and values at all steps
+at each of the 25\%, 50\% and 75\% caps. Their nearest random controls differ by only
+one cell. Flash fits no live cell at 25\% and selects the remaining modules at 50\%.
+Its complementary mask is larger and gives a distance of 0.084. Reversing the mask
+changes storage, so this comparison alone cannot establish necessity.
+
+\clearpage
+\section{Revisiting the rank comparison on SD3.5 Medium}
+S67 crosses live versus fixed corrections with all directions versus one,
+giving 256 cases per release and five conditions including base. Both fixed
+forms share 32 calibration trajectories separate from the evaluation pairs.
+
+\begin{figure}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}rccccc@{}}
+ & Base & All live & All fixed & One live & One fixed\\
+\striprow{StepX}{stepx4}
+\striprow{Turbo}{turbo4}
+\end{tabular}
+\caption{A photo of one red bus on a country road. First color pair by ID, first direction
+and first stream. Noise and sampler are paired within each row. StepX generates at
+$512^2$ and Turbo at $1024^2$. We score both at $512^2$.}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Mean PickScore and DINOv2 distance to the same-seed full live image.
+The paired changes in Figure~\ref{fig:effects} use unrounded values.}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{PickScore} & \multicolumn{2}{c}{Distance}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Correction & StepX & Turbo & StepX & Turbo\\
+\midrule
+\GridRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.44\linewidth]{figures/projection.pdf}\hspace{.03\linewidth}
+\includegraphics[width=.44\linewidth]{figures/seeds.pdf}
+\caption{Left, cumulative fraction of site--step combinations retaining at most the
+indicated percentage of squared mean norm after weight projection. Right, DINOv2
+distances by prompt pair. Fixing the full correction moves the image farther than
+switching seeds above the diagonal, for 41 of 64 StepX pairs and 0 of 64 Turbo pairs.}
+\end{figure}
+
+At fixed seed, replacing the full correction with its stepwise mean moves StepX
+by 0.131 versus 0.107 for changing only the seed. The paired difference is
+$+0.024$ $[0.007,0.041]$. Turbo moves by 0.046 versus 0.322, a difference of
+$-0.276$ $[-0.307,-0.245]$. These exploratory results depend on the low
+between-seed diversity of StepX. Neither distance measures human preference.
+\clearpage
 \section{Transformer experiment and diagnostic details}
 \label{app:sd35}
 \paragraph{Settings and calibration.}
@@ -8,7 +293,8 @@ Euler uses effective timesteps $(1000,900,750,500)$ for StepX and approximately
 $(1000,857.692,602.151,8.929)$ for Turbo. Only the initial latent is random here.
 We downsample the larger images with Lanczos before scoring. The matched run uses the
 StepX grid and size and recalibrates Turbo. Its unchanged StepX arm provides no
-additional independent observations.
+additional independent observations. Four unguided steps for the Turbo file
+are a study assumption. The measured releases cover 391 and 320 sites, respectively.
 
 We use both prompts from each of 16 separate calibration pairs, one stream each.
 Evaluation and calibration use disjoint scenes, texts and streams. For each step at
@@ -71,83 +357,15 @@ the other steps. If $(\lambda,q)$ is the leading eigenpair of $G_{SS}$ with $\|q
 the leading direction of their uncentered mean vectors is $v=Mq/\sqrt{\lambda}$.
 Its squared cosine with the omitted vector is $(G_{tS}q)^2/(\lambda G_{tt})$.
 The statistic is invariant to the sign of $q$. A separate direction is fit for each
-omitted step. This tests consistency across the four steps on calibration data.
+omitted step. We tested these directions on calibration vectors only.
+Their effect on generated images remains unknown.
 
-\clearpage
-\section{Earlier controls and the independent donor}
-\paragraph{Three distinct COCO comparisons.}
-The earlier Stable Diffusion 1.5 experiments used LCM-LoRA, Hyper-SD, Flash,
-TCD \citep{tcd} and PCM \citep{pcm}. We estimated full stepwise means from 64 COCO
-calibration captions, separating the start token in text cross-attention keys and values.
-The held-out set used 5,000 other captions with one seed. Separate development studies
-exchanged corrections in 250 caption pairs and evaluated direction controls on 1,000
-captions. None of these cohorts enters the new pair bootstrap.
 
-\begin{table}[ht]
-\centering
-\caption{Earlier COCO results. On held-out captions we give mean minus full in PickScore
-and DINOv2 distance to full. The remaining columns give development PickScore differences.
-Swap is reciprocal minus full. Rotation replaces each mean by an equal-length orthogonal
-vector and is compared with the mean. Restoration subtracts the mean from the live branch
-and adds a mean from 64 different captions, compared with full.}
-\label{tab:history}
-\small
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-& \multicolumn{2}{c}{Held out} & \multicolumn{3}{c}{Development}\\
-\cmidrule(lr){2-3}\cmidrule(l){4-6}
-Adapter & $\Delta$Pick & Distance & Swap & Rotation & Restoration\\
-\midrule
-\HistoricalRows
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Independent donors on SD3.5 Medium.}
+On eight pairs we also ran 32 donor interventions per checkpoint and reused
+the corresponding full references. Independent donor minus full in PickScore
+is $+0.020$ $[-0.015,0.059]$ for StepX and $-0.072$ $[-0.143,-0.013]$ for Turbo.
+This small extension cannot establish that one checkpoint needs more input
+dependence than the other.
 
-An earlier decision rule concerned a different replacement with fixed rank-one coefficients.
-Four of five releases cleared its proposed PickScore-only margin of 0.10 points. The original
-joint test also required an image-distribution distance ratio whose between-seed denominator
-was unstable. That joint result remains indeterminate. We use neither the ratio nor the
-margin to declare equivalence in this paper.
-
-\paragraph{Separating donor inputs.}
-For the three SD1.5 releases we use $512^2$ images, four steps without external guidance
-and a fixed sampler per release. In each pair, prompt and stream indices both map $0$ to
-$1$ and $1$ to $0$. Identical streams include the latent and all stochastic scheduler draws.
-The donor's base activations, caption and latent stay local. We analyze only recipients.
-Switching only donor prompt costs 0.083 PickScore points, switching only stream costs 0.113,
-and switching both costs 0.128. The interaction (both minus each single switch plus full)
-is $+0.068$ $[0.024,0.113]$. These contrasts depend on the intervention and cannot be
-assigned as additive causal shares. We use seed 63064 for this pair bootstrap.
-
-\paragraph{Semantic reliability.}
-The color analysis compares donor and foil hits using the same labels on the full and
-intervened images. The object was missing in 22.4\% of full images. On spatial prompts
-the full arm had just one target hit and 77 missing detections among 96 images. On a
-repeat run, the detector changed one of 4,704 eligible labels in the exchange experiment
-and two of 8,064 in the restoration study. Detector coverage alone cannot establish accuracy.
-
-\section{Storage controls}
-\begin{table}[ht]
-\centering
-\caption{Additional checks at the 50\% cap. First-step self-attention ranks first of twelve
-by observed recovery per added byte. Predicted rank uses calibration residual energy per
-byte. Differences are hybrid DINOv2 distance minus the mean of three seeded random controls
-or minus SVD. Positive values favor the control. Knockout gives absolute distance when the
-selected cells are fixed and the rest live.}
-\label{tab:storage}
-\small
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Adapter & Hybrid MB & Predicted rank & vs.\ random & vs.\ SVD (95\% interval) & Knockout\\
-\midrule
-\StorageRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-We count serialized FP32 factors once per live site, fixed vectors where used, and routing
-metadata. LCM and Hyper-SD select self-attention and text keys and values at all steps
-at each of the 25\%, 50\% and 75\% caps. Their nearest random controls differ by only
-one cell. Flash fits no live cell at 25\% and selects the remaining modules at 50\%.
-Its complementary mask is larger and gives a distance of 0.084. Reversing the mask
-changes storage, so this comparison alone cannot establish necessity.
+\input{studies}

@@ -1,61 +1,108 @@
 # Anatomy of Acceleration Adapters
 
-**[Read the workshop draft](paper/workshop/main.pdf)** · [LaTeX and reproduction guide](paper/workshop/) · [Studies 1–62](docs/STUDIES_01_62.md) · [Studies 63–67](docs/STUDIES_63_67_RESULTS.md)
+**[Read the workshop draft](paper/workshop/main.pdf)** · [All 67 studies and their results](paper/workshop/EVIDENCE.md) · [LaTeX and reproduction guide](paper/workshop/) · [Studies 1–62](docs/STUDIES_01_62.md) · [Studies 63–67](docs/STUDIES_63_67_RESULTS.md)
 
-## Rank and Input Dependence in Four-Step Diffusion LoRAs
+## What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations
 
-What does a four-step image generator lose when its LoRA can no longer tailor its
-correction to the current image? We separate two changes that are easy to confuse.
-One keeps only the leading singular component of each weight update. The other
-replaces each branch output with a mean measured before generation, separately
-at every layer and step.
+> What does the success or failure of a fixed or low-rank approximation tell us about what diffusion acceleration actually requires?
 
-LoRA weights stay fixed at inference. A live branch still reads its input, even at
-rank one. A fixed shift can still affect different prompts differently through
-the rest of the network.
+A successful replacement shows one way to achieve a particular outcome with
+a fixed backbone and sampling budget. A failed replacement can tell us which
+part of a trained model matters. To ask whether the task itself needs that
+part, we also train models under the restriction.
 
-| SD3.5 Medium adapter | Full PickScore | Keep one live direction | Fix the full correction | Fix the full correction vs. change the seed, DINOv2 distance |
+### Does a bad rank-one approximation mean the task needs higher rank?
+
+[Study 35](results/study/s35_same_recipe.json) compares two ways to obtain a
+rank-one adapter on SD1.5. Both use the same four-step sampler for evaluation.
+
+| Adapter | Mean PickScore | Change from rank 64, 95% interval |
+|---|---:|---:|
+| Train at rank 64 | 21.175 | Reference |
+| Truncate the trained adapter to rank one | 20.648 | −0.527 [−0.582, −0.473] |
+| Train directly at rank one | 21.162 | −0.013 [−0.057, +0.031] |
+
+The last model learned a solution that truncation missed. The intervals
+resample 500 development captions and leave training variability open.
+[Study 50](results/study/s50_consistency_training.json) asks the related
+question for a fixed vector and a live branch trained with its mean removed.
+
+Rank and input dependence are separate. A rank-one branch can read the
+current activation and vary its coefficient across images. A fixed vector
+cannot. The denoiser can still turn that vector into different changes for
+different prompts and seeds.
+
+### What survived on 5,000 held-out COCO captions?
+
+We paired each prompt and random stream across four-step SD1.5 variants.
+The first score column gives the full live adapter's mean PickScore. The
+remaining columns show changes from full. Positive numbers favor the variant.
+
+| Adapter | Full | Live rank one | Fixed rank one, shared across steps | Fixed full mean per step |
 |---|---:|---:|---:|---:|
-| StepX | 24.276 | −3.086 | +0.069 | 0.131 vs. 0.107 |
-| TensorArt Turbo | 23.127 | −0.076 | ≈0.000 | 0.046 vs. 0.322 |
+| LCM | 21.119 | −0.022 | +0.151 | −0.049 |
+| TCD | 21.237 | −0.009 | +0.116 | −0.031 |
+| PCM | 21.387 | +0.036 | +0.129 | −0.063 |
+| Hyper-SD | 21.685 | −0.061 | +0.053 | −0.011 |
+| Flash Diffusion | 21.419 | −0.196 | −0.392 | −0.202 |
 
-The middle two changes are paired PickScore differences from full, computed before
-rounding. The distances compare each intervention to the same full image. Lower
-means closer. [Native results](results/study/s63_67/s67/native/summary.json) ·
-[Pair-level data](paper/workshop/data/pairs.csv)
+In [Study 45](results/study/s45_heldout.json), the fixed rank-one Flash
+variant scores 21.027. That is 3.167 points above its unadapted sampler and
+0.392 below the full adapter. Whether it succeeds depends on the reference.
 
-| | Base | Full live | Full fixed | One live | One fixed |
-|---|---|---|---|---|---|
-| StepX | ![StepX base](paper/workshop/figures/stepx4-base.png) | ![StepX live](paper/workshop/figures/stepx4-full.png) | ![StepX mean](paper/workshop/figures/stepx4-mean.png) | ![StepX rank one](paper/workshop/figures/stepx4-rank1.png) | ![StepX projected mean](paper/workshop/figures/stepx4-rank1_mean.png) |
-| Turbo | ![Turbo base](paper/workshop/figures/turbo4-base.png) | ![Turbo live](paper/workshop/figures/turbo4-full.png) | ![Turbo mean](paper/workshop/figures/turbo4-mean.png) | ![Turbo rank one](paper/workshop/figures/turbo4-rank1.png) | ![Turbo projected mean](paper/workshop/figures/turbo4-rank1_mean.png) |
+At four denoiser evaluations, all five fixed rank-one variants scored above
+guided UniPC at eight evaluations. Only two scored above guided DDIM at
+50 evaluations. These are descriptive comparisons of held-out means. Each
+guided step counts as two evaluations. Wall-clock speed remains unmeasured.
 
-*A photo of one red bus on a country road.* The [first color pair, first direction
-and first stream](paper/workshop/data/examples.json). The caption and noise are
-fixed within each row. Native settings differ between releases.
+The [original joint test](docs/STUDIES_01_62.md#how-the-main-test-is-read)
+remains indeterminate because its CMMD ratio has an unstable denominator.
+Four of five cleared the proposed PickScore-only margin. That result
+concerns a learned preference metric on a specific dataset.
 
-**Research status, 29 December 2026.** This is an exploratory ICML workshop draft.
-The 64 development pairs cover color, count, spatial relations and unrelated scenes.
-The two prompts and two seeds in each pair are repeated observations. The earlier
-5,000-caption COCO holdout concerns a separate SD1.5 experiment. Its original joint
-test was [indeterminate](docs/STUDIES_01_62.md#how-the-main-test-is-read).
-There is no locked confirmation, human evaluation or deployment speed measurement.
+### Why does the direction matter?
 
-## What the comparisons tell us
+| Full live | Subtract mean | Subtract equal-norm orthogonal vector | Subtract and restore from other captions |
+|---|---|---|---|
+| ![Full](paper/workshop/figures/cat-full.png) | ![Mean removed](paper/workshop/figures/cat-nc64o.png) | ![Orthogonal control](paper/workshop/figures/cat-nrot64c.png) | ![Independent restoration](paper/workshop/figures/cat-rescue64c.png) |
 
-- **StepX is sensitive to the choice of direction.** Projecting even the fixed
-  correction onto the leading weight direction costs 3.163 points. A different
-  direction derived from the other three steps better fits the calibration vectors.
-  Its effect on image quality remains untested.
-- **Preference scores can hide image changes.** Fixing the full correction moves
-  images farther in DINOv2 space on average than changing the seed for 41 of
-  64 StepX prompt pairs and 0 of 64 Turbo pairs.
-- **The donor experiment separates two questions.** Across three SD1.5 releases,
-  an independent donor costs 0.128 PickScore points relative to the recipient’s
-  own correction. The difference from reciprocal exchange is +0.009 with a
-  pointwise 95% interval of [−0.010, +0.029]. Feedback remains unresolved.
-- **The proposed storage rule lost on fidelity.** At the 50% cap, a byte-matched
-  truncated SVD was closer to the full image for all three SD1.5 adapters.
-  [Storage comparisons](results/study/s63_67/pilot/s66/paired_controls.csv)
+Hyper-SD with the same prompt and noise, COCO image ID 324383. Across
+1,000 development captions, subtracting the stepwise mean cost 2.00–4.00
+PickScore points. Restoring an independently estimated mean brought all
+five releases within 0.03 points of full. In a separate replay on 200 captions,
+internal means removed 90.8–96.5% of the base denoiser's squared prediction
+error relative to full. Applying an average correction at the final output
+slightly increased the error. [Removal](results/study/s40_caption_means.json) ·
+[Replay](results/study/s26_fidelity.json)
+
+### What did the average score miss?
+
+- **Individual outcomes.** Fixed rank-one shifts flipped 11.3–14.1% of
+  task-balanced [GenEval decisions](paper/geneval.csv). Full stepwise means
+  changed fewer decisions and stayed closer to the full image in
+  [DINOv2](results/study/s59_readings.json) on all five releases.
+- **Training and transfer.** The [training objective](results/study/s28_matched.json)
+  affected what shifts could learn. In a [planted-shift control](results/study/s61_planted.json),
+  the student's extracted means reproduced its own denoiser change on replay
+  much better than they recovered the teacher's planted vectors. The [study index](paper/workshop/EVIDENCE.md)
+  covers SD1.5 fine-tunes, SDXL, SD3, SD3.5 and FLUX.
+- **Matching corrections to the generation.** The [original exchange](results/study/s57_resample.json)
+  allowed information to return through the partner. Across three SD1.5
+  releases an [independent donor](results/study/s63_67/pilot/s63/contrasts.csv)
+  cost 0.128 PickScore points versus full. Its difference from reciprocal
+  exchange was +0.009 with a 95% interval of [−0.010, +0.029].
+- **Storage.** First-step self-attention ranked first for fidelity recovery
+  per byte across three releases. At the 50% cap, [truncated SVD](results/study/s63_67/pilot/s66/paired_controls.csv)
+  stayed closer to full than the selected hybrid on all three.
+- **Rank and input dependence.** On [SD3.5 Medium](results/study/s63_67/s67/native/summary.json),
+  live rank-one truncation cost StepX 3.086 points and Turbo 0.076. Fixing
+  the full correction changed PickScore by at most 0.069 points on these
+  prompts. The individual images could still change substantially.
+
+The paper covers one research program spanning **Studies 1–67**. Several
+studies reuse prompts, outputs or models. Studies 63–67 used new development
+pairs. There is no locked confirmation, completed human evaluation or deployment
+speed benchmark.
 
 ## Check the workshop numbers locally
 
@@ -63,6 +110,7 @@ From the repository root, use Python with NumPy. These checks need no network,
 model files, GPU or private `runs/` directory.
 
 ```sh
+python paper/workshop/earlier.py --check
 python paper/workshop/paired.py --check
 python paper/workshop/calibration.py --check
 python paper/workshop/directions.py --check
@@ -77,6 +125,7 @@ provenance, see the [workshop guide](paper/workshop/README.md).
 | Read | For |
 |---|---|
 | [Workshop manuscript](paper/workshop/main.pdf) | [Source and evidence](paper/workshop/README.md) and [submission checklist](paper/workshop/SUBMISSION.md) |
+| [Evidence for all 67 studies](paper/workshop/EVIDENCE.md) | One finding per study with links to the recorded sources, including inconclusive tests |
 | [Studies 1–62](docs/STUDIES_01_62.md) | Original COCO results, controls, limitations and the two readings of the held-out test |
 | [Studies 63–67](docs/STUDIES_63_67.md) | Independent donors, restoration, compact adapters and SD3.5, with the [draft protocol](docs/STUDIES_63_67_PROTOCOL.md). A development pilot ran on 29 December 2026: [results](docs/STUDIES_63_67_RESULTS.md). No confirmation yet |
 | [Four-GPU execution on Vast.ai](docs/VAST.md) | Benchmark the machine, run a resumable pilot with parallel GenEval and review costs before further stages. |

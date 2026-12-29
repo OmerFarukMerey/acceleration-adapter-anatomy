@@ -1,0 +1,523 @@
+{
+  "inputs": {
+    "paper/workshop/data/calibration.csv": "03981e94ac669fa4498faf3a7e61b9f7d300ba27d7f802a81308627dd911d696",
+    "paper/workshop/data/grams.csv": "e55f84944f954121cba4bd5672d01b6e8aaa9dde7b9b634cfaf0c9afa737e11e",
+    "paper/workshop/data/pairs.csv": "6cc1d796632aa0cdf169cda25dd61b91070b7f21a1e766de164cc3973c7fd8ca"
+  },
+  "interpretation": "Ratios of squared projections. No output directions or S68 image results can be recovered from these CSVs.",
+  "panels": {
+    "matched-stepx/turbo4": {
+      "comparisons": {
+        "dino_M_to_F_minus_F_between_streams": {
+          "approximate_halfwidth_128": 0.023234725205515717,
+          "mean": -0.25113447710276526,
+          "negative": 64,
+          "pairs": 64,
+          "pilot_interval": [
+            -0.28331517353341645,
+            -0.22017642050277764
+          ],
+          "positive": 0,
+          "zero": 0
+        },
+        "pick_F_minus_B": {
+          "approximate_halfwidth_128": 0.15905900229309605,
+          "mean": 3.265384003520012,
+          "negative": 0,
+          "pairs": 64,
+          "positive": 64,
+          "zero": 0
+        },
+        "pick_M_minus_F": {
+          "approximate_halfwidth_128": 0.033562227933354914,
+          "mean": 0.04535683989524841,
+          "negative": 24,
+          "pairs": 64,
+          "positive": 40,
+          "zero": 0
+        },
+        "pick_WF_minus_M": {
+          "approximate_halfwidth_128": 0.023155641344487252,
+          "mean": -0.04597490280866623,
+          "negative": 44,
+          "pairs": 64,
+          "positive": 20,
+          "zero": 0
+        },
+        "pick_WF_minus_WL": {
+          "approximate_halfwidth_128": 0.022203698159188844,
+          "mean": 0.03270038962364197,
+          "negative": 23,
+          "pairs": 64,
+          "positive": 41,
+          "zero": 0
+        },
+        "pick_WL_minus_F": {
+          "approximate_halfwidth_128": 0.028865137277248973,
+          "mean": -0.033318452537059784,
+          "negative": 39,
+          "pairs": 64,
+          "positive": 25,
+          "zero": 0
+        },
+        "pick_interaction": {
+          "approximate_halfwidth_128": 0.0327974572116012,
+          "mean": -0.012656450271606445,
+          "negative": 33,
+          "pairs": 64,
+          "positive": 31,
+          "zero": 0
+        }
+      },
+      "geometry": {
+        "common": {
+          "excluding_largest": {
+            "median": 0.9997133690620952,
+            "pooled": 0.9999972372293183
+          },
+          "median": 0.9997151279691242,
+          "pooled": 0.9999998817942957
+        },
+        "largest_energy_fraction": 0.9574430178514111,
+        "largest_site": "transformer_blocks.22.ff_context.net.2",
+        "min_relative_eigen_gap": 0.8587907142495133,
+        "other_three": {
+          "excluding_largest": {
+            "median": 0.999471302067916,
+            "pooled": 0.9999949158787975
+          },
+          "median": 0.9994722004647517,
+          "pooled": 0.999999782514959
+        },
+        "sites": 320,
+        "weight": {
+          "excluding_largest": {
+            "median": 0.9988265242049225,
+            "pooled": 0.9999923239087035
+          },
+          "median": 0.998838729584238,
+          "pooled": 0.9999996360059257
+        }
+      },
+      "run": "569b2c7dc2560a44e8ba3823384b5dfae41406680d3f5e267508470ab301dde7",
+      "sign_order": [
+        "pilot-p0000",
+        "pilot-p0001",
+        "pilot-p0002",
+        "pilot-p0003",
+        "pilot-p0004",
+        "pilot-p0005",
+        "pilot-p0006",
+        "pilot-p0007",
+        "pilot-p0008",
+        "pilot-p0009",
+        "pilot-p0010",
+        "pilot-p0011",
+        "pilot-p0012",
+        "pilot-p0013",
+        "pilot-p0014",
+        "pilot-p0015",
+        "pilot-p0016",
+        "pilot-p0017",
+        "pilot-p0018",
+        "pilot-p0019",
+        "pilot-p0020",
+        "pilot-p0021",
+        "pilot-p0022",
+        "pilot-p0023",
+        "pilot-p0024",
+        "pilot-p0025",
+        "pilot-p0026",
+        "pilot-p0027",
+        "pilot-p0028",
+        "pilot-p0029",
+        "pilot-p0030",
+        "pilot-p0031",
+        "pilot-p0032",
+        "pilot-p0033",
+        "pilot-p0034",
+        "pilot-p0035",
+        "pilot-p0036",
+        "pilot-p0037",
+        "pilot-p0038",
+        "pilot-p0039",
+        "pilot-p0040",
+        "pilot-p0041",
+        "pilot-p0042",
+        "pilot-p0043",
+        "pilot-p0044",
+        "pilot-p0045",
+        "pilot-p0046",
+        "pilot-p0047",
+        "pilot-p0048",
+        "pilot-p0049",
+        "pilot-p0050",
+        "pilot-p0051",
+        "pilot-p0052",
+        "pilot-p0053",
+        "pilot-p0054",
+        "pilot-p0055",
+        "pilot-p0056",
+        "pilot-p0057",
+        "pilot-p0058",
+        "pilot-p0059",
+        "pilot-p0060",
+        "pilot-p0061",
+        "pilot-p0062",
+        "pilot-p0063"
+      ],
+      "signs": {
+        "dino_M_to_F_minus_F_between_streams": "----------------------------------------------------------------",
+        "pick_F_minus_B": "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++",
+        "pick_M_minus_F": "+++-++--+++----+++--+++-+-+++----+++--+++--++-+++++-+--++++++-++",
+        "pick_WF_minus_M": "---+-+--+----+--++-----++++-++-+--+--+--++--+------------+---+--",
+        "pick_WF_minus_WL": "+++-+++-+-+----++++-+--++-+++-+--+++---++++++++---++++--+++++++-",
+        "pick_WL_minus_F": "-----+--+++-++--++--+++-+-+-+--+----+-+-+--+---++-+------+--++--",
+        "pick_interaction": "-+++-++------+-++-++---+++---+++-++--+---++-+++----+-++-+-+--++-"
+      }
+    },
+    "native/stepx4": {
+      "comparisons": {
+        "dino_M_to_F_minus_F_between_streams": {
+          "approximate_halfwidth_128": 0.012449216141228216,
+          "mean": 0.024214357165063816,
+          "negative": 23,
+          "pairs": 64,
+          "pilot_interval": [
+            0.007209360218808696,
+            0.041096885420585844
+          ],
+          "positive": 41,
+          "zero": 0
+        },
+        "pick_F_minus_B": {
+          "approximate_halfwidth_128": 0.15050244430973964,
+          "mean": 3.8689084872603416,
+          "negative": 0,
+          "pairs": 64,
+          "positive": 64,
+          "zero": 0
+        },
+        "pick_M_minus_F": {
+          "approximate_halfwidth_128": 0.060107321424327606,
+          "mean": 0.06867983192205429,
+          "negative": 27,
+          "pairs": 64,
+          "positive": 37,
+          "zero": 0
+        },
+        "pick_WF_minus_M": {
+          "approximate_halfwidth_128": 0.1312032187877623,
+          "mean": -3.1628812551498413,
+          "negative": 64,
+          "pairs": 64,
+          "positive": 0,
+          "zero": 0
+        },
+        "pick_WF_minus_WL": {
+          "approximate_halfwidth_128": 0.05023661537172647,
+          "mean": -0.0077184587717056274,
+          "negative": 32,
+          "pairs": 64,
+          "positive": 32,
+          "zero": 0
+        },
+        "pick_WL_minus_F": {
+          "approximate_halfwidth_128": 0.14077979342219904,
+          "mean": -3.0864829644560814,
+          "negative": 64,
+          "pairs": 64,
+          "positive": 0,
+          "zero": 0
+        },
+        "pick_interaction": {
+          "approximate_halfwidth_128": 0.06385348016998861,
+          "mean": -0.07639829069375992,
+          "negative": 35,
+          "pairs": 64,
+          "positive": 29,
+          "zero": 0
+        }
+      },
+      "geometry": {
+        "common": {
+          "excluding_largest": {
+            "median": 0.9708651847122775,
+            "pooled": 0.9902466751476712
+          },
+          "median": 0.9710269062824403,
+          "pooled": 0.9990145213144122
+        },
+        "largest_energy_fraction": 0.9284510177062818,
+        "largest_site": "transformer_blocks.22.ff_context.net.2",
+        "min_relative_eigen_gap": 0.5089388224289513,
+        "other_three": {
+          "excluding_largest": {
+            "median": 0.9462018130495554,
+            "pooled": 0.9811570473455677
+          },
+          "median": 0.9464099948006908,
+          "pooled": 0.9980874229775359
+        },
+        "sites": 391,
+        "weight": {
+          "excluding_largest": {
+            "median": 0.2677164586073772,
+            "pooled": 0.5141002084793008
+          },
+          "median": 0.2689797957543766,
+          "pooled": 0.595144693627468
+        }
+      },
+      "run": "90a93f4f65c274d82034a319e2dae3676fbc4062b8861d9ce81ccee7fdc6a056",
+      "sign_order": [
+        "pilot-p0000",
+        "pilot-p0001",
+        "pilot-p0002",
+        "pilot-p0003",
+        "pilot-p0004",
+        "pilot-p0005",
+        "pilot-p0006",
+        "pilot-p0007",
+        "pilot-p0008",
+        "pilot-p0009",
+        "pilot-p0010",
+        "pilot-p0011",
+        "pilot-p0012",
+        "pilot-p0013",
+        "pilot-p0014",
+        "pilot-p0015",
+        "pilot-p0016",
+        "pilot-p0017",
+        "pilot-p0018",
+        "pilot-p0019",
+        "pilot-p0020",
+        "pilot-p0021",
+        "pilot-p0022",
+        "pilot-p0023",
+        "pilot-p0024",
+        "pilot-p0025",
+        "pilot-p0026",
+        "pilot-p0027",
+        "pilot-p0028",
+        "pilot-p0029",
+        "pilot-p0030",
+        "pilot-p0031",
+        "pilot-p0032",
+        "pilot-p0033",
+        "pilot-p0034",
+        "pilot-p0035",
+        "pilot-p0036",
+        "pilot-p0037",
+        "pilot-p0038",
+        "pilot-p0039",
+        "pilot-p0040",
+        "pilot-p0041",
+        "pilot-p0042",
+        "pilot-p0043",
+        "pilot-p0044",
+        "pilot-p0045",
+        "pilot-p0046",
+        "pilot-p0047",
+        "pilot-p0048",
+        "pilot-p0049",
+        "pilot-p0050",
+        "pilot-p0051",
+        "pilot-p0052",
+        "pilot-p0053",
+        "pilot-p0054",
+        "pilot-p0055",
+        "pilot-p0056",
+        "pilot-p0057",
+        "pilot-p0058",
+        "pilot-p0059",
+        "pilot-p0060",
+        "pilot-p0061",
+        "pilot-p0062",
+        "pilot-p0063"
+      ],
+      "signs": {
+        "dino_M_to_F_minus_F_between_streams": "----+-+--+-++++--++-++++++--+++--++-++++++++--+-+---+++++++++-++",
+        "pick_F_minus_B": "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++",
+        "pick_M_minus_F": "-+++-++++++++-+----+--+-+-+-+-+-+-+++++++-+++-++--++-------++++-",
+        "pick_WF_minus_M": "----------------------------------------------------------------",
+        "pick_WF_minus_WL": "++++-++-++++---+++-++--++--+---+--+---+++--+---+---++-----+++++-",
+        "pick_WL_minus_F": "----------------------------------------------------------------",
+        "pick_interaction": "+++-+---+++----+++-+++-+---+---+-++-----++----------++-++++++--+"
+      }
+    },
+    "native/turbo4": {
+      "comparisons": {
+        "dino_M_to_F_minus_F_between_streams": {
+          "approximate_halfwidth_128": 0.02289168187221944,
+          "mean": -0.2760236112650394,
+          "negative": 64,
+          "pairs": 64,
+          "pilot_interval": [
+            -0.3071812410357885,
+            -0.24542934705036845
+          ],
+          "positive": 0,
+          "zero": 0
+        },
+        "pick_F_minus_B": {
+          "approximate_halfwidth_128": 0.15636766972231605,
+          "mean": 3.1251384764909744,
+          "negative": 0,
+          "pairs": 64,
+          "positive": 64,
+          "zero": 0
+        },
+        "pick_M_minus_F": {
+          "approximate_halfwidth_128": 0.02900022808700496,
+          "mean": -2.5838613510131836e-05,
+          "negative": 32,
+          "pairs": 64,
+          "positive": 32,
+          "zero": 0
+        },
+        "pick_WF_minus_M": {
+          "approximate_halfwidth_128": 0.026376296426924982,
+          "mean": -0.02540656179189682,
+          "negative": 38,
+          "pairs": 64,
+          "positive": 26,
+          "zero": 0
+        },
+        "pick_WF_minus_WL": {
+          "approximate_halfwidth_128": 0.023236872819393947,
+          "mean": 0.05027661472558975,
+          "negative": 19,
+          "pairs": 64,
+          "positive": 45,
+          "zero": 0
+        },
+        "pick_WL_minus_F": {
+          "approximate_halfwidth_128": 0.031155390140330197,
+          "mean": -0.0757090151309967,
+          "negative": 47,
+          "pairs": 64,
+          "positive": 17,
+          "zero": 0
+        },
+        "pick_interaction": {
+          "approximate_halfwidth_128": 0.028062898214273078,
+          "mean": 0.050302453339099884,
+          "negative": 27,
+          "pairs": 64,
+          "positive": 37,
+          "zero": 0
+        }
+      },
+      "geometry": {
+        "common": {
+          "excluding_largest": {
+            "median": 0.9994388854341125,
+            "pooled": 0.9999944310247026
+          },
+          "median": 0.9994394390048191,
+          "pooled": 0.999999769402765
+        },
+        "largest_energy_fraction": 0.9589737467523465,
+        "largest_site": "transformer_blocks.22.ff_context.net.2",
+        "min_relative_eigen_gap": 0.832206319694717,
+        "other_three": {
+          "excluding_largest": {
+            "median": 0.9989646784094655,
+            "pooled": 0.9999902118374111
+          },
+          "median": 0.9989754597650646,
+          "pooled": 0.999999595075116
+        },
+        "sites": 320,
+        "weight": {
+          "excluding_largest": {
+            "median": 0.998432006968699,
+            "pooled": 0.9999892152918073
+          },
+          "median": 0.9984467585112324,
+          "pooled": 0.999999511667966
+        }
+      },
+      "run": "90a93f4f65c274d82034a319e2dae3676fbc4062b8861d9ce81ccee7fdc6a056",
+      "sign_order": [
+        "pilot-p0000",
+        "pilot-p0001",
+        "pilot-p0002",
+        "pilot-p0003",
+        "pilot-p0004",
+        "pilot-p0005",
+        "pilot-p0006",
+        "pilot-p0007",
+        "pilot-p0008",
+        "pilot-p0009",
+        "pilot-p0010",
+        "pilot-p0011",
+        "pilot-p0012",
+        "pilot-p0013",
+        "pilot-p0014",
+        "pilot-p0015",
+        "pilot-p0016",
+        "pilot-p0017",
+        "pilot-p0018",
+        "pilot-p0019",
+        "pilot-p0020",
+        "pilot-p0021",
+        "pilot-p0022",
+        "pilot-p0023",
+        "pilot-p0024",
+        "pilot-p0025",
+        "pilot-p0026",
+        "pilot-p0027",
+        "pilot-p0028",
+        "pilot-p0029",
+        "pilot-p0030",
+        "pilot-p0031",
+        "pilot-p0032",
+        "pilot-p0033",
+        "pilot-p0034",
+        "pilot-p0035",
+        "pilot-p0036",
+        "pilot-p0037",
+        "pilot-p0038",
+        "pilot-p0039",
+        "pilot-p0040",
+        "pilot-p0041",
+        "pilot-p0042",
+        "pilot-p0043",
+        "pilot-p0044",
+        "pilot-p0045",
+        "pilot-p0046",
+        "pilot-p0047",
+        "pilot-p0048",
+        "pilot-p0049",
+        "pilot-p0050",
+        "pilot-p0051",
+        "pilot-p0052",
+        "pilot-p0053",
+        "pilot-p0054",
+        "pilot-p0055",
+        "pilot-p0056",
+        "pilot-p0057",
+        "pilot-p0058",
+        "pilot-p0059",
+        "pilot-p0060",
+        "pilot-p0061",
+        "pilot-p0062",
+        "pilot-p0063"
+      ],
+      "signs": {
+        "dino_M_to_F_minus_F_between_streams": "----------------------------------------------------------------",
+        "pick_F_minus_B": "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++",
+        "pick_M_minus_F": "+-+--+--+-++---+-++----+--+++-++--+--+-+-+-++++++-++++-++--+----",
+        "pick_WF_minus_M": "---++++-----+-++++--+---+-+-+--+-+-++-------+-------+-++-+-+-+++",
+        "pick_WF_minus_WL": "++++++++--+++--++++--++++-+++-++-+++++++-++--+++-+-+++--++++-+--",
+        "pick_WL_minus_F": "------+-+-----+--++----+--+-+---------------+---+-+-++-+-+-+---+",
+        "pick_interaction": "-+-+++++--+-+-+++--++++-+------++++++++---+---++-+----+-++++++++"
+      }
+    }
+  },
+  "precision": "Normal approximation conditional on S67 within-task pair variance. No AN or WN data.",
+  "schema": "s68-archive-v1",
+  "status": "post-hoc S67 calibration and development evidence only"
+}

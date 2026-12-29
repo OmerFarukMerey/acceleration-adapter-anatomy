@@ -1,9 +1,9 @@
 # Studies 63–67 · Development results of 29 December 2026
 
-The [workshop manuscript](../paper/workshop/main.pdf) leads with the
-[SD3.5 rank and conditioning experiment](S67.md).
-The [paper guide](../paper/workshop/README.md) maps its figures and tables to the saved
-results. This page retains the full development record, including negative controls.
+The [workshop manuscript](../paper/workshop/main.pdf) integrates these results with
+[Studies 1–62](STUDIES_01_62.md). The [evidence guide](../paper/workshop/EVIDENCE.md)
+links each study to its source records. This page retains the full development
+record, including negative controls and the [SD3.5 experiment](S67.md).
 
 **Status** — Development pilot only. Reported intervals are pointwise 95% bootstrap
 intervals. There is no confirmation run, reviewed lock, amendment file or human rating.
