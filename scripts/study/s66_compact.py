@@ -364,7 +364,13 @@ class Compact(engine.Runner):
             width, *tail = row["shape"]
             rank = spec["ranks"][name] if spec["ranks"] else row["rank"]
             if bits:
-                sites[name] = m, take(rank, *tail), take(width, rank)
+                down, up = take(rank, *tail), take(width, rank)
+                if down.ndim == 2:
+                    # The engine holds a linear down factor in the transposed layout
+                    # that adapters.factorize returns. A row-major copy takes another
+                    # CUDA matmul path, and its roundoff grows past the reload bound.
+                    down = down.t().contiguous().t()
+                sites[name] = m, down, up
             else:
                 sites[name] = m, None, None
             for step in range(STEPS):
