@@ -1,0 +1,5 @@
+affinity [80, 81, 82, 83, 84, 85, 86, 87]
+Loading weights:   0%|          | 0/910 [00:00<?, ?it/s]Loading weights: 100%|██████████| 910/910 [00:00<00:00, 9105.85it/s]
+Loading weights:   0%|          | 0/439 [00:00<?, ?it/s]Loading weights: 100%|██████████| 439/439 [00:00<00:00, 8455.52it/s]
+stepx4 batches 640 | with a non-identical embedding: 0 | rows dino diff > 1e-6: 0 | rows pick diff > 2e-3: 0 | max pick diff in identical batches 0.00e+00
+finished

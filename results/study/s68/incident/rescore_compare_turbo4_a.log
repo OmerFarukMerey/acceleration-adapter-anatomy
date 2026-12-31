@@ -1,0 +1,16 @@
+affinity [40, 41, 42, 43, 44, 45, 46, 47]
+Loading weights:   0%|          | 0/910 [00:00<?, ?it/s]Loading weights:  78%|███████▊  | 711/910 [00:00<00:00, 7109.09it/s]Loading weights: 100%|██████████| 910/910 [00:00<00:00, 7479.69it/s]
+Loading weights:   0%|          | 0/439 [00:00<?, ?it/s]Loading weights: 100%|██████████| 439/439 [00:00<00:00, 11259.64it/s]
+batch 2408 identical embeddings 0 /8 max dino diff 9.28e-03 max pick diff 1.53e-01
+batch 2704 identical embeddings 0 /8 max dino diff 6.51e-04 max pick diff 6.09e-03
+batch 2752 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 1.94e-02
+batch 2960 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 5.02e-03
+batch 3000 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 4.78e-03
+batch 3752 identical embeddings 0 /8 max dino diff 3.49e-04 max pick diff 5.74e-03
+batch 3760 identical embeddings 0 /8 max dino diff 2.86e-03 max pick diff 2.48e-03
+batch 4096 identical embeddings 0 /8 max dino diff 1.45e-02 max pick diff 2.64e-03
+batch 4104 identical embeddings 0 /8 max dino diff 2.53e-02 max pick diff 7.74e-04
+batch 4112 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 2.03e-03
+batch 4160 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 2.08e-03
+batch 4168 identical embeddings 8 /8 max dino diff 0.00e+00 max pick diff 4.14e-03
+turbo4 batches 640 | with a non-identical embedding: 6 | rows dino diff > 1e-6: 52 | rows pick diff > 2e-3: 26 | max pick diff in identical batches 1.94e-02
