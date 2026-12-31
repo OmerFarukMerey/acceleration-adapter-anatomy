@@ -1,0 +1,444 @@
+\documentclass{article}
+\usepackage{graphicx,booktabs,amsmath,amssymb}
+\usepackage{hyperref}
+\ifdefined\NamedVersion
+  \usepackage[preprint]{icml2027}
+\else
+  \usepackage{icml2027}
+  \makeatletter
+  \renewcommand{\Notice@String}{Preliminary workshop manuscript. Anonymous draft.}
+  \makeatother
+\fi
+\ifdefined\XeTeXversion
+  \usepackage[no-math]{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\fi
+\input{generated}
+\input{legacy}
+\newcommand{\papertitle}{What Does Rank-One Truncation Reveal About Four-Step Diffusion LoRAs?}
+\icmltitlerunning{What Does Rank-One Truncation Reveal About Four-Step Diffusion LoRAs?}
+\newcommand{\tile}[2]{\includegraphics[width=.17\columnwidth]{figures/#1-#2.png}}
+\newcommand{\bus}[2]{\raisebox{.074\columnwidth}{#1} &
+ \tile{#2}{base} & \tile{#2}{full} & \tile{#2}{mean} &
+ \tile{#2}{rank1} & \tile{#2}{rank1_mean}\\}
+\newcommand{\ci}[1]{\csname ci#1\endcsname}
+\newcommand{\val}[1]{\csname val#1\endcsname}
+\begin{document}
+\twocolumn[
+\icmltitle{\texorpdfstring{What Does Rank-One Truncation Reveal About\\
+Four-Step Diffusion LoRAs?}{\papertitle}}
+\begin{icmlauthorlist}
+\ifdefined\NamedVersion
+  \icmlauthor{\PaperAuthor}{inst}
+\else
+  \icmlauthor{Anonymous}{inst}
+\fi
+\end{icmlauthorlist}
+\ifdefined\NamedVersion
+  \icmlaffiliation{inst}{\PaperAffiliation}
+  \icmlcorrespondingauthor{\PaperAuthor}{\PaperEmail}
+\else
+  \icmlaffiliation{inst}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous}{anonymous@example.org}
+\fi
+\icmlkeywords{Diffusion models, low-rank adaptation, few-step generation, interpretability}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\hypersetup{pdftitle={\papertitle},pdfsubject={Workshop manuscript}}
+\begin{abstract}
+In a development study of StepX, projecting fixed corrections onto each site's leading
+weight direction cost over three PickScore points. Both alternatives already
+ignored the current layer input. Projection changed both direction and length.
+We separated these effects in a locked follow-up on 128 new scene pairs
+using Stable Diffusion 3.5 Medium. At each adapted site we compared two
+fixed directions, each scaled to the same calibration length at every step.
+A direction fitted to four calibration means improved predicted preference
+over the leading weight direction by \val{primary} PickScore points
+(95\% paired interval \val{bounds}). The corresponding Turbo estimate was
+small and uncertain. Even for StepX, the better fixed approximation changed
+individual images and lost more detector successes than it gained against
+the full adapter. A failed truncation can expose a poor choice of output
+direction while leaving open what a trained rank-one adapter could achieve.
+\end{abstract}
+
+\section{A loss between two fixed corrections}
+In a four-step StepX generator, we replaced each adapter output with a
+vector indexed only by site and step. Projecting those vectors onto the
+leading output direction of each weight update then reduced PickScore
+by \val{pilotloss} points on our development set. This penalty cannot arise from removing access
+to the current input in the second intervention. Neither correction had
+that access. But the projection both rotates and shortens the vector,
+leaving two possible explanations.
+
+\begin{figure}[t]
+\centering
+\small
+\setlength{\tabcolsep}{.65pt}
+\begin{tabular}{@{}lccccc@{}}
+& Base & Full & Mean & Live 1 & Fixed 1\\
+\bus{StepX}{stepx4}
+\bus{Turbo}{turbo4}
+\end{tabular}
+\caption{“A photo of one red bus on a country road.” First development
+color pair by ID, first direction and first stream. Noise and sampler are
+paired within each row. StepX generates at $512^2$ and Turbo at $1024^2$.
+Both are scored at $512^2$. The last two columns project Full and Mean
+onto the leading weight direction.}
+\label{fig:bus}
+\end{figure}
+
+Low-rank adaptation (LoRA) adds a factored weight update to a frozen
+layer \citep{lora}. Its weights stay fixed at inference, yet its output
+varies with the layer input. Four-step accelerators use these updates
+to change a whole denoising trajectory \citep{lcmlora,hypersd}. The
+leading singular vector maximizes retained weight energy for one
+output direction. It can still miss the corrections that occur along
+that trajectory. Figure~\ref{fig:bus}
+illustrates the distinction on one prompt. We chose to investigate
+StepX after examining the development results.
+
+\paragraph{A test of direction.}
+We fit a second direction to the corrections the full adapter actually
+produces, then give both directions the same length. We also project the
+live updates and add back the part of the average correction that
+truncation discards. These tests separate the choice of axis from the
+use of the current input. A separate training comparison asks whether the cost of truncation
+predicts the cost of training a small adapter.
+
+\paragraph{Closest comparisons.}
+\citet{meral} study fitted activation shifts, rescaling, orthogonal
+controls and truncation of reward-tuned LoRAs. \citet{xsp} incorporate
+activation covariance and bias compensation into diffusion compression.
+Our test compares two fixed axes on the same calibration trajectories
+of released accelerators. It uses standard singular value decomposition
+(SVD). The outcome of interest is what happens to the sampled images.
+
+\clearpage
+\section{A controlled test on released adapters}
+\paragraph{What changes at one site?}
+Write $D$ for the effective scaled update, including any checkpoint
+conversion, and $x$ for the input on the current run. We change only the
+additive branch. The base network still responds to prompt, time
+and noise. A constant shift before a nonlinearity can therefore have
+different effects on different images.
+
+Let $u$ be the leading left singular vector of $D$ and $P=uu^\top$.
+At denoising step $t$ we average $Dx$ across all positions and 32
+disjoint calibration prompts on full live trajectories to obtain
+$\mu_t$. Table~\ref{tab:grid} separates projection from freezing.
+Linearity lets us check $P\mu_t$ against the average of $PDx$ on
+exactly those states. Recalibrating after truncation would change
+the states in the comparison.
+
+\begin{table}[h]
+\caption{Four corrections at a site. The base (B) adds zero. The two
+live branches read their own inputs. Fixed branches read only a table.}
+\label{tab:grid}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Output space & Live & Fixed\\
+\midrule
+Unrestricted & F\quad $Dx$ & M\quad $\mu_t$\\
+Weight axis & WL\quad $PDx$ & WF\quad $P\mu_t$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Which axis?}
+Form $C=[\mu_1,\ldots,\mu_4]$. Its leading left singular
+vector $v$ maximizes $\sum_t (v^\top\mu_t)^2$ over unit vectors.
+We fit it once per site, without centering. With $Q=vv^\top$,
+the calibration counterparts of WL and WF are AL ($QDx$) and
+AF ($Q\mu_t$). WL and AL are live rank-one operators.
+WF and AF store a static direction and four signed scalars.
+
+For a unit axis $a$, define the length-matched shift
+\[
+ g_t(a)=\|\mu_t\|_2\,\mathrm{sign}(a^\top\mu_t)\,a .
+\]
+The primary comparison replaces WN, $g_t(u)$, with AN, $g_t(v)$.
+All projections were defined. Each length agreed with its target
+within $2\times10^{-6}$ relative error. The two tables have the
+same storage layout. W and A label the weight and calibration axes.
+L denotes live, F after an axis denotes fixed projection and N denotes
+length restoration.
+
+\paragraph{What did truncation omit?}
+A final control, R, adds back the omitted mean,
+\[
+ PDx+(I-P)\mu_t=\mu_t+P(Dx-\mu_t).
+\]
+This preserves the live rank-one function at a given input and
+costs extra mean storage. Later inputs can change.
+
+\paragraph{Models and sampling.}
+We use Stable Diffusion (SD) 3.5 Medium \citep{sd3} with four
+Euler steps and no external guidance. StepX at $512^2$ uses input
+noise levels $(1,.75,.5,.25)$. Its root file combines a rank-160
+initialization with a trained rank-32 residual \citep{stepx,stepxcard}.
+We test the combined release only. Turbo at $1024^2$ uses the
+scheduler's default grid \citep{turbo}. Four unguided steps on this
+file are a study assumption. The denoiser and decoder use FP32.
+We resize to $512^2$ with Lanczos for scoring.
+
+\paragraph{From development to a locked test.}
+An earlier 500-caption screen (study S20) fitted constants on truncated
+trajectories. The exploratory grid (S67) used 64 authored scene
+pairs and full trajectories for calibration. In the follow-up (S68),
+we reused the checked calibration and screened 128 new pairs against
+earlier inventories. They comprise 64 color, 32 count, 16 spatial and
+16 unrelated pairs. We evaluated both prompts in a pair with two
+noise streams each, aligned across ten arms and both releases
+(10,240 images). Each within-release comparison fixes the prompt,
+initial noise and schedule.
+
+\paragraph{Outcomes.}
+PickScore v1 gives a scaled cosine logit for an image and its caption
+\citep{pickscore}. Higher predicts greater preference. DINOv2 cosine distance to F
+measures same-seed feature movement \citep{dinov2}. Smaller is
+closer. Distance between the two seeds for the same prompt measures
+diversity. GenEval-style predicates test the requested attribute
+\citep{geneval}. Missing and ambiguous detections count as misses.
+We keep failures of F and exclude unrelated scenes only from this
+task score.
+
+\paragraph{Inference.}
+The sole primary endpoint is native StepX AN minus WN in PickScore.
+We average paired differences within each scene pair, then weight
+pairs equally. We resample whole pairs within tasks, keeping all
+conditions aligned, for 10,000 percentile bootstrap draws (seed
+68001). Intervals are two-sided 95\%, conditional on the scene mix
+and calibration. All other intervals are exploratory and pointwise.
+The local lock preceded evaluation. The author authorized both review
+gates conditionally in advance, without personal inspection. A processor fault required a complete
+rerun under the same lock. Section~\ref{sec:result} describes the
+consequences.
+
+\paragraph{The motivating pilot.}
+In S67, StepX projection lowered both live and fixed PickScore
+on 64 of 64 pair averages. This is a post-hoc sign count, with
+four samples per pair. The live loss was $3.086$ points and the
+fixed loss $3.163$. The difference of the signed effects,
+$(\mathrm{WF}-\mathrm{M})-(\mathrm{WL}-\mathrm{F})$, was
+$-0.076\;[-0.167,+0.011]$. On Turbo the fixed effect was
+$-0.025\;[-0.062,+0.011]$. These intervals do not establish
+equivalence. The median fraction of squared StepX mean length retained
+across sites and steps was 26.90\% for the weight axis and
+97.10\% for the calibration axis. This in-sample comparison
+provides no image score.
+
+\clearpage
+\section{Which direction preserves preference?}
+\label{sec:result}
+\textbf{At matched lengths, StepX favors the calibration axis.}
+AN minus WN was \ci{ANWN} PickScore points. On the new scenes,
+projecting the full mean onto the weight axis again hurt preference
+(WF minus M, \ci{WFM}). The loss was smaller than in development
+but remained large. The new estimate for freezing alone (M minus F)
+was negative, \ci{MF}, whereas the pilot gave \ci{pilotMF}.
+Freezing carried a preference cost on these new scenes.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/axes.pdf}
+\caption{Mean StepX PickScore on new scenes. Each line connects
+two choices of direction under one rule for computing the correction.
+Vertical guides mark the unadapted base and full release.}
+\label{fig:axis}
+\end{figure}
+
+\paragraph{Length and direction.}
+Repairing the length on the weight axis slightly reduced the score
+(WN minus WF, \ci{WNWF}). Changing axes helped even without length
+repair and when the branch stayed live (Figure~\ref{fig:axis},
+Table~\ref{tab:gaps}). These are joint interventions across sites.
+They leave open which sites mattered and whether a different scale
+could help the weight direction.
+
+\begin{table}[h]
+\caption{Paired PickScore differences on 128 new pairs. Only the
+first row for StepX is primary. Brackets give 95\% intervals.}
+\label{tab:gaps}
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Contrast & StepX & Turbo\\
+\midrule
+\MainRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The missing mean.}
+Restoring the omitted component improved StepX
+(R minus WL, \ci{RWL}). Retaining live variation along that axis
+had a smaller effect (R minus M, \ci{RM}). The latter interval spans zero. Any
+preference benefit remains uncertain.
+
+\paragraph{Absolute scores.}
+StepX rose from 19.233 (B) to 22.805 (F). WN scored 19.715 and
+AN 22.679. Turbo rose from 19.017 to 21.323. These baselines
+use the same four steps as each intervention.
+
+\paragraph{A cost at the same seed.}
+AN still trailed F (AN minus F, \ci{ANF}). Their mean DINOv2
+distance was \val{ANdist}, versus \val{Fdiv} between two full
+samples at different seeds. Among 448 eligible images, switching
+from F to AN lost 51 detector successes and gained 36. Compared
+with M, AN gained \ci{ANM} in PickScore but moved farther from
+F and lost a net 11 hits. Preference alone would miss this trade-off.
+
+\paragraph{Specificity and audit.}
+Turbo's AN minus WN interval spans zero.
+Although both axes fit its calibration means closely, AN moved
+farther from F than WN did (0.114 versus 0.088). Resolution, schedule, resizing and training history all differ
+across releases. After an invalid Turbo self-distance exposed a
+processor fault, the entire run was repeated with one core excluded.
+All 5,120 StepX images were byte-identical across executions, while
+60 Turbo images differed. We report the complete second execution.
+Diagnostic GPU checks fell outside the metered stages. This is a
+locally locked follow-up with delegated checks, without independent
+review or public registration.
+
+\section{Can training find a different solution?}
+On SD1.5, we trained two adapters against the same teacher states
+(S35). Training at rank one beat truncation by
+\ci{direct} (Table~\ref{tab:train}). This additional,
+post-hoc comparison resamples the 500 paired caption scores. Freezing the directly trained model to its
+own means also cost preference.
+
+\begin{table}[h]
+\caption{S35 on 500 development captions. Scores are absolute
+PickScore. Each change compares with the indicated directly trained
+rank. Fixed 1 freezes Direct 1. Intervals resample captions.}
+\label{tab:train}
+\centering\TrainingTable
+\end{table}
+
+Training loss selected learning rates of $3\times10^{-5}$ at rank
+64 and $3\times10^{-4}$ at rank one. The comparison lacks matched
+training-seed replication. Its caption intervals condition on those
+fits and cannot predict the outcome of training StepX at rank one.
+
+\clearpage
+\section{How far does the inference travel?}
+\paragraph{A different test on held-out captions.}
+Five SD1.5 releases let us check whether fixed corrections often
+retain predicted preference \citep{ldm,lcmlora,tcd,pcm,hypersd,flash}.
+S45 used one seed on 5,000 held-out COCO captions \citep{coco}.
+This holdout applies only to the earlier SD1.5 comparisons. For
+each release we measure the fraction of its four-step gain retained
+by variant $V$,
+\[
+  (\bar s_V-\bar s_B)/(\bar s_F-\bar s_B),
+\]
+where $\bar s$ is mean PickScore and B uses the same sampler as F.
+
+\begin{table}[h]
+\caption{S45. Base and Full are PickScore levels. Static $\Delta$
+is fixed rank one minus full. Mean and Rest give percent of gain
+retained with stepwise means alone and after recentered subtraction,
+respectively. Hyper denotes Hyper-SD.}
+\label{tab:held}
+\centering\HoldoutTable
+\end{table}
+
+Stepwise means retained 94.3--99.6\% of the gain
+(Table~\ref{tab:held}). Subtracting means refitted on the altered
+path left 2.0--18.8\%. These paths differ, so the shares need
+not add to 100\%. Static pools steps on rank-one trajectories
+from 16 development prompts. Stepwise keeps steps separate on
+full trajectories from 64 calibration prompts. Rank, pooling,
+sample and path all change together. Both separate the start token
+from other positions in text keys and values.
+
+\paragraph{Flash failed the preference rule.}
+Flash lost 0.392 points with Static and 0.202 with stepwise means.
+Both losses exceeded the study's 0.10-point loss threshold. The original
+joint decision remained indeterminate because the ratio of CLIP-based maximum mean discrepancies
+(CMMD) had an unstable denominator \citep{cmmd}. A
+PickScore-only amendment proposed on 14 December 2026 proceeded
+without a prior advisor decision. Its threshold describes a scoring
+rule and has no established human interpretation.
+
+\paragraph{Removal and restoration.}
+On 1,000 development captions (S40), subtracting the exact stepwise
+mean from the live branch cost 2.003--4.003 points. Equal-length
+orthogonal subtraction changed scores by $-0.329$ to $+0.003$.
+Restoring an independently estimated mean after subtraction brought
+scores within 0.03 points of full. This control supports direction
+specificity while allowing altered downstream trajectories.
+
+\paragraph{A small net change can hide many flips.}
+On GenEval (S47), TCD Static lost successes on 5.69\% of trials
+and gained them on 6.39\%. Both rates use all trials in each task,
+then average the six tasks equally (553 prompts, eight seeds each).
+The raw counts were 247 losses and 280 gains in 4,424 trials.
+The task-weighted net was $+0.70$ percentage points despite 12.08\% disagreement.
+For the TCD stepwise variant, the held-out same-seed DINOv2
+distance had mean 0.125 and median 0.089 (S59). These metrics
+probe different ways the same prompt can yield a different image.
+
+\paragraph{A second training recipe.}
+On 1,000 development captions with latent consistency training (S50),
+a learned constant per layer scored $-0.023$ $[-0.071,+0.026]$
+and a position-centered LoRA $+0.0001$ $[-0.047,+0.046]$ against
+a separate rank-64 fit. Time-binned vectors lost 0.234 and truncation
+lost 0.765 points. Centering removes local group means and suppresses
+singleton outputs. Later layers can still produce shared effects.
+Only the vectors received a rate search. The single comparison
+depends on the training endpoint and the reference trailed public
+LCM by 0.190. Differences from S35 cannot isolate the objective.
+
+\paragraph{Beyond adapters.}
+A removal result failed to generalize to full SDXL students
+\citep{sdxl,dmd2,lightning}. On 500 development captions DMD2
+retained 39.2\% of its gain after recentered subtraction. The
+Lightning fit failed to converge. We report this descriptively
+because the joint rule could not be evaluated (S60).
+
+\section{Limits and conclusion}
+The scenes are authored in English. Pairs may share visual structure
+even after screening. We have one calibration sample and no human
+ratings. Detector errors can change the apparent cost, and repeated
+analyses on shared data do not supply independent replications.
+In S66, the hybrids selected to maximize estimated recovery
+under a storage cap preserved paired images less well than truncated
+SVD at similar sizes. Preference retention offers no guarantee of useful compression.
+
+For combined StepX, the leading weight direction discarded a useful
+part of the average correction. Even fixed shifts of equal length
+differed sharply in predicted preference. A weight-axis tie or reversal
+on fresh, independently calibrated scenes would challenge the
+generalization of that result. A failed truncation tests one choice of direction.
+It cannot tell us which ranks can be learned or which individual
+images require live corrections.
+
+\clearpage
+\section*{AI Disclosure Statement}
+OpenAI Codex assisted with experimental software, execution checks,
+analysis, literature search, manuscript drafting and figure preparation.
+The author authorized automated review gates under advance conditions
+and remains responsible for the analysis and text. The example images
+are outputs of the evaluated models.
+
+\section*{Impact Statement}
+A user editing a seeded generation may care about retaining a particular
+object, count or arrangement. A preference score can reward the new
+image even when such details change. Reporting paired changes alongside
+averages makes this risk visible. English prompts and automatic metrics
+limit what can be inferred about other languages and communities.
+
+\ifdefined\OmitAppendix\renewcommand{\bibfont}{\small}\fi
+\bibliography{references}
+\bibliographystyle{icml2027}
+\ifdefined\OmitAppendix\else
+\clearpage
+\onecolumn
+\appendix
+\input{appendix}
+\fi
+\end{document}

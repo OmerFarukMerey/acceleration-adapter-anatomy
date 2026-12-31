@@ -1,0 +1,54 @@
+{
+  "confirm.log": {
+    "source": "results/study/s68/incident/confirm.log",
+    "sha256": "0cca9933766afdd95809521976dd2391c01f28a353e4c8df85bcd5711e61f7c4",
+    "lines": [
+      "=== run started 2026-12-30 11:03:27",
+      "=== run exit 0 2026-12-30 14:50:09",
+      "=== score started 2026-12-30 14:50:09",
+      "=== score exit 0 2026-12-30 17:04:51",
+      "=== analyze started 2026-12-30 17:04:51",
+      "=== analyze exit 1 2026-12-30 17:05:01",
+      "=== chain ended 2026-12-30 17:05:01"
+    ]
+  },
+  "confirm_analyze.log": {
+    "source": "results/study/s68/incident/confirm_analyze.log",
+    "sha256": "94dd0c9fd7b145fd0821ad866f13b6e81e38bd76369eafe9dfe7bbbfc1832a78",
+    "lines": [
+      "S68 stopped: Invalid dino in turbo4-s68-confirmation-p0067-d1-s1 F"
+    ]
+  },
+  "confirm2.log": {
+    "source": "results/study/s68/incident/confirm2.log",
+    "sha256": "bce538f6f83a8e06ee7304717be785e9519136147118173ab862f00339dc6fbc",
+    "lines": [
+      "=== affinity 0-5,7-133,135-254 2026-12-30 17:50:49",
+      "=== run started 2026-12-30 17:50:49",
+      "=== run exit 0 2026-12-30 21:38:56",
+      "=== score started 2026-12-30 21:38:56",
+      "=== score exit 0 2026-12-30 23:52:00",
+      "=== analyze started 2026-12-30 23:52:00",
+      "=== analyze exit 0 2026-12-30 23:52:12",
+      "=== report started 2026-12-30 23:52:12",
+      "=== report exit 0 2026-12-30 23:52:23",
+      "=== chain ended 2026-12-30 23:52:23"
+    ]
+  },
+  "coretest_a.log": {
+    "source": "results/study/s68/incident/coretest_a.log",
+    "sha256": "46f15774b8f13eaa4c746b150f20bcd94f5854d9974d8bbb908475fd08b19de4",
+    "lines": [
+      "core 6 reps 233 changed 232 max|u.u-1| 5.86e-02 digest 919d248ec818f3b0",
+      "core 134 reps 243 changed 242 max|u.u-1| 5.86e-02 digest 89c4e2ac3325abff"
+    ]
+  },
+  "coretest_b.log": {
+    "source": "results/study/s68/incident/coretest_b.log",
+    "sha256": "68c5e65ec1beacdc8009f6e44f8c8aa814f8f19aa7adff976540a9be1378b9ef",
+    "lines": [
+      "core 6 reps 1504 changed 1503 max|u.u-1| 5.86e-02 digest 009866c9c0219c84",
+      "core 134 reps 1509 changed 1508 max|u.u-1| 5.86e-02 digest e0c72dd33d4152a9"
+    ]
+  }
+}
