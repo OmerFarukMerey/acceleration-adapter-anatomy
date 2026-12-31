@@ -1,0 +1,15 @@
+different images 60
+arms {'F': 7, 'M': 6, 'B': 7, 'WL': 5, 'AF': 7, 'AL': 4, 'WF': 4, 'WN': 7, 'AN': 8, 'R': 5}
+cases with a difference 28
+pair index range 63 126 | distinct pairs 23
+max abs pixel diff (0-255): min 1 median 1 max 94
+mean abs pixel diff: min 0.0021 median 0.0056 max 0.5677
+share of changed channel values: min 0.0021 median 0.0056 max 0.3769
+share changed by more than 8/255: min 0.00000 median 0.00000 max 0.00428
+images with mean diff > 1.0: 0 | > 5.0: 0
+   largest: turbo4-s68-confirmation-p0114-d0-s0 WN max 79 mean 0.568
+   largest: turbo4-s68-confirmation-p0114-d0-s0 AN max 69 mean 0.546
+   largest: turbo4-s68-confirmation-p0069-d0-s1 WL max 21 mean 0.268
+   largest: turbo4-s68-confirmation-p0086-d0-s1 AN max 94 mean 0.249
+   largest: turbo4-s68-confirmation-p0063-d0-s0 F max 5 mean 0.147
+   largest: turbo4-s68-confirmation-p0067-d1-s1 B max 4 mean 0.102

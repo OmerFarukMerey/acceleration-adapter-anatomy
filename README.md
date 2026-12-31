@@ -104,6 +104,12 @@ studies reuse prompts, outputs or models. Studies 63–67 used new development
 pairs. There is no locked confirmation, completed human evaluation or deployment
 speed benchmark.
 
+**Study 68** ran after the manuscript and is not part of it. It is a locked confirmation
+of one contrast on SD3.5 Medium: on the four-step StepX release, a fixed direction taken
+from calibration means scored +2.96 [+2.78, +3.15] PickScore points above the leading
+weight direction at equal length (128 scene pairs). The [results](docs/S68_RESULTS.md)
+list every table and three departures from the protocol.
+
 ## Check the workshop numbers locally
 
 From the repository root, use Python with NumPy. These checks need no network,
@@ -128,6 +134,7 @@ provenance, see the [workshop guide](paper/workshop/README.md).
 | [Evidence for all 67 studies](paper/workshop/EVIDENCE.md) | One finding per study with links to the recorded sources, including inconclusive tests |
 | [Studies 1–62](docs/STUDIES_01_62.md) | Original COCO results, controls, limitations and the two readings of the held-out test |
 | [Studies 63–67](docs/STUDIES_63_67.md) | Independent donors, restoration, compact adapters and SD3.5, with the [draft protocol](docs/STUDIES_63_67_PROTOCOL.md). A development pilot ran on 29 December 2026: [results](docs/STUDIES_63_67_RESULTS.md). No confirmation yet |
+| [Study 68](docs/S68.md) | Whether a fixed correction needs the weight direction, on SD3.5 Medium, with the [protocol](docs/S68_PROTOCOL.md). The locked confirmation ran on 30–31 December 2026: [results](docs/S68_RESULTS.md) |
 | [Four-GPU execution on Vast.ai](docs/VAST.md) | Benchmark the machine, run a resumable pilot with parallel GenEval and review costs before further stages. |
 | [`paper/main.pdf`](paper/main.pdf) | Earlier IEEE course paper. [`paper/README.md`](paper/README.md) lists its evidence |
 | [`first_presentation/`](first_presentation/) | The slides of the course talk, the script and the expected questions |
@@ -179,9 +186,12 @@ docs/RESULTS.md             The development studies up to 6 December
 docs/STUDIES_01_62.md       Earlier experiments and held-out comparisons
 research_ideas/             The course proposal and the plans written before the run
 docs/STUDIES_63_67*.md      Studies 63 to 67: guide, draft protocol, development results
+docs/S68*.md                Study 68: guide, protocol, confirmation results
 scripts/study/              The studies, s1 to s67 (adapters.py holds the adapter list)
+scripts/study/s68/          Study 68
 results/study/              Their outputs: JSON tables, figures and image sheets
 results/study/s63_67/       The development pilot of studies 63 to 67 (29 December 2026)
+results/study/s68/          The confirmation of study 68 (30 and 31 December 2026)
 scripts/pilots/             The first LCM-LoRA dissection and its controls
 results/pilots/             Their outputs
 src/wspd/                   Shared helpers: paths, development prompts, metrics

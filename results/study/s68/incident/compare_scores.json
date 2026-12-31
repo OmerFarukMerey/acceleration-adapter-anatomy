@@ -1,0 +1,78 @@
+{
+ "stepx4": {
+  "rows": 5120,
+  "pick_different": 0,
+  "dino_different": 0,
+  "dino_embedding_different": 0,
+  "semantic_fields_different": 0,
+  "max_abs_pick_difference": 0.0,
+  "max_abs_dino_difference": 0.0,
+  "batches_with_a_score_difference": 0,
+  "score_differences_by_arm": {},
+  "labels": 5120,
+  "labels_different": 0,
+  "label_changes": []
+ },
+ "turbo4": {
+  "rows": 5120,
+  "pick_different": 163,
+  "dino_different": 155,
+  "dino_embedding_different": 107,
+  "semantic_fields_different": 0,
+  "max_abs_pick_difference": 0.15288543701171875,
+  "max_abs_dino_difference": 0.02528105328528729,
+  "batches_with_a_score_difference": 48,
+  "score_differences_by_arm": {
+   "AN": 24,
+   "R": 22,
+   "B": 20,
+   "F": 17,
+   "M": 20,
+   "WL": 22,
+   "WF": 23,
+   "AL": 23,
+   "AF": 24,
+   "WN": 24
+  },
+  "labels": 5120,
+  "labels_different": 3,
+  "label_changes": [
+   [
+    480,
+    "B",
+    [
+     "other",
+     false
+    ],
+    [
+     "target",
+     false
+    ]
+   ],
+   [
+    2431,
+    "F",
+    [
+     "target",
+     false
+    ],
+    [
+     "other",
+     false
+    ]
+   ],
+   [
+    3920,
+    "B",
+    [
+     "missing",
+     false
+    ],
+    [
+     "donor",
+     false
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,25 @@
+recorded 2026-12-30 23:58:27 UTC
+--- os
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+5.15.0-161-generic
+--- cpu
+CPU(s):                                  256
+Model name:                              AMD EPYC 7B13 64-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      64
+Socket(s):                               2
+CPU(s) scaling MHz:                      81%
+NUMA node(s):                            2
+processors available to the container: 0-254
+siblings of cpu6: 6,134
+physical package of cpu6: 0 core id 6
+--- memory
+MemTotal:       1056615224 kB
+--- gpu
+NVIDIA GeForce RTX 4090, 24564 MiB, 580.105.08
+--- python
+Python 3.12.3
+Python 3.10.22
+--- disk
+/dev/nvme0n1p4   99G   61G   39G  62% /workspace
