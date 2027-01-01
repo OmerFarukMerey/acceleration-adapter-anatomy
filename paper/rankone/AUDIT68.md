@@ -1,7 +1,8 @@
 # S68 evidence audit · internal
 
 The manuscript uses the second native execution. The code was committed at
-`7de2570`, with the evidence at `818f06a`. Paths below are relative to
+`7de2570`, with the evidence at `818f06a`. Commit `93e512b` added the ten
+incident logs initially ignored by the repository. Paths below are relative to
 `results/study/s68/` unless specified. Keep this file, the lock and all
 private data out of the anonymous packet.
 
@@ -61,6 +62,18 @@ No first-execution measurement enters any estimate.
   StepX WF minus M is −2.8616 [−3.0359, −2.6906]. Turbo AN minus WN
   is +0.0133 [−0.0074, +0.0334]. A zero-spanning interval leaves the sign unresolved.
 
+## Manuscript checks
+
+`paper/rankone/derive.py::stepx_counts` aligns every StepX row to its
+manifest case, verifies the ten-arm grid and averages the four paired score
+differences within each scene. AN exceeded WN in 128/128 pair averages and
+510/512 prompt-stream cases. AL exceeded WL and R exceeded WL in 128/128 pair
+averages each. These post-hoc descriptions have no additional test. The same
+check counts target hits and paired transitions directly on all 448 eligible
+cases. WN, AN and F had 111, 340 and 355 hits. WN to AN gained 239 and lost
+10, while F to AN gained 36 and lost 51. The corresponding exploratory
+percentage-point differences and intervals come from the locked analysis.
+
 ## Departures
 
 `docs/S68_RESULTS.md` reports conditional advance authorization in place
@@ -72,5 +85,18 @@ the same lock with those threads excluded (`incident/coretest_*.log`,
 `incident/confirm2.log`). The two `machine/md5_*_execution.txt.gz` inventories
 and `incident/compare_scores.json` show zero differing StepX images, score
 rows or verdicts. Turbo differs on 60 images, 219 score rows and three
-verdicts. The rerun is a repair within one study. The evidence does not
+verdicts. Each release has 4,480 detector decisions. The other 640 label
+rows are null placeholders for unrelated scenes, excluded from the detector
+denominator. The ledger verifies all changed verdicts were eligible.
+The rerun is a repair within one study. The evidence does not
 establish an independent replication.
+
+`paper/rankone/ledger.py --check` compares the five execution and processor
+logs with the stored extract and audits the JSON from all five scoring replays.
+It checks batch offsets, embedding matches and both sets of absolute score
+errors row by row. Each first-execution Turbo replay showed 14 differing
+batches out of 640. Thirteen differed on embeddings or PickScore. The
+additional batch at offset 3352 differed only in DINOv2 distance. Both
+first-execution StepX replays and the second-execution Turbo replay had zero
+differences across all three checks. The ledger retains the original results
+account by its historical digest and separately binds the corrected account.

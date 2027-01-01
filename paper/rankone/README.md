@@ -1,4 +1,4 @@
-# What Does Rank-One Truncation Reveal About Four-Step Diffusion LoRAs?
+# Weight-Space Truncation Can Miss Effective Directions in Diffusion Acceleration LoRAs
 
 **Internal revision guide.** This directory includes private material. Use only the anonymous PDF or the explicitly packaged source for anonymous review after the author checks the target call. No workshop was selected and nothing has been submitted.
 
@@ -6,18 +6,22 @@
 
 | File | Contents |
 |---|---|
-| [Full review PDF](../../output/pdf/rankone.pdf) | Four main pages, two pages of disclosure and references, nine pages of appendices |
-| [Short review PDF](../../output/pdf/rankone-short.pdf) | Same four main pages, one page of disclosure and references |
+| [Full review PDF](../../output/pdf/rankone.pdf) | Four main pages, three pages of disclosure and references, nine pages of appendices |
+| [Short review PDF](../../output/pdf/rankone-short.pdf) | Same four main pages, two pages of disclosure and references |
 | [Anonymous LaTeX](../../output/pdf/rankone-source.zip) | Self-contained sources, all cited figures, template, bibliography, full and short entry points |
 | [Private proof](../../output/pdf/rankone-private.pdf) | Named author, institution and correspondence address, excluded from the ZIP and ignored by Git |
 
 Edit [main.tex](main.tex) and [appendix.tex](appendix.tex). [preprint.tex](preprint.tex) supplies the original private byline. The ZIP builds independently with XeLaTeX and BibTeX or Tectonic. For example, in a fresh extracted directory run `tectonic --only-cached main.tex` with a populated bundle. Within this checkout use the build below, which stages template files and bus images from the earlier paper. A private directory is never used as the input to the ZIP.
 
+For advisor review, use the private proof, [review notes](ADVISOR_REVIEW.md) and [unsent email draft](ADVISOR_EMAIL.md). Only the anonymous builds belong in a double-blind review process.
+
 ## Which draft and what changed
 
 At review HEAD `818f06a` on `main` the seven-page paper at `8085ac5` was already superseded. The newest local **exact-title** source for *What Do Fixed Shifts Preserve in Four-Step Diffusion LoRAs?* is `runs/workshop-icml/bundle-test.tdDyzzAk/source/`. Its 14-page proof was generated on 30 December 2026 at 01:15:42 local time, later than the `f3u7gHsR` copy. The SHA-256 of `main.tex` is `e569ed1d99d3bd0c45435b2aba983a61f81d815f2dada5c9c06190576c1fc592`. The archive gives TeX files a fixed 1980 timestamp. The proof and build log distinguish the edits. This local source can be absent on other machines.
 
-I reconciled that draft with the later tracked [workshop version](../workshop/main.tex), *What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations*. The figures and the pair, calibration and Gram CSVs agree byte for byte. The incoming paired analysis reproduced the same results. The index differences are S35 and S50. The new paper carries forward the fixed-shift controls, the bus and its selection rule, the pilot levels and paired distances, Table 11, and the complete qualitative S1–67 index. It uses the later training comparisons, then separates the locked S68 follow-up from the exploratory pilot. The bus moved from Appendix D to page one. The first S68 StepX color example illustrates all ten arms. Appendix A adds the full results, detector transitions and incident account. No earlier draft, lock, protocol or result was edited. No file named `Diffusion_LoRA_review_67_studies.md` was found.
+The [historical workshop version](../workshop/main.tex) and the earlier edited draft used identical pilot images and calibration, Gram and pair data. The first rank-one manuscript at `9716055` incorporated S68. The present revision uses its locked StepX endpoint, adds descriptive signs derived from the same records, and reports both gains and losses on detector outcomes. S67 remains exploratory. The S1–67 index describes analyses, many on shared observations.
+
+The full paper shows all ten StepX images from the first S68 color case in Appendix A and the paired S67 bus in Appendix D. Appendix E separates calibration geometry from sampled performance. No experimental record, original analysis, lock or protocol changed. The [S68 results narrative](../../docs/S68_RESULTS.md) now distinguishes 14 differing Turbo batches in first-execution rescoring from 13 with embedding or PickScore changes.
 
 ## Reproduce from the repository root
 
@@ -28,7 +32,7 @@ Use the project environment with the package installed, NumPy, Pillow and Matplo
 .venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_rankone.py tests/test_workshop*.py tests/test_s6*.py
 ```
 
-The build uses `--only-cached`. It accepts an existing local TeX bundle path via `TECTONIC_BUNDLE`, tries the checkout's `runs/workshop-icml/cached`, then uses the local Tectonic cache. No model, network call or GPU is needed. Omit `--history` for a shallow clone without the historical Git objects. The normal checks verify all source hashes locally. The optional history check also compares 64 distinct source versions to the recorded Git objects. Six internal extracts are identified by content hashes. The preview and TeX logs live under `runs/rankone/`.
+The build uses `--only-cached`. It accepts an existing local TeX bundle path via `TECTONIC_BUNDLE`, tries the checkout's `runs/workshop-icml/cached`, then uses the local Tectonic cache. No model, network call or GPU is needed. Omit `--history` for a shallow clone without the historical Git objects. The normal checks verify all source hashes locally. The optional history check also compares 76 distinct source versions to the recorded Git objects. Six current files, including the corrected narrative, are identified by content hashes. The preview and TeX logs live under `runs/rankone/`.
 
 ```sh
 # Rebuild derived tables, plot, index and ledger after an intentional edit
@@ -51,9 +55,9 @@ The build uses `--only-cached`. It accepts an existing local TeX bundle path via
 
 ## Evidence map
 
-- [claims.csv](claims.csv) is the internal ledger. Filter by `study` and `key_or_formula`. Each row binds the path, key or formula, full-precision value, comparator, split, statistical unit, source revision, source and analysis hashes, replay command and status. Nested values are JSON. One row may cover several metrics. The 2,100 rows include checks and controls. [legacy.csv](legacy.csv) is its early-study prefix. The [original study source map](../workshop/data/studies.csv) links qualitative index entries to reports.
-- [derive.py](derive.py) generates [generated.tex](generated.tex) and the StepX comparison plot. [legacy.py](legacy.py) generates [legacy.tex](legacy.tex). [index67.py](index67.py) generates [index.tex](index.tex). Figure 1 uses [the pilot image receipts](../workshop/data/examples.json). Figure 3 uses `stepx4-s68-confirmation-p0000-d0-s0`, verified against `image_hash` for each arm in [the retained records](../../results/study/s68/results/records.jsonl.gz).
-- [AUDIT68.md](AUDIT68.md) records what the lock, parity checks, QA tensors, PNGs, per-image scores and rerun establish. The original incident logs are excluded by the repository's `*.log` rule. [incident.json](data/incident.json) stores their original hashes, stage events and the two anomalous lines from each processor test. The raw check verifies the extract against all five original logs.
+- [claims.csv](claims.csv) is the internal ledger. Filter by `study` and `key_or_formula`. Each row binds the path, key or formula, full-precision value, comparator, split, statistical unit, source revision, source and analysis hashes, replay command and status. Nested values are JSON. One row may cover several metrics. The 2,111 rows include checks and controls. [legacy.csv](legacy.csv) is its early-study prefix. The [original study source map](../workshop/data/studies.csv) links qualitative index entries to reports.
+- [derive.py](derive.py) generates [generated.tex](generated.tex) and the StepX comparison plot. [legacy.py](legacy.py) generates [legacy.tex](legacy.tex). [index67.py](index67.py) generates [index.tex](index.tex). Figure 4 uses [the pilot image receipts](../workshop/data/examples.json). Figures 1 and 3 use `stepx4-s68-confirmation-p0000-d0-s0`, verified against `image_hash` for each arm in [the retained records](../../results/study/s68/results/records.jsonl.gz).
+- [AUDIT68.md](AUDIT68.md) records what the lock, parity checks, QA tensors, PNGs, per-image scores and rerun establish. Commit `93e512b` added all ten [incident logs](../../results/study/s68/incident/) despite the general `*.log` exclusion. [incident.json](data/incident.json) stores their original hashes, stage events and the two anomalous lines from each processor test. The standard ledger check verifies the extract against these five original logs and audits all five scoring replay JSONs, including row-level errors for both PickScore and DINOv2.
 - [SOURCES.md](SOURCES.md) documents the bibliography, publication statuses, primary passages and the model metadata that could be checked. It is excluded from the anonymous packet, along with the ledger, private data and byline.
 
 ## Questions a skeptical reviewer could ask
@@ -70,4 +74,6 @@ The build uses `--only-cached`. It accepts an existing local TeX bundle path via
 
 ## Before choosing a venue
 
-Check the workshop's actual page accounting, appendix and supplement policy, style year, anonymity rules, AI disclosure wording, image permissions, PDF size limit and archival status. A private named proof is available only for the author. The source ZIP contains no author information, private logs or ledger. The illustrations also exist in this research project, which could allow recognition if prior drafts or images are public. The records establish no human preference, speed improvement or independent replication.
+The current [ICML 2027 AI policy](https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors) requires disclosure of substantive assistance and verification. The [author instructions](https://icml.cc/Conferences/2027/AuthorInstructions) specify an unnumbered statement before references. Both anonymous builds and the named proof use this placement. Authors remain responsible for checking the paper before any submission.
+
+Check the workshop's actual page accounting, appendix and supplement policy, style year, anonymity rules, AI disclosure wording, image permissions, PDF size limit and archival status. The named proof is for private review. The source ZIP contains no private byline, private logs or ledger. The illustrations also exist in this research project, which could allow recognition if prior drafts or images are public. The records establish no human preference, speed improvement or independent replication.

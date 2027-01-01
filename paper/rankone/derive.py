@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 import argparse
+import gzip
 import io
+from itertools import product
 import json
+import math
 from pathlib import Path
+from statistics import mean
 import sys
 
 import check68
@@ -22,6 +26,7 @@ NEW = "results/study/s68"
 EARLY = "results/study/s63_67"
 ARCHIVE = "results/study/s68_archive/diagnostic.json"
 SUMMARY = NEW + "/results/summary.json"
+RECORDS = NEW + "/results/records.jsonl.gz"
 HOSTS = ("stepx4", "turbo4")
 NAMES = ("StepX", "Turbo")
 KEYS = (
@@ -76,40 +81,55 @@ def figure(est):
     mpl.use("Agg")
     from matplotlib import pyplot as plt
 
+    # Use marker shape as well as color. The axes are absolute scores, with
+    # both the unadapted and full same-sampler values inside the scale.
     with mpl.rc_context(
         {"font.size": 9.5, "pdf.fonttype": 42, "font.family": "DejaVu Sans"}
     ):
-        fig, ax = plt.subplots(figsize=(3.33, 1.55))
-        fig.subplots_adjust(left=0.275, right=0.93, bottom=0.20, top=0.82)
+        fig, ax = plt.subplots(figsize=(3.30, 2.18))
+        fig.subplots_adjust(left=0.30, right=0.95, bottom=0.215, top=0.74)
 
         def value(arm):
             return est[arm]["pick"]["mean"]
 
-        ax.set(xlim=(19, 23.05), ylim=(-0.45, 2.45))
-        for a, lab in [("B", "Base"), ("F", "Full")]:
-            ax.axvline(value(a), color="#617181", lw=0.85, ls=(0, (3, 2)))
-            ax.text(value(a), 2.60, lab, ha="center", color="#304256")
+        ax.set(xlim=(19, 23.05), ylim=(-0.48, 2.48))
+        for arm, label in (("B", "Base"), ("F", "Full")):
+            ax.axvline(value(arm), color="#596575", lw=0.9, ls=(0, (3, 2)))
+            ax.text(value(arm), 2.63, label, ha="center", color="#304256")
         for i, (w, a) in enumerate([("WL", "AL"), ("WF", "AF"), ("WN", "AN")]):
-            x, y = value(w), value(a)
-            ax.plot([x, y], [i, i], lw=1.3, color="#95a5b3", zorder=1)
-            for arm, sign, c, shape in [
-                (w, 1, "#964513", "s"),
-                (a, -1, "#006863", "o"),
+            ax.plot([value(w), value(a)], [i, i], lw=1.6, color="#8192a1", zorder=1)
+            gap = est[a + "_minus_" + w]["pick"]
+            ax.text(
+                (value(w) + value(a)) / 2,
+                i,
+                f"{gap['mean']:+.2f} [{gap['low']:.2f}, {gap['high']:.2f}]",
+                ha="center",
+                va="center",
+                fontsize=9,
+                weight="bold" if a == "AN" else "normal",
+                color="#142635",
+                bbox=dict(fc="white", ec="none", pad=1.2),
+            )
+            for arm, c, shape, lab in [
+                (w, "#b44a00", "s", "Weight axis"),
+                (a, "#0068a2", "o", "Calibration axis"),
             ]:
-                ax.plot(value(arm), i, shape, ms=5.3, color=c)
-                ax.text(
-                    value(arm) + 0.40 * sign,
-                    i,
-                    arm,
-                    ha="center",
-                    va="center",
-                    color=c,
-                    weight="bold",
-                    fontsize=8.6,
-                    bbox=dict(fc="white", ec="none", pad=1.2),
+                ax.plot(
+                    value(arm), i, shape, ms=6, color=c, label=lab if i == 0 else None
                 )
+        fig.legend(
+            loc="upper center",
+            ncol=2,
+            frameon=False,
+            borderaxespad=0,
+            handlelength=1,
+            handletextpad=0.4,
+            columnspacing=1.2,
+        )
         ax.set_xticks(range(19, 24))
-        ax.set_yticks(range(3), ["Live", "Fixed", "Matched"])
+        ax.set_xlabel("Mean PickScore", labelpad=2)
+        ax.set_yticks(range(3), ["Live\nWL → AL", "Fixed\nWF → AF", "Matched\nWN → AN"])
+        ax.get_yticklabels()[-1].set_fontweight("bold")
         ax.tick_params(length=0)
         ax.spines[:].set_visible(False)
         out = io.BytesIO()
@@ -132,6 +152,79 @@ def paired_direct():
     return paired_bootstrap(load("ownr1_full") - load("own_rank1"), n=10000, seed=0)
 
 
+def stepx_counts(panel, rows=None):
+    """Read-only post-hoc signs and a cross-check of detector counts on native StepX."""
+    if rows is None:
+        with gzip.open(ROOT / RECORDS, "rt") as f:
+            rows = [r for r in map(json.loads, f) if r["host"] == "stepx4"]
+    cases = {
+        c["id"]: c
+        for c in get(NEW + "/design.json")["confirmation"]["cases"]
+        if c["host"] == "stepx4"
+    }
+    slots = {}
+    for r in rows:
+        case = cases.get(r["case_id"])
+        legacy.require(
+            case
+            and all(r[k] == v for k, v in case.items())
+            and r["synthetic"] is False
+            and math.isfinite(r["pick"])
+            and r["score_error"] is None
+            and r["detector_error"] is None
+            and r["label"] == r["semantic"],
+            "StepX case alignment",
+        )
+        key = (r["pair"], r["direction"], r["seed"])
+        arms = slots.setdefault(key, {})
+        legacy.require(r["arm"] not in arms, "duplicate StepX arm")
+        arms[r["arm"]] = r
+    pairs = sorted({c["pair"] for c in cases.values()})
+    legacy.require(
+        len(pairs) == panel["pairs"] == 128
+        and len(slots) == panel["images_per_arm"] == 512
+        and slots.keys() == set(product(pairs, range(2), range(2)))
+        and all(set(r) == set(check68.study.arms("stepx4")) for r in slots.values()),
+        "incomplete StepX grid",
+    )
+    signs = {}
+    for arm, ref in (("AN", "WN"), ("AL", "WL"), ("R", "WL")):
+        differences = {k: r[arm]["pick"] - r[ref]["pick"] for k, r in slots.items()}
+        # Collapse the two directions and the two streams before counting pair signs.
+        means = [
+            mean(differences[p, d, s] for d, s in product(range(2), repeat=2))
+            for p in pairs
+        ]
+        key = f"{arm}_minus_{ref}"
+        check68.compare(mean(means), panel["estimates"][key]["pick"]["mean"], key)
+        signs[key] = dict(
+            positive_pairs=sum(x > 0 for x in means),
+            pairs=len(means),
+            positive_cases=sum(x > 0 for x in differences.values()),
+            cases=len(slots),
+        )
+    eligible = [r for r in slots.values() if r["F"]["task"] != "unrelated"]
+    legacy.require(
+        len(eligible) == panel["eligible_per_arm"] == 448, "StepX eligibility"
+    )
+    hits = {a: [r[a]["label"] == "target" for r in eligible] for a in ("WN", "AN", "F")}
+    for arm, values in hits.items():
+        check68.compare(sum(values), panel["labels"][arm]["counts"]["target"], arm)
+    for ref in ("WN", "F"):
+        key = f"AN_minus_{ref}"
+        gains = sum(a and not b for a, b in zip(hits["AN"], hits[ref], strict=True))
+        losses = sum(b and not a for a, b in zip(hits["AN"], hits[ref], strict=True))
+        counts = panel["transitions"][key]["counts"]
+        check68.compare(gains, counts["failure_to_success"], key)
+        check68.compare(losses, counts["success_to_failure"], key)
+        check68.compare(
+            (gains - losses) / len(eligible),
+            panel["estimates"][key]["target"]["mean"],
+            key,
+        )
+    return signs
+
+
 def data():
     summary = check68.load()
     s = summary["results"]["main"]
@@ -148,24 +241,51 @@ def data():
     old = p["stepx4"]["all"]["estimates"]
     primary = s["primary"]
     macros = {
-        "primary": num(primary["mean"], 4),
-        "bounds": "$[" + ",".join(num(primary[k], 4) for k in ("low", "high")) + "]$",
+        "primary": num(primary["mean"], 2),
+        "bounds": "$[" + ",".join(num(primary[k], 2) for k in ("low", "high")) + "]$",
         "pilotloss": num(-old["rank1_mean_minus_mean"]["pick"]["mean"]),
         "cost": num(-x["AN_minus_F"]["pick"]["mean"]),
         "ANdist": num(x["AN"]["dino"]["mean"]),
         "Fdiv": num(x["F"]["diversity"]["mean"]),
     }
+    for key, counts in stepx_counts(a).items():
+        arm = key.replace("_minus_", "")
+        macros[arm + "pairs"] = f"{counts['positive_pairs']}/{counts['pairs']}"
+        if arm == "ANWN":
+            macros[arm + "cases"] = f"{counts['positive_cases']}/{counts['cases']}"
+    for arm in ("WN", "AN", "F"):
+        macros["hits" + arm] = (
+            f"{a['labels'][arm]['counts']['target']}/{a['eligible_per_arm']}"
+        )
+    for ref in ("WN", "F"):
+        counts = a["transitions"]["AN_minus_" + ref]["counts"]
+        macros["gainsAN" + ref] = str(counts["failure_to_success"])
+        macros["lossesAN" + ref] = str(counts["success_to_failure"])
     tex = [
         "% Derived by derive.py. No model inference.",
         *[r"\newcommand{\val%s}{%s}" % (k, v) for k, v in macros.items()],
         r"\newcommand{\cipilotMF}{%s}" % interval(old["mean_minus_full"]["pick"]),
     ]
+    for ref in ("WN", "F"):
+        tex.append(
+            r"\newcommand{\ciTargetAN%s}{%s}"
+            % (ref, interval(x["AN_minus_" + ref]["target"], 2, factor=100))
+        )
     for key in KEYS:
         name = key.replace("_minus_", "")
         tex.append(
             r"\newcommand{\ci%s}{%s}"
             % (name, interval(x[key]["pick"], 4 if key == "AN_minus_WN" else 3))
         )
+
+    tex.extend(
+        [
+            r"\newcommand{\ciTurbo}{%s}" % interval(y["AN_minus_WN"]["pick"], 4),
+            r"\newcommand{\ciTargetANM}{%s}"
+            % interval(x["AN_minus_M"]["target"], 2, factor=100),
+            r"\newcommand{\ciMovement}{%s}" % interval(x["AN_minus_M"]["dino"], 3),
+        ]
+    )
 
     def pair(key, n):
         return [

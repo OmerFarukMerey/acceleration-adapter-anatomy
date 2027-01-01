@@ -12,6 +12,7 @@ import csv
 import gzip
 import io
 import json
+import math
 from pathlib import Path
 from statistics import mean
 import sys
@@ -27,6 +28,8 @@ import derive  # noqa: E402
 PILOT = "8085ac51070ad7736f30f594b9f083081671b19a"
 DIAG = "95df66c58bbce24c76b5b61d3d98fcd55324f6cc"
 RUN = "818f06a3d0188d43a72705c214e94ec4869d4cc3"
+LOGS = "93e512b148d3e9a5448d26083c30ae0721bb883f"
+ORIGINAL_ACCOUNT = "39162cfc1bf9a79ca3386307b2771ca0b09b1ea047b9d147b8adeafbb21fdefb"
 DESIGN = "7de257008f98520a8bad2897ee6de47926deb0f4"
 COMMAND = ".venv/bin/python -B paper/rankone/ledger.py --check"
 PAIR = "scene pair, both directions and streams, task-stratified"
@@ -50,7 +53,17 @@ class Record:
         )
         self.rows = rows
 
-    def __call__(self, file, key, value, metric, comparator="none", **changes):
+    def __call__(
+        self,
+        file,
+        key,
+        value,
+        metric,
+        comparator="none",
+        *,
+        historical_sha=None,
+        **changes,
+    ):
         fields = self.defaults | changes
         self.rows.append(
             dict(
@@ -60,7 +73,7 @@ class Record:
                 key_or_formula=key,
                 value_json=legacy.dump(value),
                 comparator=comparator,
-                source_sha256=digest(file),
+                source_sha256=historical_sha or digest(file),
                 analysis_sha256=digest(fields["original_analysis"]),
             )
         )
@@ -502,6 +515,46 @@ def incident_extract():
     }
 
 
+def score_replay(data, host, *, identical):
+    """Audit row-level absolute score errors as well as embedding equality."""
+    batches = data["batches"]
+    require(data["host"] == host and len(batches) == 640, "replay panel")
+    changed, narrow, dino_only = [], [], []
+    for i, b in enumerate(batches):
+        require(
+            b["j"] == 8 * i and type(b["same"]) is int and 0 <= b["same"] <= 8,
+            "replay coverage",
+        )
+        for metric in ("dino", "pick"):
+            errors = b[metric + "_rows"]
+            require(
+                len(errors) == 8
+                and all(math.isfinite(x) and x >= 0 for x in errors)
+                and max(errors) == b[metric],
+                f"replay errors {metric} at {b['j']}",
+            )
+        if b["same"] != 8 or b["pick"] != 0 or b["dino"] != 0:
+            changed.append(b["j"])
+            if b["same"] != 8 or b["pick"] != 0:
+                narrow.append(b["j"])
+            else:
+                dino_only.append(b["j"])
+    if identical:
+        require(not changed, f"{host} rescoring differed")
+    else:
+        require(
+            len(changed) == 14 and len(narrow) == 13 and dino_only == [3352],
+            "first Turbo replay",
+        )
+    return dict(
+        batches=len(batches),
+        exact_batches=len(batches) - len(changed),
+        any_difference=changed,
+        embedding_or_pick=narrow,
+        dino_only=dino_only,
+    )
+
+
 def followup(rows, summary):
     src = derive.SUMMARY
     add = Record(
@@ -528,6 +581,18 @@ def followup(rows, summary):
         "WN",
         status=registered,
     )
+    panel = summary["results"]["main"]["by_host"]["stepx4"]["all"]
+    for key, counts in derive.stepx_counts(panel).items():
+        add(
+            derive.RECORDS,
+            f"stepx4 {key}: positive PickScore differences before and after averaging over direction × seed",
+            counts,
+            "positive pair means and individual prompt-stream counts",
+            reference(key),
+            original_analysis=PAPER + "/derive.py",
+            status="post-hoc description, no test",
+            statistical_unit="scene pair of four aligned cases, cases nested within pair",
+        )
     for host, groups in summary["results"]["main"]["by_host"].items():
         for task, g in groups.items():
             path = f"results.main.by_host.{host}.{task}."
@@ -654,16 +719,32 @@ def followup(rows, summary):
         ],
         "reported deviations",
         status="author account, no public registration",
+        # The corrected documentation below supersedes a batch count. Keep
+        # the original file bound to the run commit for build.py --history.
+        historical_sha=ORIGINAL_ACCOUNT,
     )
-    # The original log files are excluded by the repository's *.log rule.
-    # Verify the extract against them when available, without requiring them.
+    add(
+        "docs/S68_RESULTS.md",
+        "Departure 1, scoring replays",
+        "14 batches with any difference, 13 with embedding or PickScore differences",
+        "corrected documentary account, audited from both first-execution replays below",
+        summary_revision=LOCAL,
+        original_analysis=SCRIPT,
+    )
+    # The logs initially ignored by *.log were committed in 93e512b.
     evidence = PAPER + "/data/incident.json"
     subset = derive.get(evidence)
+    require(incident_extract() == subset, "incident logs")
+    add(
+        evidence,
+        "incident_extract(), hashes checked against the committed originals",
+        {name: item["sha256"] for name, item in subset.items()},
+        "execution and processor-test log digests",
+        summary_revision="9716055e07972651a9b158db5425234b2bf8f702",
+        original_analysis=SCRIPT,
+    )
     for name, entry in subset.items():
         file = incident + name
-        if (ROOT / file).is_file():
-            require(digest(file) == entry["sha256"], file)
-            require(read_incident(file) == entry, name)
         is_test = name.startswith("coretest")
         if is_test:
             require(
@@ -671,15 +752,45 @@ def followup(rows, summary):
                 name,
             )
         add(
-            evidence,
+            file,
             name,
             entry,
             "processor tests" if is_test else "sequence and processor affinity",
             original_analysis=incident + "coretest.py" if is_test else SCRIPT,
-            summary_revision=LOCAL,
+            summary_revision=LOGS,
             statistical_unit="execution log",
         )
     for host in check68.HOSTS:
+        # The incident comparison counts null placeholders as label rows.
+        labels_path = f"{NEW}/confirmation/{host}/labels.json"
+        labels = derive.get(labels_path)["body"]["labels"]
+        comparison = derive.get(incident + "compare_scores.json")[host]
+        changed = comparison["label_changes"]
+        eligible = sum(row != [None, None] for row in labels)
+        require(
+            len(labels) == comparison["labels"] == 5120
+            and eligible == 4480
+            and len(changed) == comparison["labels_different"]
+            and len({row[0] for row in changed}) == len(changed)
+            and all(
+                a != b and a[0] is not None and b[0] is not None and labels[i] == b
+                for i, _, a, b in changed
+            ),
+            "eligible detector decisions in the execution comparison",
+        )
+        add(
+            labels_path,
+            "body.labels excluding null pairs, joined to incident/compare_scores.json label_changes",
+            dict(
+                eligible=eligible,
+                matched=eligible - len(changed),
+                null=len(labels) - eligible,
+            ),
+            "detector decisions across executions",
+            "first execution",
+            statistical_unit="eligible image",
+            original_analysis=SCRIPT,
+        )
         add.fields(
             incident + "compare_scores.json",
             host,
@@ -695,21 +806,28 @@ def followup(rows, summary):
         "first execution",
         original_analysis=incident + "compare_runs.py",
     )
-    replay = incident + "rescore_compare_turbo4_c.json"
-    batches = derive.get(replay)["batches"]
-    require(
-        len(batches) == 640 and all(b["same"] == 8 for b in batches),
-        "Turbo scoring replay",
-    )
-    add(
-        replay,
-        "len(batches), sum(batches[].same)",
-        [len(batches), sum(b["same"] for b in batches)],
-        "Turbo batches and identical rescored cases",
-        "second execution",
-        original_analysis=incident + "rescore_compare.py",
-    )
-    records = NEW + "/results/records.jsonl.gz"
+    for host, passes in (("stepx4", "ab"), ("turbo4", "abc")):
+        first_pass = None
+        for suffix in passes:
+            replay = f"{incident}rescore_compare_{host}_{suffix}.json"
+            data = derive.get(replay)
+            if suffix == "b":
+                require(data == first_pass, f"{host} replay passes disagree")
+            elif suffix == "a":
+                first_pass = data
+            counts = score_replay(
+                data, host, identical=host == "stepx4" or suffix == "c"
+            )
+            add(
+                replay,
+                "all 640 batches, same == 8 and zero absolute errors for all PickScore and DINOv2 rows",
+                counts,
+                "scoring replay, differing batch offsets by criterion",
+                "second execution" if suffix == "c" else "first execution",
+                original_analysis=incident + "rescore_compare.py",
+                statistical_unit="batch of eight scores",
+            )
+    records = derive.RECORDS
     with gzip.open(ROOT / records, "rt") as f:
         colors = [
             r

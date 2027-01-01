@@ -1,17 +1,45 @@
 # Anatomy of Acceleration Adapters
 
-**[Read the workshop draft](paper/workshop/main.pdf)** · [All 67 studies and their results](paper/workshop/EVIDENCE.md) · [LaTeX and reproduction guide](paper/workshop/) · [Studies 1–62](docs/STUDIES_01_62.md) · [Studies 63–67](docs/STUDIES_63_67_RESULTS.md)
+**[Read the current workshop manuscript](output/pdf/rankone.pdf)** · [Short version](output/pdf/rankone-short.pdf) · [LaTeX and reproduction guide](paper/rankone/README.md) · [Study 68 results](docs/S68_RESULTS.md) · [Earlier studies](paper/workshop/EVIDENCE.md)
 
-## What Does Diffusion Acceleration Require? Evidence from Fixed and Low-Rank Approximations
+## Weight-Space Truncation Can Miss Effective Directions in Diffusion Acceleration LoRAs
 
-> What does the success or failure of a fixed or low-rank approximation tell us about what diffusion acceleration actually requires?
+When truncating a four-step diffusion adapter to rank one fails, does the
+adapter need more directions, or did truncation choose a poor one?
 
-A successful replacement shows one way to achieve a particular outcome with
-a fixed backbone and sampling budget. A failed replacement can tell us which
-part of a trained model matters. To ask whether the task itself needs that
-part, we also train models under the restriction.
+A low-rank adaptation (LoRA) has fixed weights at inference, but its output
+varies with the current input. In the [Study 67 pilot](docs/STUDIES_63_67_RESULTS.md),
+we replaced each StepX correction with its mean for that denoising step.
+Projecting those means onto the leading left singular vector of each weight
+update cost 3.163 PickScore points. Both fixed corrections already ignored
+the current layer input. Projection changed direction and length.
 
-### Does a bad rank-one approximation mean the task needs higher rank?
+### What happens when we match lengths?
+
+[Study 68](docs/S68_RESULTS.md) compared two fixed directions per adapted
+site on Stable Diffusion 3.5 Medium. We took one from the weight update (WN)
+and fitted the other to the four stepwise mean corrections on 32 calibration
+prompts (AN). At each step both had the length of that site's mean. We held the
+prompt, noise and sampler fixed within each comparison.
+
+| Four-step release | PickScore, AN minus WN | Paired 95% interval |
+|---|---:|---:|
+| Combined StepX, sole primary endpoint | +2.9644 | [+2.7795, +3.1510] |
+| Turbo, exploratory | +0.0133 | [−0.0074, +0.0334] |
+
+The locally locked follow-up covered 128 new scene pairs, ten interventions
+and two releases (10,240 images). Intervals resample whole pairs within
+tasks. The [audit](paper/rankone/AUDIT68.md) explains the delegated review
+gates, complete rerun after a processor fault and extra diagnostic checks.
+
+On combined StepX, the choice of direction mattered even at equal length.
+The minimum useful rank remains open. PickScore predicts preference.
+Individual images still changed. On 448 eligible StepX cases, AN met the detector
+target 340 times versus 111 for WN and 355 for the full adapter. Relative
+to full, AN lost 51 successes and gained 36. The Turbo interval leaves the
+direction of its PickScore effect unresolved.
+
+### What if we train directly at rank one?
 
 [Study 35](results/study/s35_same_recipe.json) compares two ways to obtain a
 rank-one adapter on SD1.5. Both use the same four-step sampler for evaluation.
@@ -22,15 +50,15 @@ rank-one adapter on SD1.5. Both use the same four-step sampler for evaluation.
 | Truncate the trained adapter to rank one | 20.648 | −0.527 [−0.582, −0.473] |
 | Train directly at rank one | 21.162 | −0.013 [−0.057, +0.031] |
 
-The last model learned a solution that truncation missed. The intervals
-resample 500 development captions and leave training variability open.
+The directly trained model scored higher than the truncated one. The intervals
+resample 500 development captions. Learning rates differed by rank and
+there were no independent training-seed replications.
 [Study 50](results/study/s50_consistency_training.json) asks the related
 question for a fixed vector and a live branch trained with its mean removed.
 
-Rank and input dependence are separate. A rank-one branch can read the
-current activation and vary its coefficient across images. A fixed vector
-cannot. The denoiser can still turn that vector into different changes for
-different prompts and seeds.
+Unlike a fixed table, a live rank-one branch can read the current activation
+and vary its coefficient across images. The denoiser can still turn a fixed
+vector into different changes for different prompts and seeds.
 
 ### What survived on 5,000 held-out COCO captions?
 
@@ -60,7 +88,7 @@ remains indeterminate because its CMMD ratio has an unstable denominator.
 Four of five cleared the proposed PickScore-only margin. That result
 concerns a learned preference metric on a specific dataset.
 
-### Why does the direction matter?
+### What happens when we remove the mean correction?
 
 | Full live | Subtract mean | Subtract equal-norm orthogonal vector | Subtract and restore from other captions |
 |---|---|---|---|
@@ -99,42 +127,34 @@ slightly increased the error. [Removal](results/study/s40_caption_means.json) ·
   the full correction changed PickScore by at most 0.069 points on these
   prompts. The individual images could still change substantially.
 
-The paper covers one research program spanning **Studies 1–67**. Several
-studies reuse prompts, outputs or models. Studies 63–67 used new development
-pairs. There is no locked confirmation, completed human evaluation or deployment
-speed benchmark.
-
-**Study 68** ran after the manuscript and is not part of it. It is a locked confirmation
-of one contrast on SD3.5 Medium: on the four-step StepX release, a fixed direction taken
-from calibration means scored +2.96 [+2.78, +3.15] PickScore points above the leading
-weight direction at equal length (128 scene pairs). The [results](docs/S68_RESULTS.md)
-list every table and three departures from the protocol.
+**Studies 1–68** form one research program. Several studies reuse prompts,
+outputs or models. The S68 confirmation applies only to its prespecified
+StepX comparison. There was no human evaluation or deployment speed benchmark.
 
 ## Check the workshop numbers locally
 
-From the repository root, use Python with NumPy. These checks need no network,
-model files, GPU or private `runs/` directory.
+From the repository root, use the [project environment](paper/rankone/README.md#reproduce-from-the-repository-root).
+These checks use archived observations and need no network, model files, GPU
+or private `runs/` directory.
 
 ```sh
-python paper/workshop/earlier.py --check
-python paper/workshop/paired.py --check
-python paper/workshop/calibration.py --check
-python paper/workshop/directions.py --check
-python paper/workshop/render.py --check
+.venv/bin/python -B paper/rankone/check68.py
+.venv/bin/python -B paper/rankone/derive.py --check
+.venv/bin/python -B paper/rankone/ledger.py --check
 ```
 
-For the paper build, anonymous review packages, figure regeneration and data
-provenance, see the [workshop guide](paper/workshop/README.md).
+The [manuscript guide](paper/rankone/README.md) covers earlier results, the
+study index, figure regeneration, the PDF build and anonymous packaging.
 
 ## Documents
 
 | Read | For |
 |---|---|
-| [Workshop manuscript](paper/workshop/main.pdf) | [Source and evidence](paper/workshop/README.md) and [submission checklist](paper/workshop/SUBMISSION.md) |
-| [Evidence for all 67 studies](paper/workshop/EVIDENCE.md) | One finding per study with links to the recorded sources, including inconclusive tests |
+| [Current workshop manuscript](output/pdf/rankone.pdf) | [Editable LaTeX](paper/rankone/main.tex), [anonymous source ZIP](output/pdf/rankone-source.zip) and [claim ledger](paper/rankone/claims.csv) |
+| [Study 68](docs/S68.md) | [Protocol](docs/S68_PROTOCOL.md), [confirmation results and deviations](docs/S68_RESULTS.md) and [recorded estimates](results/study/s68/results/summary.json) |
+| [Historical workshop draft](paper/workshop/main.pdf) | Covers Studies 1–67 before S68. Its [evidence index](paper/workshop/EVIDENCE.md) links each study to recorded sources, including inconclusive tests |
 | [Studies 1–62](docs/STUDIES_01_62.md) | Original COCO results, controls, limitations and the two readings of the held-out test |
-| [Studies 63–67](docs/STUDIES_63_67.md) | Independent donors, restoration, compact adapters and SD3.5, with the [draft protocol](docs/STUDIES_63_67_PROTOCOL.md). A development pilot ran on 29 December 2026: [results](docs/STUDIES_63_67_RESULTS.md). No confirmation yet |
-| [Study 68](docs/S68.md) | Whether a fixed correction needs the weight direction, on SD3.5 Medium, with the [protocol](docs/S68_PROTOCOL.md). The locked confirmation ran on 30–31 December 2026: [results](docs/S68_RESULTS.md) |
+| [Studies 63–67](docs/STUDIES_63_67.md) | Independent donors, restoration, compact adapters and SD3.5. See the [draft protocol](docs/STUDIES_63_67_PROTOCOL.md) and [development results](docs/STUDIES_63_67_RESULTS.md) |
 | [Four-GPU execution on Vast.ai](docs/VAST.md) | Benchmark the machine, run a resumable pilot with parallel GenEval and review costs before further stages. |
 | [`paper/main.pdf`](paper/main.pdf) | Earlier IEEE course paper. [`paper/README.md`](paper/README.md) lists its evidence |
 | [`first_presentation/`](first_presentation/) | The slides of the course talk, the script and the expected questions |
@@ -171,12 +191,15 @@ top of the file:
 [`docs/EVALUATION.md`](docs/EVALUATION.md) has the commands and checks noted before the
 run. [`research_ideas/gpu-plan.md`](research_ideas/gpu-plan.md) has the order of its
 jobs and says where its files are kept. The repository includes selected examples,
-aggregated scores and compact workshop data. Full image and score archives stay outside Git.
+aggregated scores, compact workshop data and the [S68 per-image records](results/study/s68/results/records.jsonl.gz).
+Full image archives stay outside Git.
 
 ## Layout
 
 ```
-paper/workshop/             ICML workshop manuscript, data, checks and packaging
+output/pdf/rankone*         Current review PDFs and anonymous source package
+paper/rankone/              Current manuscript, evidence checks and packaging
+paper/workshop/             Historical S1–67 draft, data and earlier checks
 paper/                      Earlier IEEE course paper and its reproduction scripts
 first_presentation/         Slides, speaker script and expected questions of the talk
 docs/ANALYSIS_PLAN.md       How the tests are read (agreed 10 December 2026)

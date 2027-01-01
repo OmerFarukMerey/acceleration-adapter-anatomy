@@ -1,6 +1,7 @@
 """Offline checks specific to the S68 revision. The older workshop checks are separate."""
 
 import csv
+import gzip
 import io
 import json
 import os
@@ -77,6 +78,118 @@ def test_ledger_and_rendered_numbers_replay_from_archived_evidence(tmp_path):
     assert flips["images"] == sum(flips["counts"].values()) == 448
     assert flips["counts"]["success_to_failure"] == 51
     assert flips["counts"]["failure_to_success"] == 36
+    descriptive = [
+        r
+        for r in entries
+        if r["study"] == "S68" and r["status"] == "post-hoc description, no test"
+    ]
+    eligibility = {
+        r["source"].split("/")[-2]: json.loads(r["value_json"])
+        for r in entries
+        if r["metric"] == "detector decisions across executions"
+    }
+    assert eligibility == {
+        "stepx4": {"eligible": 4480, "matched": 4480, "null": 640},
+        "turbo4": {"eligible": 4480, "matched": 4477, "null": 640},
+    }
+    assert len(descriptive) == 3
+    for r in descriptive:
+        assert r["source"].endswith("results/records.jsonl.gz")
+        counts = json.loads(r["value_json"])
+        assert counts["positive_pairs"] == counts["pairs"] == 128
+        if "AN_minus_WN" in r["key_or_formula"]:
+            assert counts["positive_cases"] == 510 and counts["cases"] == 512
+    for arm, n in (("F", 355), ("AN", 340), ("WN", 111)):
+        hits = json.loads(rows[key + "labels." + arm]["value_json"])
+        assert hits["counts"]["target"] == n
+        assert sum(hits["counts"].values()) == 448
+    for ref, gains, losses, interval in (
+        ("WN", 239, 10, (51.12, 45.31, 56.92)),
+        ("F", 36, 51, (-3.35, -8.48, 1.56)),
+    ):
+        transitions = json.loads(
+            rows[key + "transitions.AN_minus_" + ref]["value_json"]
+        )
+        assert transitions["counts"]["failure_to_success"] == gains
+        assert transitions["counts"]["success_to_failure"] == losses
+        entry = rows[key + "estimates.AN_minus_" + ref]
+        assert entry["status"] == "exploratory, pointwise"
+        target = json.loads(entry["value_json"])["target"]
+        assert target["mean"] == pytest.approx((gains - losses) / 448)
+        assert [100 * target[k] for k in ("mean", "low", "high")] == pytest.approx(
+            interval, abs=0.005
+        )
+
+
+def test_stepx_signs_require_whole_aligned_scene_pairs(monkeypatch):
+    monkeypatch.syspath_prepend(str(PAPER))
+    import ledger
+
+    d = ledger.derive
+    panel = d.get(d.SUMMARY)["results"]["main"]["by_host"]["stepx4"]["all"]
+    with gzip.open(ROOT / d.RECORDS, "rt") as f:
+        rows = [r for r in map(json.loads, f) if r["host"] == "stepx4"]
+    np.random.default_rng(3).shuffle(rows)
+    counts = d.stepx_counts(panel, rows)
+    assert set(counts) == {"AN_minus_WN", "AL_minus_WL", "R_minus_WL"}
+    assert all(c["positive_pairs"] == c["pairs"] == 128 for c in counts.values())
+    assert counts["AN_minus_WN"]["positive_cases"] == 510
+    with pytest.raises(ValueError, match="incomplete StepX"):
+        d.stepx_counts(panel, rows[:-1])
+    with pytest.raises(ValueError, match="duplicate StepX"):
+        d.stepx_counts(panel, rows + [rows[0]])
+    rows[0]["stream"]["latent"] += 1
+    with pytest.raises(ValueError, match="case alignment"):
+        d.stepx_counts(panel, rows)
+
+
+def test_replay_checks_scores_even_when_all_embeddings_match(monkeypatch):
+    monkeypatch.syspath_prepend(str(PAPER))
+    import ledger
+
+    stem = ROOT / "results/study/s68/incident"
+    for suffix in ("a", "b"):
+        replay = json.loads(
+            (stem / f"rescore_compare_turbo4_{suffix}.json").read_bytes()
+        )
+        counts = ledger.score_replay(replay, "turbo4", identical=False)
+        assert len(counts["any_difference"]) == 14
+        assert len(counts["embedding_or_pick"]) == 13
+        assert counts["dino_only"] == [3352]
+    retained = stem / "rescore_compare_turbo4_c.json"
+    for metric in ("pick", "dino"):
+        replay = json.loads(retained.read_bytes())
+        exact = ledger.score_replay(replay, "turbo4", identical=True)
+        assert exact["exact_batches"] == 640
+        batch = replay["batches"][0]
+        batch[metric + "_rows"][0] = 1e-9
+        with pytest.raises(ValueError, match="replay errors"):
+            ledger.score_replay(replay, "turbo4", identical=True)
+        batch[metric] = 1e-9
+        with pytest.raises(ValueError, match="rescoring differed"):
+            ledger.score_replay(replay, "turbo4", identical=True)
+
+
+def test_central_exploratory_estimates_against_locked_summary():
+    by_host = json.loads(
+        (ROOT / "results/study/s68/results/summary.json").read_bytes()
+    )["results"]["main"]["by_host"]
+    expected = {
+        "AF_minus_WF": (2.8810, 2.7061, 3.0567),
+        "AL_minus_WL": (2.8777, 2.7028, 3.0532),
+        "WN_minus_WF": (-0.0582, -0.0888, -0.0288),
+        "R_minus_WL": (2.8562, 2.6794, 3.0352),
+        "AN_minus_M": (0.0446, 0.0008, 0.0887),
+        "AN_minus_F": (-0.1257, -0.2019, -0.0516),
+        "M_minus_F": (-0.1703, -0.2402, -0.1039),
+        "AN_minus_WN": (0.0133, -0.0074, 0.0334),  # secondary Turbo panel
+    }
+    for key, interval in expected.items():
+        host = "turbo4" if key == "AN_minus_WN" else "stepx4"
+        pick = by_host[host]["all"]["estimates"][key]["pick"]
+        assert [pick[k] for k in ("mean", "low", "high")] == pytest.approx(
+            interval, abs=0.00005
+        )
 
 
 def test_training_gap_is_a_paired_caption_interval():

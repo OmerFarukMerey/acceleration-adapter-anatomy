@@ -1,7 +1,9 @@
 # How Much Input Dependence Do Four-Step Diffusion LoRAs Need?
 
-This directory preserves the IEEE course paper. The [current workshop paper](workshop/main.pdf)
-has its own [source, evidence and build instructions](workshop/README.md) in `workshop/`.
+This directory preserves the IEEE course paper. The [current workshop manuscript](../output/pdf/rankone.pdf),
+*Weight-Space Truncation Can Miss Effective Directions in Diffusion Acceleration LoRAs*, includes Study 68.
+See [rankone](rankone/README.md) for its source, evidence and build instructions.
+The [S1–67 workshop draft](workshop/main.pdf) is historical.
 
 [Read the paper](main.pdf) · [Edit the manuscript](main.tex) · [References](references.bib)
 

@@ -188,14 +188,17 @@ ambiguous detections count as misses. A change is counted on the same case.
 | StepX | M → AN | 36 | 25 | 448 |
 | StepX | M → WF | 245 | 5 | 448 |
 | StepX | F → M | 40 | 36 | 448 |
+| StepX | F → AN | 51 | 36 | 448 |
 | Turbo | WN → AN | 23 | 18 | 448 |
 | Turbo | M → AN | 27 | 30 | 448 |
 | Turbo | M → WF | 15 | 26 | 448 |
 | Turbo | F → M | 28 | 21 | 448 |
+| Turbo | F → AN | 38 | 34 | 448 |
 
 The detector is not perfectly repeatable. In the two executions described below it gave
-the same verdict on all 5,120 StepX images and a different verdict on 3 of 5,120 Turbo
-images, two of them on byte-identical images.
+the same verdict on all 4,480 eligible StepX images and a different verdict on
+3 of 4,480 eligible Turbo images, two of them on byte-identical images. The other
+640 records per release are unrelated scenes with no detector decision.
 
 ## Calibration geometry
 
@@ -260,10 +263,10 @@ was not reset: the first execution used 5.9496 GPU hours, the second 5.9171, tog
 
 **What differed between the two executions.**
 
-| Panel | Images byte-identical | Score rows identical | Detector verdicts identical |
+| Panel | Images byte-identical | Score rows identical | Eligible detector verdicts identical |
 |---|---:|---:|---:|
-| StepX | 5,120 of 5,120 | 5,120 of 5,120 | 5,120 of 5,120 |
-| Turbo | 5,060 of 5,120 | 4,901 of 5,120 | 5,117 of 5,120 |
+| StepX | 5,120 of 5,120 | 5,120 of 5,120 | 4,480 of 4,480 |
+| Turbo | 5,060 of 5,120 | 4,901 of 5,120 | 4,477 of 4,480 |
 
 - **The primary panel was not affected.** Every StepX image, score and verdict is
   identical in the two executions, so the primary estimate is the same in both.
@@ -271,11 +274,16 @@ was not reset: the first execution used 5.9496 GPU hours, the second 5.9171, tog
   pixel difference is 1 of 255, the largest 94, and the largest mean absolute difference
   0.57. 219 score rows differ in at least one stored value, 163 of them in PickScore,
   by at most 0.153 points.
-- **The reported scores reproduce.** A further scoring pass over the second execution's
-  Turbo images on other healthy processors returned all 640 batches bit-identical to the
-  stored values. Before the second execution, two such passes over the first execution's
-  images had agreed with each other, with all 640 StepX batches and with all but 13 of
-  the stored Turbo batches.
+- **Scoring replays.** On the retained Turbo images, a [further pass](../results/study/s68/incident/rescore_compare_turbo4_c.json)
+  matched the stored embeddings exactly, with zero PickScore and DINOv2 distance
+  differences on all 640 batches of eight. On the first execution's images, two
+  passes produced identical discrepancy records. Both matched all 640 StepX
+  batches. For Turbo, [pass A](../results/study/s68/incident/rescore_compare_turbo4_a.json)
+  and [pass B](../results/study/s68/incident/rescore_compare_turbo4_b.json)
+  each differed from the stored values in **14 of 640 batches**. The earlier
+  count of 13 covered batches with a changed embedding or PickScore. At offset
+  `j=3352` only DINOv2 distances differed. These counts use every nonzero
+  difference in the JSON files, including those omitted by the console thresholds.
 
 **What this does not show.** For the 60 Turbo images that differ, the evidence that the
 second execution is the correct one is that it ran only on processors that passed the

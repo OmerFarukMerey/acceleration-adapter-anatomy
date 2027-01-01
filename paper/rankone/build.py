@@ -19,7 +19,7 @@ ROOT = HERE.parents[1]
 OLD = HERE.parent / "workshop"
 WORK = ROOT / "runs/rankone"
 OUT = ROOT / "output/pdf"
-TITLE = "What Does Rank-One Truncation Reveal About Four-Step Diffusion LoRAs?"
+TITLE = "Weight-Space Truncation Can Miss Effective Directions in Diffusion Acceleration LoRAs"
 NAMES = {"main": "rankone", "short": "rankone-short", "preprint": "rankone-private"}
 BANNED = re.compile(
     r"merey|omerfaruk|middle east technical|@gmail|acceleration-adapter-anatomy"
@@ -42,7 +42,7 @@ PUBLIC = [
     "legacy.tex",
     "index.tex",
 ]
-PAGES = {"main": 15, "short": 5, "preprint": 15}
+PAGES = {"main": 16, "short": 6, "preprint": 16}
 
 
 def require(ok, label):
@@ -83,11 +83,17 @@ def source_check(files):
     abstract = full.split(r"\begin{abstract}")[1].split(r"\end{abstract}")[0]
     require(130 <= len(abstract.split()) <= 160, "abstract length")
     require(
-        TITLE in full and "sole primary endpoint is native StepX AN minus WN" in full,
+        rf"\newcommand{{\papertitle}}{{{TITLE}}}" in full
+        and rf"\icmltitlerunning{{{TITLE}}}" in full
+        and "sole primary endpoint is native StepX AN minus WN" in full,
         "title or primary endpoint",
     )
     labels = re.findall(r"\\label\{((?:tab|fig):[^}]+)\}", full)
-    require(len(labels) == len(set(labels)) == 14, "11 tables and 3 figures")
+    require(
+        len(labels) == len(set(labels)) == 15
+        and sum(k.startswith("fig:") for k in labels) == 4,
+        "11 tables and 4 figures",
+    )
     require(
         set(labels) == set(re.findall(r"\\ref\{((?:tab|fig):[^}]+)\}", full)),
         "float references",
@@ -100,6 +106,21 @@ def source_check(files):
     bib = re.findall(r"^@\w+\{([^,]+),", files["references.bib"].read_text(), re.M)
     require(
         len(set(bib)) == len(bib) and set(cited) == set(bib), "bibliography coverage"
+    )
+    require(
+        {
+            "meral",
+            "wadicvpr",
+            "wadiext",
+            "xsp",
+            "chavan",
+            "elasticrank",
+            "slimdiff",
+            "rediverse",
+            "reseed",
+            "squeeze",
+        }.issubset(cited),
+        "closest comparisons",
     )
     print(
         f"{len(abstract.split())} abstract words, {len(labels)} referenced floats, {len(bib)} references"
@@ -158,6 +179,25 @@ def check_pdf(build, name):
         ]
     ):
         require(header in pages[page], name + " page " + str(page + 1))
+    require(
+        TITLE in " ".join(re.sub(r"(?m)^\s*\d{3}\s+", "", pages[0]).split()),
+        name + " printed title",
+    )
+    require(
+        all(TITLE in " ".join(p.split()) for p in pages[1:]),
+        name + " running title",
+    )
+    require(
+        all(
+            token in pages[0]
+            for token in ("1200000000", "Weight (WN)", "Calibration (AN)")
+        )
+        and "Figure 2." in pages[2]
+        and "References" in pages[4]
+        and "Impact Statement" in pages[4]
+        and "minimum useful" in pages[3],
+        name + " main text, examples or disclosures",
+    )
     if name != "short":
         for i, label in enumerate(
             [
@@ -171,10 +211,10 @@ def check_pdf(build, name):
                 "G. Studies",
                 "H. Studies",
             ],
-            start=6,
+            start=7,
         ):
             require(label in pages[i], f"{name} appendix {i + 1}")
-        ids = re.findall(r"^\s*(?:\d+\s+)?S(\d+)\.", "\n".join(pages[12:]), re.M)
+        ids = re.findall(r"^\s*(?:\d+\s+)?S(\d+)\.", "\n".join(pages[13:]), re.M)
         require(list(map(int, ids)) == list(range(1, 68)), "S1–67")
     if name != "preprint":
         require(re.search("^Author: +Anonymous Authors$", info, re.M), name + " author")
@@ -192,13 +232,33 @@ def check_pdf(build, name):
         require("Anonymous Authors" in pages[0], name + " byline")
     else:
         require(
-            "Ömer Faruk Merey" in info and "Middle East Technical" in pages[0],
+            "Ömer Faruk Merey" in info
+            and "Ömer Faruk Merey" in pages[0]
+            and "Middle East Technical University" in " ".join(pages[0].split())
+            and "Ankara" in pages[0]
+            and "Türkiye" in pages[0]
+            and "mereyomerfaruk@gmail.com" in pages[0],
             "private byline",
         )
     for token in [
         "2.9644",
         "2.7795",
         "3.1510",
+        "4,480",
+        "128/128",
+        "510/512",
+        "340/448",
+        "111/448",
+        "355/448",
+        "51.12",
+        "45.31",
+        "56.92",
+        "3.35",
+        "8.48",
+        "1.56",
+        "0.0133",
+        "0.0074",
+        "0.0334",
         "0.514",
         "0.461",
         "0.569",

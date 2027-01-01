@@ -54,12 +54,13 @@ scene families, near-duplicates and stream identifiers. Similar settings can
 still recur. The cap of 128 pairs came from resource planning. No pilot
 variance existed for the two new length-matched arms.
 
-\paragraph{Interpreting the interaction.}
-The pilot's interaction interval included zero. On the new StepX scenes,
-projecting the fixed correction cost slightly less than projecting the live
-correction. Both losses exceed two points. Thus, the inference that projection
-can hurt in the absence of live variation survives a change in the interaction.
-The two losses need not coincide.
+\paragraph{Post-hoc descriptions.}
+The interaction interval included zero in the pilot. On new StepX scenes
+the fixed loss was slightly smaller than the live loss. Both exceeded
+two points. After averaging both prompts and streams per pair, AN beat WN
+on \val{ANWNpairs} StepX pairs (\val{ANWNcases} cases), AL beat WL on
+\val{ALWLpairs}, and R beat WL on \val{RWLpairs}. These sign counts
+describe Table~\ref{tab:all} without adding tests.
 
 \clearpage
 \subsection{Paired images, detector decisions and execution checks}
@@ -74,9 +75,10 @@ AL & AF & WN & AN & R\\
 \cyclepic{AL}&\cyclepic{AF}&\cyclepic{WN}&\cyclepic{AN}&\cyclepic{R}
 \end{tabular}
 \caption{“One red bicycle leans against a sluice gate on a canal towpath.”
-All ten StepX arms at $512^2$ from the retained run. The illustration uses the
-same selection rule as Figure~\ref{fig:bus}, applied to the new inventory
-after evaluation. There was no selection by score or detector outcome.}
+All ten StepX arms at $512^2$ from the retained execution. Figure~\ref{fig:opening}
+uses this same case, the first color pair by ID, first direction and first
+stream. Selection followed evaluation and used neither scores nor detector decisions.}
+
 \label{fig:bicycle}
 \end{figure}
 
@@ -120,8 +122,12 @@ the plan and lock before these checks, without personal inspection of the
 completed candidate. The first analysis stopped on a Turbo self-distance
 failure. Excluding both threads of a faulty core left the design and lock
 unchanged. The second Turbo execution differed from the first on 219
-score rows and three verdicts. A scoring replay reproduced the second
-execution. There was no third generation.
+score rows and three verdicts. A separate replay of the first Turbo scores differed on 14 of
+640 batches when counting any disagreement in stored embeddings, PickScore
+or DINOv2 distance. Thirteen batches differed on embeddings or PickScore.
+A replay of all 640 retained Turbo batches reproduced all three quantities.
+These diagnostic GPU passes were outside the study's recorded stage budget.
+There was no third generation.
 
 \clearpage
 \section{What survives removal, and what can be learned?}
@@ -130,8 +136,9 @@ LCM denotes Latent Consistency Model, TCD denotes Trajectory Consistency
 Distillation and PCM denotes Phased Consistency Models. Flash denotes
 Flash Diffusion. For COCO validation we take the lowest-ID caption per image, sort by image
 ID and shuffle with NumPy seed zero. Positions 0--4,999 form the development
-pool. Positions 5,000--9,999 were reserved for the earlier holdout. Three
-subsequent blocks of 64 supply calibration, recentering and restoration.
+pool. Positions 5,000--9,999 were reserved for the earlier holdout. S40 uses the next 64
+for both the live-path and recentered means, 64 more to check residuals
+and another 64 for independent restoration.
 The stepwise shift pools positions, with a separate start token
 in text keys and values, related to the token grouping of \citet{dgq}. Static pools steps as well, using a different calibration
 set. We compare within each sampler at four unguided steps.
@@ -150,8 +157,8 @@ captions. Subtract removes the mean, Orth removes a length-matched orthogonal
 vector and Restore adds an independent mean after subtraction. Right, S56
 on 500 development captions. Percent of the full
 same-sampler PickScore gain retained when replacing each shift by
-its equal-length projection onto the span of the other four releases'
-shifts or onto the orthogonal complement. A negative value falls below
+its equal-length projection onto the span of the other releases'
+available shifts or onto the orthogonal complement. A negative value falls below
 the unadapted base.}
 \label{tab:shared}
 \centering
@@ -174,8 +181,7 @@ Release & Subtract & Orth & Restore\\
 Each projection in Table~\ref{tab:shared} uses the host's own shift
 at each layer, step and token group. The shared direction preserved
 more of the gain in all four cases. Only LCM, TCD and PCM met the
-combined retention and removal criteria. A separate control failed.
-The style control exceeded the 10\% ceiling for PCM and Hyper-SD.
+combined retention and removal criteria. A separate style control failed, exceeding the 10\% ceiling for PCM and Hyper-SD.
 The result cannot specify a shift for a new host without observing it.
 
 \paragraph{Training and calibration.}
@@ -187,29 +193,32 @@ index. We resampled their differences 10,000 times with seed zero.
 The intervals describe caption uncertainty for the fitted weights.
 They cannot capture seed-to-seed training variation.
 
-S50 used a separate rank-64 latent consistency fit. The two LoRAs used
-a fixed learning rate of $10^{-4}$, while the vectors had a three-rate
-search. The learned constant lost 0.118 points between 1,000 and
-3,000 updates. The comparisons use the final endpoint. Position centering
-constrains only the local group mean. A layer receiving a single position
-has zero centered correction. A later nonlinearity can still convert
-variations into a shared change.
+In S50, a separate latent consistency fit at rank 64 trailed public LCM by
+0.190 points. Against that fit on 1,000 development captions, a learned
+constant scored $-0.023\,[-0.071,+0.026]$ and a position-centered LoRA
+$+0.0001\,[-0.047,+0.046]$. Time-binned vectors lost 0.234 and truncation
+lost 0.765. The LoRAs used a rate of $10^{-4}$. Only vectors had a three-rate
+search. At the final 3,000 updates the constant had lost 0.118 points since
+update 1,000. Centering removes local group means and zeros singleton
+outputs, but later layers can still produce shared effects.
+This single training comparison cannot isolate the objective from other
+differences with S35.
 
 \paragraph{What the earlier decision rule can support.}
 The original joint rule required a lower 95\% PickScore limit above
-$-0.10$ on at least four releases and a CMMD bound relative to the
+$-0.10$ on at least four releases and a bound on CLIP maximum mean discrepancy (CMMD) relative to the
 distance between independent draws. That reference estimates a distance
 from a distribution to itself. Its estimate can fluctuate about zero.
 The later score-only reading cannot settle the original joint question.
 Neither threshold measures human acceptability.
 
-\paragraph{Related constraints.}
-\citet{squeeze} document failure under extreme post-training compression
-of language adapters. A public SDXL consistency adapter was resized to
-rank one in 2023 \citep{rankexample}. This demonstrates practice, with
-no paired estimate of quality. Learned step- and layer-specific time
-embeddings \citep{mteo} also change a frozen generator. S68 extracts
-branch means from an existing adapter without optimizing them.
+\paragraph{Fidelity and failed transfer.}
+On the S45 holdout, TCD stepwise means moved the paired image by a mean
+DINOv2 distance of 0.125, with median 0.089 (S59). Removal also failed
+to generalize to full SDXL students \citep{sdxl,dmd2,lightning}. On 500
+development captions DMD2 retained 39.2\% of its gain after recentered
+subtraction. Lightning's fit failed to converge. These are descriptive
+results because the joint rule could not be evaluated (S60).
 
 \clearpage
 \section{Donor controls and the storage test}
@@ -297,6 +306,11 @@ unchanged across the tested budgets. Each random mask differed by
 one cell. Flash could fit no live group at the smallest cap. The planned
 transfer to TCD and PCM remains untested. Storage does not determine runtime.
 
+ElasticRank varies projection ranks by step \citep{elasticrank} and
+SlimDiff compresses attention and feed-forward blocks \citep{slimdiff}.
+Both use activation-informed decomposition. S68 fits a single direction
+to four adapter output means per site without optimizing latency.
+
 \clearpage
 \section{From the earlier screen to the paired pilot}
 \paragraph{The earlier screen used different calibration.}
@@ -337,15 +351,33 @@ Correction & StepX & Turbo & StepX & Turbo\\
 \end{tabular}
 \end{table}
 
+\begin{figure}[h]
+\centering\small
+\begin{minipage}{.55\linewidth}
+\centering
+\setlength{\tabcolsep}{.65pt}
+\begin{tabular}{@{}lccccc@{}}
+& Base & Full & Mean & Live 1 & Fixed 1\\
+\bus{StepX}{stepx4}
+\bus{Turbo}{turbo4}
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}{.43\linewidth}
+\caption{“A photo of one red bus on a country road.” First development
+color pair by ID, first direction and first stream. Noise and sampler
+are paired within rows. StepX generates at $512^2$ and Turbo at $1024^2$.
+Both are scored at $512^2$. The last two columns project Full and Mean
+onto the leading weight direction.}
+\label{fig:bus}
+\end{minipage}
+\end{figure}
+
 \paragraph{Sampling and selection.}
-Figure~\ref{fig:bus} uses the first color pair, independent of model
-scores. Table~\ref{tab:pilot} uses all 32 color, 16 count, eight
-spatial and eight unrelated pairs. Each contributes both directions
-and two random streams. We resample whole pairs within task for
-10,000 draws at seed 67064. We chose the StepX puzzle after inspecting
-development outcomes. The sign count is descriptive. Four cases in
-a pair can disagree, and these 64 averages cannot establish that
-every individual generation deteriorated.
+Figure~\ref{fig:bus} uses the first color pair regardless of scores.
+Table~\ref{tab:pilot} covers 32 color, 16 count, eight spatial and eight
+unrelated pairs, each with two directions and two streams. We resampled
+pairs within tasks 10,000 times at seed 67064. Pilot sign counts are
+descriptive. Individual generations can disagree within a pair.
 
 \paragraph{Freezing in units of image movement.}
 With all directions retained, StepX's mean DINOv2 distance from
@@ -362,22 +394,12 @@ good or bad. The native StepX color predicate passed on 123 of
 and 55 of 128 live truncations (43.0\%). Each denominator includes
 missing objects and incorrect full generations.
 
-\paragraph{Sensitivity and scope.}
-Matching resolution and schedule leaves the two operators and their
-training histories different. The matched Turbo fixed contrast is more
-negative than the native estimate. The effect remains much smaller in
-magnitude than the StepX development loss. The locked study used only
-the two native panels. It supplied no additional matched run or
-trained-component audit.
-
-\paragraph{Why preference and fidelity are reported separately.}
-\citet{sameseed} use a longer sampling trajectory as a reference for
-few-step outputs. Here both images take four steps and differ in the
-adapter correction. \citet{sinks} also distinguish visual changes from
-proxy scores when intervening on attention. Our detector checks
-specified attributes. Shifts in unspecified attributes under acceleration
-\citep{defaultshift} fall outside that check. Even perfect target accuracy
-would leave that issue open.
+\paragraph{Sensitivity and fidelity.}
+Matching size and schedule leaves operators and training histories different.
+Only native panels ran in S68. \citet{sameseed} compare few-step images
+with longer trajectories. Here both images take four steps. Like
+\citet{sinks}, we distinguish visual changes from proxy scores. The detector
+can miss changes to unspecified attributes \citep{defaultshift}.
 
 \clearpage
 \section{Which geometry does a singular vector capture?}
@@ -385,8 +407,9 @@ The leading left singular vector $u$ of the effective operator $D$ maximizes
 $\|u^\top D\|_2^2$ among unit output vectors. Its fraction of weight
 energy is $\sigma_1(D)^2/\|D\|_F^2$. The relevant calibration quantity
 for a fixed shift, however, is $(u^\top\mu_t)^2/\|\mu_t\|_2^2$.
-One depends on the operator alone. The other depends on where the
-full model goes during generation.
+Writing $\bar x_t$ for the mean site input, $CC^\top =
+D(\sum_t\bar x_t\bar x_t^\top)D^\top$. The calibration fit
+uses four input means and ignores within-step variation.
 
 \paragraph{One axis for four steps.}
 Compute $G=C^\top C$ in double precision and let $(\lambda,q)$ be
@@ -424,7 +447,7 @@ Release & Site-steps & W & Three & A & Top & All & Omit top & All & Omit top\\
 
 \paragraph{Where pooling misleads.}
 The context feed-forward output in transformer block 22 (zero-based) accounts for 92.85\% of
-StepX energy (Table~\ref{tab:geometry}). Its removal from the calculation
+StepX squared mean length (Table~\ref{tab:geometry}). Its removal from the calculation
 lowers the pooled weight-axis fraction from 59.51\% to 51.41\%.
 The common axis retains 97.10\% at the median, an in-sample result.
 Even on Turbo, where both fits are close to complete, switching from
@@ -433,33 +456,37 @@ A good geometric fit does not guarantee better image fidelity. The other-three-s
 and supplies no shared direction at inference. We did not omit the
 high-energy site from any generation.
 
-\paragraph{Relation to prior interventions.}
-\citet{meral} compare size-matched LoRAs in Table S5, discuss truncation
-after that table, and separately test rescaling and orthogonal components
-in Section 4.3. Their Section 5 probes how a shared shift affects
-generation through early steps and attention. We hold the length
-of every fixed site-step correction constant while changing its axis.
-The correction in R has a related algebraic form to bias compensation
-for a projected operator \citep{xsp}. The calibration states here
-come from the complete four-step model. Work on language and decision
-models already separates offsets from residual variation through
-retention and removal \citep{groger,dang}.
+\paragraph{Steering, truncation and compensation.}
+\citet{meral} fit shifts to denoiser velocities, rescale average shifts and
+test orthogonal components (their Section 4.3). Their Appendix D reports
+size-matched LoRAs and rank-one truncation of reward-tuned LoRAs (Table S5),
+then tests norm-matched random steering. S68 matches two informed directions
+to each site's original mean length at every step. R adapts the discarded-mean
+correction of \citet{chavan}. XSP adjusts existing biases by the discarded
+operator applied to the calibration input mean \citep{xsp}. R uses a weight
+projector and step-specific offsets. Offset removal also has precedents
+outside diffusion \citep{groger,dang}.
+
+\paragraph{Distilled generators.}
+ReDiverse-TF perturbs first-step activations along teacher directions estimated
+over seeds for each prompt \citep{rediverse}. ReSeed learns first-step
+biases to restore seed diversity \citep{reseed}. Learned time embeddings
+also steer a frozen generator \citep{mteo}. Our shifts replace existing
+adapter corrections at all four steps using a shared calibration set.
+Extreme truncation can fail on language adapters \citep{squeeze}.
+A public SDXL consistency adapter resized to rank one \citep{rankexample}
+documents practice without a paired quality estimate.
 
 \paragraph{Geometry cannot identify a training recipe.}
-WaDi studies weight rotation under distillation \citep{wadicvpr,wadiext}.
+WaDi rotates weight columns at fixed norms during distillation \citep{wadicvpr,wadiext}.
 S58 repeats a direction-versus-norm diagnostic. PCM misses the fivefold
 threshold. The separate six-method output-alignment pool includes YOSO \citep{yoso}.
-In S61, student means failed to identify planted shifts. These negative
-checks limit attempts to infer training history from an observed direction.
+Student means failed to identify planted shifts (S61).
 
 \paragraph{Guide to the study index.}
-The following sections group earlier analyses by question.
-They include solver comparisons with DDIM, UniPC, DPM-Solver++ and
-alternative schedules \citep{ddim,unipc,dpm,ays}. Preference tuning
-\citep{spo} supplied controls outside acceleration. CLIP measures
-image--text alignment \citep{clip}. The Human Preference Score (HPS v2)
-and ImageReward provide separate learned ratings
-\citep{hpsv2,imagereward}. Both penalized the static Hyper-SD variant
-that gained PickScore in S45. Agreement on one automatic score therefore
-has limited scope.
+Solver and schedule controls include DDIM, UniPC, DPM-Solver++ and
+alternative time grids \citep{ddim,unipc,dpm,ays}. Other controls use
+preference tuning \citep{spo} and CLIP alignment \citep{clip}.
+Human Preference Score (HPS v2.1) and ImageReward both penalized the
+static Hyper-SD variant that gained PickScore \citep{hpsv2,imagereward}.
 \input{index}
